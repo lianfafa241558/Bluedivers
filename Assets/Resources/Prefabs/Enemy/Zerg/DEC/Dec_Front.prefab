@@ -105,7 +105,7 @@ MonoBehaviour:
     NoSource: 0
     SoundRadius: 20
     ImpactSoundRadius: 8
-    DamageExplosion: 2
+    DamageExplosion: 4
     DamageDirect: 0
     DamageGroupDirect:
     - Key: 0
@@ -236,6 +236,7 @@ MonoBehaviour:
   type: 4
   team: 1
   threat: 1
+  pops: 1
   aimPoint: {fileID: 6976885803960276986}
   UseHpBar: 1
   HpHeight: 0.5
@@ -304,7 +305,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 6976885803960276984}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -316,13 +316,13 @@ MonoBehaviour:
   - Key: 6
     Value: 10
   - Key: 7
-    Value: 40
+    Value: 10
   - Key: 8
-    Value: 40
+    Value: 20
   - Key: 9
-    Value: 40
+    Value: 20
   - Key: 11
-    Value: 40
+    Value: 30
 --- !u!114 &6976885803080383995
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -386,6 +386,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: b3ba03c7840b27144ad2bd663a4e0106, type: 2}
   events: []
   BirthMaterial: {fileID: 2100000, guid: 87de3173c6fa6f74286bdef615d4c14d, type: 2}
+  BirthTrigger: 0
 --- !u!114 &4416555758914683363
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -537,6 +538,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0

@@ -13,115 +13,101 @@ MonoBehaviour:
   m_Name: CD_Kaiser
   m_EditorClassIdentifier: 
   WaveCool: 220
+  WavePops: 50
   WaveUseObject:
   - {fileID: 7420836258381687887, guid: addd14aefa73752488091072b9eb2354, type: 3}
   templates:
   - name: "\u666E\u901A\u6A21\u677F"
     template:
     - tier: 1
-      weight: 0
+      weight: 70
       unitWeights:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 40
-        size: 1
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 30
-        size: 1
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 30
-        size: 1
     - tier: 2
-      weight: 50
+      weight: 20
       unitWeights:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 3881930fdfceb1a4f9b2c959a564bc91,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 9d57f637ff38f684fa3d9b4e490e7d8b,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
-      weight: 35
+      weight: 5
       unitWeights:
       - unit: {fileID: 5834416761282591017, guid: 6f17b4eccfb76fb46bd60131877bec57,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 5836546863182656228, guid: 3c785edd1a69e7845924a1a7880f676a,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 9093705971782582514, guid: 13a17289cf614c148adca675af00d352,
           type: 3}
-        weight: 40
-        size: 3
+        weight: 25
+      - unit: {fileID: 4618004608254410738, guid: dc7480592630d94469e557e445e96aed,
+          type: 3}
+        weight: 50
     - tier: 4
-      weight: 10
+      weight: 3
       unitWeights:
       - unit: {fileID: 6882683483566734772, guid: 78bc70cb9538c404e97b70c6249d3f74,
           type: 3}
         weight: 10
-        size: 8
       - unit: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 9194561779859415398, guid: 20ef5608e476fb047869ed8b80a5321a,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 8017551943971902145, guid: 6e1f859448e9f19488236853d6feee9a,
           type: 3}
         weight: 30
-        size: 8
     - tier: 5
-      weight: 5
+      weight: 2
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
     - tier: 7
-      weight: 10
+      weight: 5
       unitWeights:
       - unit: {fileID: 5225712964640480476, guid: c3837f462facaab41aa6e4b14f8e0413,
           type: 3}
         weight: 100
-        size: 10
     patrolTemplate:
     - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
-      Value: 34
+      Value: 40
     - Key: "\u7CBE\u82F1\u5DE1\u903B\u961F"
       Value: 20
     - Key: "\u91CD\u578B\u5DE1\u903B\u961F"
-      Value: 12
+      Value: 10
     - Key: "\u91CD\u578B\u5DE1\u903B\u961FB"
-      Value: 12
+      Value: 10
     - Key: "\u91CD\u578B\u5DE1\u903B\u961FC"
-      Value: 12
+      Value: 15
     - Key: "\u5766\u514B\u5DE1\u903B\u961F"
       Value: 8
   - name: "\u5927\u76FE\u6A21\u677F"
@@ -132,93 +118,78 @@ MonoBehaviour:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 40
-        size: 1
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 30
-        size: 1
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 30
-        size: 1
     - tier: 2
-      weight: 45
+      weight: 50
       unitWeights:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 3881930fdfceb1a4f9b2c959a564bc91,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 9d57f637ff38f684fa3d9b4e490e7d8b,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
-      weight: 40
+      weight: 35
       unitWeights:
       - unit: {fileID: 5834416761282591017, guid: 6f17b4eccfb76fb46bd60131877bec57,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 5836546863182656228, guid: 3c785edd1a69e7845924a1a7880f676a,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 9093705971782582514, guid: 13a17289cf614c148adca675af00d352,
           type: 3}
-        weight: 40
-        size: 3
+        weight: 25
+      - unit: {fileID: 4618004608254410738, guid: dc7480592630d94469e557e445e96aed,
+          type: 3}
+        weight: 50
     - tier: 4
-      weight: 10
+      weight: 8
       unitWeights:
       - unit: {fileID: 6882683483566734772, guid: 78bc70cb9538c404e97b70c6249d3f74,
           type: 3}
         weight: 10
-        size: 8
       - unit: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 9194561779859415398, guid: 20ef5608e476fb047869ed8b80a5321a,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 8017551943971902145, guid: 6e1f859448e9f19488236853d6feee9a,
           type: 3}
         weight: 30
-        size: 8
     - tier: 5
-      weight: 5
+      weight: 2
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
     - tier: 7
-      weight: 10
+      weight: 5
       unitWeights:
       - unit: {fileID: 5225712964640480476, guid: c3837f462facaab41aa6e4b14f8e0413,
           type: 3}
         weight: 100
-        size: 10
     patrolTemplate:
     - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
       Value: 34
@@ -240,93 +211,171 @@ MonoBehaviour:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 40
-        size: 1
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 30
-        size: 1
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 30
-        size: 1
     - tier: 2
-      weight: 40
+      weight: 50
       unitWeights:
       - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 3881930fdfceb1a4f9b2c959a564bc91,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: 9d57f637ff38f684fa3d9b4e490e7d8b,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
-      weight: 35
+      weight: 30
       unitWeights:
       - unit: {fileID: 5834416761282591017, guid: 6f17b4eccfb76fb46bd60131877bec57,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 5836546863182656228, guid: 3c785edd1a69e7845924a1a7880f676a,
           type: 3}
-        weight: 30
-        size: 3
+        weight: 25
       - unit: {fileID: 9093705971782582514, guid: 13a17289cf614c148adca675af00d352,
           type: 3}
-        weight: 40
-        size: 3
+        weight: 25
+      - unit: {fileID: 4618004608254410738, guid: dc7480592630d94469e557e445e96aed,
+          type: 3}
+        weight: 50
     - tier: 4
-      weight: 20
+      weight: 13
       unitWeights:
       - unit: {fileID: 6882683483566734772, guid: 78bc70cb9538c404e97b70c6249d3f74,
           type: 3}
         weight: 10
-        size: 8
       - unit: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 9194561779859415398, guid: 20ef5608e476fb047869ed8b80a5321a,
           type: 3}
         weight: 30
-        size: 8
       - unit: {fileID: 8017551943971902145, guid: 6e1f859448e9f19488236853d6feee9a,
           type: 3}
         weight: 30
-        size: 8
     - tier: 5
-      weight: 5
+      weight: 2
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
           type: 3}
         weight: 100
-        size: 16
+    - tier: 7
+      weight: 5
+      unitWeights:
+      - unit: {fileID: 5225712964640480476, guid: c3837f462facaab41aa6e4b14f8e0413,
+          type: 3}
+        weight: 100
+    patrolTemplate:
+    - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
+      Value: 34
+    - Key: "\u7CBE\u82F1\u5DE1\u903B\u961F"
+      Value: 20
+    - Key: "\u91CD\u578B\u5DE1\u903B\u961F"
+      Value: 12
+    - Key: "\u91CD\u578B\u5DE1\u903B\u961FB"
+      Value: 12
+    - Key: "\u91CD\u578B\u5DE1\u903B\u961FC"
+      Value: 12
+    - Key: "\u5766\u514B\u5DE1\u903B\u961F"
+      Value: 8
+  - name: "\u673A\u7532\u6A21\u677F"
+    template:
+    - tier: 1
+      weight: 0
+      unitWeights:
+      - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
+          type: 3}
+        weight: 40
+      - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
+          type: 3}
+        weight: 30
+      - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
+          type: 3}
+        weight: 30
+    - tier: 2
+      weight: 45
+      unitWeights:
+      - unit: {fileID: 2699006152325806571, guid: 40f16ca1b2654ae42980ae7a763fddbe,
+          type: 3}
+        weight: 20
+      - unit: {fileID: 4264672280325798039, guid: 3881930fdfceb1a4f9b2c959a564bc91,
+          type: 3}
+        weight: 20
+      - unit: {fileID: 4264672280325798039, guid: 9d57f637ff38f684fa3d9b4e490e7d8b,
+          type: 3}
+        weight: 20
+      - unit: {fileID: 1188735063663920022, guid: d8ee86dd588792c429fc363e4674dc8d,
+          type: 3}
+        weight: 20
+      - unit: {fileID: 4264672280325798039, guid: d3904cb3b978fba43ba873dfedd53f3a,
+          type: 3}
+        weight: 20
+    - tier: 3
+      weight: 35
+      unitWeights:
+      - unit: {fileID: 5834416761282591017, guid: 6f17b4eccfb76fb46bd60131877bec57,
+          type: 3}
+        weight: 15
+      - unit: {fileID: 5836546863182656228, guid: 3c785edd1a69e7845924a1a7880f676a,
+          type: 3}
+        weight: 15
+      - unit: {fileID: 9093705971782582514, guid: 13a17289cf614c148adca675af00d352,
+          type: 3}
+        weight: 15
+      - unit: {fileID: 4618004608254410738, guid: dc7480592630d94469e557e445e96aed,
+          type: 3}
+        weight: 90
+    - tier: 4
+      weight: 8
+      unitWeights:
+      - unit: {fileID: 6882683483566734772, guid: 78bc70cb9538c404e97b70c6249d3f74,
+          type: 3}
+        weight: 10
+      - unit: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
+          type: 3}
+        weight: 30
+      - unit: {fileID: 9194561779859415398, guid: 20ef5608e476fb047869ed8b80a5321a,
+          type: 3}
+        weight: 30
+      - unit: {fileID: 8017551943971902145, guid: 6e1f859448e9f19488236853d6feee9a,
+          type: 3}
+        weight: 30
+    - tier: 5
+      weight: 2
+      unitWeights:
+      - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
+          type: 3}
+        weight: 100
+    - tier: 9
+      weight: 0
+      unitWeights:
+      - unit: {fileID: 7758557937006963733, guid: d1309e6840826af4ba52fa01eb616a23,
+          type: 3}
+        weight: 100
     - tier: 7
       weight: 10
       unitWeights:
       - unit: {fileID: 5225712964640480476, guid: c3837f462facaab41aa6e4b14f8e0413,
           type: 3}
         weight: 100
-        size: 10
     patrolTemplate:
     - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
       Value: 34

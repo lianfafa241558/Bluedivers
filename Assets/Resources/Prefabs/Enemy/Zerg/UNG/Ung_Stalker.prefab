@@ -168,6 +168,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 6474201701911023171}
@@ -243,6 +244,7 @@ MonoBehaviour:
   type: 4
   team: 3
   threat: 1
+  pops: 2
   aimPoint: {fileID: 1417902311298751955}
   UseHpBar: 1
   HpHeight: 1
@@ -311,7 +313,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 1417902311298751949}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -395,6 +396,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: 90b8a01f529ed304eb3f13505c41564f, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
 --- !u!114 &8384242933103516960
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -648,6 +650,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 6474201701911023171}
@@ -709,6 +712,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor:
   - {fileID: 1417902310839341759}
   armorBreakEffect: []
@@ -807,6 +811,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -1039,6 +1044,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -1209,6 +1215,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -1287,6 +1294,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -2266,6 +2274,7 @@ MonoBehaviour:
   armorLevel: 1
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 8950000235384676954}
@@ -2322,6 +2331,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 1
   armorValue: 150
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 120
@@ -2373,6 +2383,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor:
   - {fileID: 1417902310904272649}
   - {fileID: 1417902311025043713}
@@ -2481,6 +2492,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor:
   - {fileID: 1417902311349563338}
   - {fileID: 1417902310189566376}
@@ -2622,6 +2634,7 @@ MonoBehaviour:
   armorLevel: 1
   useHealthInsteadOfArmor: 0
   armorValue: 300
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 2613215673005931563}
@@ -2722,6 +2735,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor:
   - {fileID: 1417902312053996219}
   - {fileID: 1417902310473465088}
@@ -3030,6 +3044,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 100
+  demolishValue: -1
   LineArmor:
   - {fileID: 1417902310572586270}
   - {fileID: 1417902312070064738}

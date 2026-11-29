@@ -122,7 +122,7 @@ namespace FPSGame.Managers
             _patrolTotalWeight = 0;
             for (int i = 0; i < Patrol.Count; ++i) _patrolTotalWeight += Patrol[i].Key;
 
-            waveValue = (int)((1 + 0.15f * task.ExtraDifficulty[2]) * 60
+            waveValue = (int)((1 + 0.15f * task.ExtraDifficulty[2]) * cfg.WavePops
                 * task.difficulty switch {
                     DifficultyEnum.Normal => 0.6f,
                     DifficultyEnum.Hard => 0.75f,
@@ -456,7 +456,19 @@ namespace FPSGame.Managers
             return true;
         }
 
-        Stack<GameObject> InitWaveUnits(float scale)
+        /// <summary>单位人口唯一来源：prefab 上 Actor.Pops。未配置时记一条日志并按 1 处理，避免 remain 不减导致死循环。</summary>
+        static int GetUnitPops(GameObject prefab)
+        {
+            var actor = prefab ? prefab.GetComponent<Actor>() : null;
+            if (actor == null || actor.Pops <= 0)
+            {
+                Debug.LogError($"[波次] 单位 {(prefab ? prefab.name : "null")} 未配置 Actor.Pops(>0)，按 1 人口处理");
+                return 1;
+            }
+            return actor.Pops;
+        }
+
+        Stack<WaveBase.WaveUnitEntry> InitWaveUnits(float scale)
         {
             // ⚠ 必须用**本波派生的流**，不能用 `manager.BattleRandom`：那是全局战斗流，两端被各自系统推进的程度
             //   不同（音效/掉落/散布…）⇒ 同一波抽到的"单位构成"会不一样（2026-10-07 波次不同步的元凶之一）。
@@ -466,7 +478,7 @@ namespace FPSGame.Managers
                 ? new Random(SeedUtil.Derive(seed, (int)SeedStream.WaveUnits * 1000 + waveSeq))
                 : random;
 
-            Stack<GameObject> re = new();
+            Stack<WaveBase.WaveUnitEntry> re = new();
             var remain = waveValue * scale;
             bool hasBoss = false;
             int skipCount = 0;
@@ -494,8 +506,9 @@ namespace FPSGame.Managers
                         {
                             Debug.LogWarning($"InitWaveUnits: 连续 {skipCount} 次随机到首领，可能某 tier 只含首领单位，强制接受该单位");
                             hasBoss = true;
-                            remain -= item.size;
-                            re.Push(item.unit);
+                            int bossPop = GetUnitPops(item.unit);
+                            remain -= bossPop;
+                            re.Push(new WaveBase.WaveUnitEntry(item.unit, bossPop));
                             continue;
                         }
                         continue;
@@ -503,8 +516,9 @@ namespace FPSGame.Managers
                     hasBoss = true;
                 }
 
-                remain -= item.size;
-                re.Push(item.unit);
+                int pop = GetUnitPops(item.unit);
+                remain -= pop;
+                re.Push(new WaveBase.WaveUnitEntry(item.unit, pop));
             }
             return re;
         }

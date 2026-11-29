@@ -71,6 +71,7 @@ public class CampData_SOEditor : DataSOEditorBase
         SectionTitle("波次", so.Color);
         EditorGUILayout.Space(2);
         DrawField("WaveCool");
+        DrawField("WavePops");
         DrawField("WaveUseObject");
         DrawTemplates();
         GUILayout.Space(6);
@@ -441,7 +442,7 @@ public class CampData_SOEditor : DataSOEditorBase
         return false;
     }
 
-    /// <summary>模板内一档：档位 + 权重 + 该档单位（预制体·权重·占据补给）。返回 true = 已被删除。
+    /// <summary>模板内一档：档位 + 权重 + 该档单位（预制体·权重）。返回 true = 已被删除。
     /// ⚠ 这里一律手工切列，不用 <c>GUILayout.Width</c> 的 PropertyField：它的标签吃 labelWidth(150)，
     /// 面板变窄时字段会被压成 0 宽甚至挤出面板（枚举下拉空白、输入框只剩边框）。
     /// 手绘卡片拿不到 Unity 默认数组的元素右键菜单，故卡片空白处右键自己补「复制该档 / 粘贴」。</summary>
@@ -483,28 +484,24 @@ public class CampData_SOEditor : DataSOEditorBase
                 units.arraySize++;
                 var added = units.GetArrayElementAtIndex(units.arraySize - 1);
                 added.FindPropertyRelative("weight").intValue = 10;
-                added.FindPropertyRelative("size").intValue = 1;
             }
 
             // 不早退：早退会跳过卡片底部的右键菜单判定
             if (units.arraySize == 0)
                 GUILayout.Label("该档没有单位：权重 > 0 时会抽到空档。", s_greyMiniStyle);
 
-            //GUILayout.Label($"单位 {units.arraySize}：预制体 · 权重 · 占据补给", DimStyle);
+            //GUILayout.Label($"单位 {units.arraySize}：预制体 · 权重", DimStyle);
             for (int i = 0; i < units.arraySize; i++)
             {
                 var u = units.GetArrayElementAtIndex(i);
                 Rect r = EditorGUILayout.GetControlRect(false, RowH);
                 float numW = 42f;
-                float objW = Mathf.Max(70f, r.width - MiniBtnW - numW * 2f - 14f);
+                float objW = Mathf.Max(70f, r.width - MiniBtnW - numW - 10f);
 
                 EditorGUI.PropertyField(new Rect(r.x, r.y, objW, RowH), u.FindPropertyRelative("unit"),
                     GUIContent.none);
                 float ux = r.x + objW + 4f;
                 EditorGUI.PropertyField(new Rect(ux, r.y, numW, RowH), u.FindPropertyRelative("weight"),
-                    GUIContent.none);
-                ux += numW + 4f;
-                EditorGUI.PropertyField(new Rect(ux, r.y, numW, RowH), u.FindPropertyRelative("size"),
                     GUIContent.none);
 
                 if (GUI.Button(new Rect(r.xMax - MiniBtnW, r.y, MiniBtnW, RowH),
@@ -556,7 +553,6 @@ public class CampData_SOEditor : DataSOEditorBase
         public int weight;
         public List<string> unitPaths = new List<string>();
         public List<int> unitWeights = new List<int>();
-        public List<int> unitSizes = new List<int>();
     }
 
     /// <summary>一个波次模板的快照：名字 + 全部档位 + 巡逻队引用（Key 是巡逻队名，跨阵营粘贴可能对不上，由编辑器标 ⚠）</summary>
@@ -585,7 +581,6 @@ public class CampData_SOEditor : DataSOEditorBase
             var go = u.FindPropertyRelative("unit").objectReferenceValue as GameObject;
             clip.unitPaths.Add(go != null ? AssetDatabase.GetAssetPath(go) : "");
             clip.unitWeights.Add(u.FindPropertyRelative("weight").intValue);
-            clip.unitSizes.Add(u.FindPropertyRelative("size").intValue);
         }
         return clip;
     }
@@ -595,7 +590,7 @@ public class CampData_SOEditor : DataSOEditorBase
         tier.FindPropertyRelative("tier").intValue = clip.tier;
         tier.FindPropertyRelative("weight").intValue = clip.weight;
 
-        int count = Mathf.Min(clip.unitPaths.Count, Mathf.Min(clip.unitWeights.Count, clip.unitSizes.Count));
+        int count = Mathf.Min(clip.unitPaths.Count, clip.unitWeights.Count);
         var units = tier.FindPropertyRelative("unitWeights");
         units.arraySize = count;
         for (int i = 0; i < count; i++)
@@ -609,7 +604,6 @@ public class CampData_SOEditor : DataSOEditorBase
             var u = units.GetArrayElementAtIndex(i);
             u.FindPropertyRelative("unit").objectReferenceValue = go;
             u.FindPropertyRelative("weight").intValue = clip.unitWeights[i];
-            u.FindPropertyRelative("size").intValue = clip.unitSizes[i];
         }
     }
 
@@ -631,7 +625,7 @@ public class CampData_SOEditor : DataSOEditorBase
         {
             var clip = JsonUtility.FromJson<TierClip>(text);
             return clip != null && clip.kind == "tier"
-                   && clip.unitPaths != null && clip.unitWeights != null && clip.unitSizes != null
+                   && clip.unitPaths != null && clip.unitWeights != null
                 ? clip
                 : null;
         }

@@ -34,17 +34,24 @@ namespace FPSGame.Managers
 
         List<EagleGroupInfo> groups;
 
+        /// <summary>本波待装船单位：从基类栈一次性拷出，保留 LIFO 顺序；population 来自 Actor.Pops。</summary>
+        List<WaveBase.WaveUnitEntry> pending;
+
         float lastGroupSpawnTime;
         float spawnInterval;
 
-        public RobotWave(WaveCreateParams param, Stack<GameObject> creats, List<GameObject> waveUseObject)
+        public RobotWave(WaveCreateParams param, Stack<WaveBase.WaveUnitEntry> creats, List<GameObject> waveUseObject)
             : base(param, creats, waveUseObject)
         {
             groups = new();
+            pending = new(creats.Count);
+            while (creats.TryPop(out var entry)) pending.Add(entry);
+            creats.Clear();
+
             startTipName = "WaveStart_Robot";
             infoTitle = "侦测发现机器人";
-            //机器人平均人口2.23左右
-            spawnInterval = Mathf.Clamp(360f / Mathf.Max(1, creats.Count), 3, 10);
+            // 人口取阵营表 size，间隔按待刷单位数摊到 480 秒。
+            spawnInterval = Mathf.Clamp(480f / Mathf.Max(1, pending.Count), 5, 10);
             lastGroupSpawnTime = Time.time - spawnInterval + 5;
 
             Trans(WaveState.Start);
@@ -60,6 +67,7 @@ namespace FPSGame.Managers
                 }
             }
             groups.Clear();
+            pending?.Clear();
         }
 
         protected override void TickStart()
@@ -73,7 +81,7 @@ namespace FPSGame.Managers
             bool hasPendingDrop = DropReadyGroups();
 
             // 周期性生成新鹰群
-            if (creats.Count > 0)
+            if (pending.Count > 0)
             {
                 if (Time.time - lastGroupSpawnTime >= spawnInterval)
                 {
@@ -121,61 +129,64 @@ namespace FPSGame.Managers
             return hasPending;
         }
 
-        /// <summary>计算单位人口：Drone=1, HalfRange>=1=16, 其他=2</summary>
-        static int GetUnitPopulation(GameObject prefab)
+        /// <summary>从剩余单位里选一组人口和尽量接近上限的组合，按 LIFO 顺序优先；选中的从 pending 移除。</summary>
+        List<WaveBase.WaveUnitEntry> TakeFullLoad()
         {
-            var entity = prefab.GetComponent<IEntity>();
-            if (entity == null) return 2;
+            int count = pending.Count;
+            if (count == 0) return null;
 
-            if (entity.HalfRange >= 1f) return 16;
-            if (entity.Id != null && entity.Id.Contains("Drone", System.StringComparison.OrdinalIgnoreCase))
-                return 1;
+            var dp = new int[MaxPopulation + 1];
+            var take = new bool[count, MaxPopulation + 1];
 
-            return 2;
+            for (int i = 0; i < count; ++i)
+            {
+                int pop = pending[i].population;
+                if (pop <= 0 || pop > MaxPopulation) continue;
+
+                for (int cap = MaxPopulation; cap >= pop; --cap)
+                {
+                    if (dp[cap - pop] + pop <= dp[cap]) continue;
+                    dp[cap] = dp[cap - pop] + pop;
+                    take[i, cap] = true;
+                }
+            }
+
+            int bestCap = 0;
+            for (int cap = 1; cap <= MaxPopulation; ++cap)
+            {
+                if (dp[cap] > dp[bestCap]) bestCap = cap;
+            }
+
+            if (dp[bestCap] <= 0)
+            {
+                // 只有人口非法(<=0 或 >上限)的单位会走到这里：让它单独成船，避免卡死波次。
+                var only = new List<WaveBase.WaveUnitEntry>(1) { pending[0] };
+                pending.RemoveAt(0);
+                return only;
+            }
+
+            var selected = new List<WaveBase.WaveUnitEntry>();
+            int rest = bestCap;
+            for (int i = count - 1; i >= 0 && rest > 0; --i)
+            {
+                if (!take[i, rest]) continue;
+                selected.Add(pending[i]);
+                rest -= pending[i].population;
+                pending.RemoveAt(i);
+            }
+            return selected;
         }
 
-        /// <summary>创建运输船并按人口装船</summary>
+        /// <summary>创建运输船并按人口尽量装满</summary>
         void SpawnGroup()
         {
-            // 按人口取单位，每船16人口上限
-            List<GameObject> popped = new();
-            int totalPopulation = 0;
-
-            while (creats.Count > 0 && totalPopulation < MaxPopulation)
-            {
-                if (!creats.TryPop(out var tmp)) break;
-
-                int pop = GetUnitPopulation(tmp);
-                // 如果加入这个单位会超出上限且已经有单位了，则放回并停止
-                if (totalPopulation + pop > MaxPopulation && popped.Count > 0)
-                {
-                    creats.Push(tmp);
-                    break;
-                }
-
-                popped.Add(tmp);
-                totalPopulation += pop;
-            }
-
-            if (popped.Count == 0) return;
-
-            // 检查是否有大型单位（HalfRange >= 1，人口=16）
-            int bigIndex = -1;
-            for (int i = 0; i < popped.Count; ++i)
-            {
-                var entity = popped[i].GetComponent<IEntity>();
-                if (entity != null && entity.HalfRange >= 1f)
-                {
-                    bigIndex = i;
-                    break;
-                }
-            }
-
-            // points 为 null 时围绕中心取环，否则围绕预设点取环
+            // 先建鹰再取单位：VFXManager.Creat 失败时不能把单位从队列里丢掉。
             var eaglePos = GetDropPoint(points == null ? 5f : 0f);
-
             var eagle = VFXManager.Creat(waveUseObject[0], eaglePos, RandomYaw(), null);
             if (!eagle) return;
+
+            var selected = TakeFullLoad();
+            if (selected == null || selected.Count == 0) return;
 
             EagleGroupInfo group = new()
             {
@@ -197,60 +208,62 @@ namespace FPSGame.Managers
                 });
             }
 
-            if (bigIndex >= 0) SpawnBigUnit(popped, bigIndex, group);
-            else SpawnNormalUnits(popped, group);
+            SpawnSelectedUnits(selected, group);
         }
 
-        /// <summary>大型单位：只实例化它，其余单位重新入栈</summary>
-        void SpawnBigUnit(List<GameObject> popped, int bigIndex, EagleGroupInfo group)
-        {
-            for (int i = 0; i < popped.Count; ++i)
-            {
-                if (i != bigIndex) creats.Push(popped[i]);
-            }
-
-            var go = Object.Instantiate(popped[bigIndex], FpsHelper.GetNavMeshPoint(center), default, null);
-            SetBehaviourEnabled(go, false);
-
-            go.transform.parent = group.eagle.transform;
-            go.transform.localPosition = new Vector3(0, -10, 0);
-            group.unitObjects.Add(go);
-
-            RegisterUnit(go);
-
-        }
-
-        /// <summary>普通单位：挂在鹰下方，2列布局按数量沿 Z 轴均匀分布</summary>
-        void SpawnNormalUnits(List<GameObject> popped, EagleGroupInfo group)
+        /// <summary>按体型分层挂载：大型单位悬在 Y=-10，普通单位仍是 2 列 Y=-1；人口不再从 HalfRange 推。</summary>
+        void SpawnSelectedUnits(List<WaveBase.WaveUnitEntry> selected, EagleGroupInfo group)
         {
             const float columnOffsetX = 7f;
             const float totalLengthZ = 12f;
-            const float heightY = -1f;
+            const float normalHeightY = -1f;
+            const float bigHeightY = -10f;
             const int columnCount = 2;
 
-            int actualCount = popped.Count;
-            int rowCount = (actualCount + columnCount - 1) / columnCount;
+            var bigPrefabs = new List<GameObject>();
+            var normalPrefabs = new List<GameObject>();
+
+            for (int i = 0; i < selected.Count; ++i)
+            {
+                var prefab = selected[i].prefab;
+                var entity = prefab.GetComponent<IEntity>();
+                if (entity != null && entity.HalfRange >= 1f) bigPrefabs.Add(prefab);
+                else normalPrefabs.Add(prefab);
+            }
+
+            int bigCount = bigPrefabs.Count;
+            for (int i = 0; i < bigCount; ++i)
+            {
+                float x = bigCount == 1 ? 0f : Mathf.Lerp(-6f, 6f, i / (float)(bigCount - 1));
+                SpawnOne(bigPrefabs[i], group, new Vector3(x, bigHeightY, 0f));
+            }
+
+            int normalCount = normalPrefabs.Count;
+            if (normalCount == 0) return;
+
+            int rowCount = (normalCount + columnCount - 1) / columnCount;
             float startZ = -totalLengthZ / 2f;
             float rowSpacingZ = rowCount > 1 ? totalLengthZ / (rowCount - 1) : 0f;
-
-            for (int i = 0; i < actualCount; ++i)
+            for (int i = 0; i < normalCount; ++i)
             {
                 int col = i % columnCount;
                 int row = i / columnCount;
                 float x = col == 0 ? -columnOffsetX : columnOffsetX;
                 float z = startZ + row * rowSpacingZ;
-                Vector3 relativePos = new(x, heightY, z);
-
-                var go = Object.Instantiate(popped[i], FpsHelper.GetNavMeshPoint(center), default, null);
-                SetBehaviourEnabled(go, false);
-
-                go.transform.parent = group.eagle.transform;
-                go.transform.localPosition = relativePos;
-                group.unitObjects.Add(go);
-
-                RegisterUnit(go);
-
+                SpawnOne(normalPrefabs[i], group, new Vector3(x, normalHeightY, z));
             }
+        }
+
+        void SpawnOne(GameObject prefab, EagleGroupInfo group, Vector3 localPos)
+        {
+            var go = Object.Instantiate(prefab, FpsHelper.GetNavMeshPoint(center), default, null);
+            SetBehaviourEnabled(go, false);
+
+            go.transform.parent = group.eagle.transform;
+            go.transform.localPosition = localPos;
+            group.unitObjects.Add(go);
+
+            RegisterUnit(go);
         }
 
         void DropGroupUnits(EagleGroupInfo group)

@@ -28,7 +28,7 @@ namespace FPSGame.Managers
         /// <summary>生成点是否由 center+range 随机得出(即 param.points==null)；只有这种模式能跟随 center 重新部署</summary>
         bool useCenterPoints;
 
-        public ZergWave(WaveCreateParams param, Stack<GameObject> creats, List<GameObject> waveUseObject, int waitTime, string title)
+        public ZergWave(WaveCreateParams param, Stack<WaveBase.WaveUnitEntry> creats, List<GameObject> waveUseObject, int waitTime, string title)
             : base(param, creats, waveUseObject)
         {
             this.waitTime = waitTime;
@@ -86,7 +86,8 @@ namespace FPSGame.Managers
             {
                 for (int i = 0; i < perTickCreat; ++i)
                 {
-                    if (!creats.TryPop(out var tmp)) break;
+                    if (!creats.TryPop(out var entry)) break;
+                    var tmp = entry.prefab;
 
                     var dir = Quaternion.LookRotation(points[i] - center);
                     dir.eulerAngles = new Vector3(dir.eulerAngles.x, 0, dir.eulerAngles.z);

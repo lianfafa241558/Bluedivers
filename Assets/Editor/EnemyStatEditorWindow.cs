@@ -71,7 +71,7 @@ namespace FPSGame.EditorExt
 
         /// <summary>难度系数表：与 DifficultyEnum 枚举顺序一一对应（血量参照 HealthEnemy.Awake，伤害参照 FpsHelper.DiffDamageScale）</summary>
         private static readonly float[] HealthDiffScale = { 0.5f, 0.6f, 0.7f, 0.85f, 1f, 1.15f, 1.2f, 1.35f };
-        private static readonly float[] DamageDiffScale = { 0.6f, 0.75f, 0.9f, 1f, 1.5f, 2f, 2.5f, 3f };
+        private static readonly float[] DamageDiffScale = { 0.6f, 0.75f, 0.9f, 1f, 1.25f, 1.5f, 1.75f, 2f };
 
         /// <summary>DamageData 的私有伤害字段（编辑器工具用反射读取，仅编辑器使用）</summary>
         private static readonly FieldInfo DamageDirectField =

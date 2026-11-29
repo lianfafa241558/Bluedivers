@@ -494,6 +494,7 @@ MonoBehaviour:
   type: 4
   team: 1
   threat: 1
+  pops: 1
   aimPoint: {fileID: 684884282924430533}
   UseHpBar: 1
   HpHeight: 0.5
@@ -562,7 +563,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 7294819889606588922}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -644,6 +644,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: ce7890d29cff76d429123a2acaa800c7, type: 2}
   events: []
   BirthMaterial: {fileID: 2100000, guid: 87de3173c6fa6f74286bdef615d4c14d, type: 2}
+  BirthTrigger: 0
 --- !u!114 &2873316324195368614
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1451,6 +1452,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0

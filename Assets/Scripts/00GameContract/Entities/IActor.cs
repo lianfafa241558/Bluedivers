@@ -25,6 +25,8 @@ namespace FPSGame.GameContract
 
         public IActor Origin { get; set; }
 
+        public int Pops { get;}
+
         public int Team { get; set; }
 
         /// <summary>仇恨系数</summary>

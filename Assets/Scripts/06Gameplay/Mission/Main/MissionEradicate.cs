@@ -28,12 +28,12 @@ namespace FPSGame.Mission
         protected override void StartMission()
         {
             UnitEventBus.OnEnemyDead += EnemyDead;
-            MaxProgress = enemyBaseValue * root.campData.enemyVarietyType.ToEnemyType() switch {
-                EnemyType.Kaiser => 5,
+            MaxProgress = (int)(enemyBaseValue * root.campData.enemyVarietyType.ToEnemyType() switch {
+                EnemyType.Kaiser => 3.5f,
                 EnemyType.Decagrammaton => 6,
                 EnemyType.Colour => 8,
                 _ => 5
-            };
+            });
             // 难度/额外系数走「数据自持」（2026-10-01 取代 ServiceLocator.Task 槽）
             MaxProgress = (int)(MaxProgress *(1+Mathf.Sqrt((int)FPSGame.Data.TaskState.Difficulty)) * (1 + 0.1f * FPSGame.Data.TaskState.ExtraDifficulty[2]));
             //MaxProgress /= 100;

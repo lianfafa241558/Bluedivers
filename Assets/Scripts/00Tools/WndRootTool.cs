@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using FPSGame.Core;
 using UnityEngine;
 using UnityEngine.Events;

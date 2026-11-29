@@ -13,6 +13,18 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: 506f4af4dc7fae74a8c8a78ac58998b0, type: 2}
+    - target: {fileID: 1175154918120146182, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
+      propertyPath: Portrait
+      value: 
+      objectReference: {fileID: 21300000, guid: 93b05ccc6dbf1d34a886828425e3cf42,
+        type: 3}
+    - target: {fileID: 1175154918120146182, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
+      propertyPath: ExtraPortrait
+      value: 
+      objectReference: {fileID: 21300000, guid: 93b05ccc6dbf1d34a886828425e3cf42,
+        type: 3}
     - target: {fileID: 2226604520303447434, guid: 20ef5608e476fb047869ed8b80a5321a,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -75,8 +87,28 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4746241136768500716, guid: 20ef5608e476fb047869ed8b80a5321a,
         type: 3}
+      propertyPath: turrets.Array.data[1].allowDeviation
+      value: 0.005
+      objectReference: {fileID: 0}
+    - target: {fileID: 4746241136768500716, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
+      propertyPath: turrets.Array.data[2].allowDeviation
+      value: 0.005
+      objectReference: {fileID: 0}
+    - target: {fileID: 4746241136768500716, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
       propertyPath: turrets.Array.data[0].detectionFireDelay
       value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4746241136768500716, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
+      propertyPath: turrets.Array.data[1].detectionFireDelay
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4746241136768500716, guid: 20ef5608e476fb047869ed8b80a5321a,
+        type: 3}
+      propertyPath: turrets.Array.data[2].detectionFireDelay
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 5535451935994101104, guid: 20ef5608e476fb047869ed8b80a5321a,
         type: 3}

@@ -5032,7 +5032,7 @@ MonoBehaviour:
   explosionResistance: 1
   armorLevel: 4
   useHealthInsteadOfArmor: 1
-  armorValue: 70
+  armorValue: 60
   demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
@@ -5183,7 +5183,7 @@ MonoBehaviour:
     dot: 1
     meleeRangeThreshold: 5
   AttackStop: 1
-  WeakPointHitStunDuration: 0.6
+  WeakPointHitStunDuration: 1.5
   showState: 0
   AttackStopDistanceRatio: 0.2
   MaintainMaxDis: 0
@@ -5214,7 +5214,7 @@ MonoBehaviour:
   ShowName: "\u51EF\u6492\u5DE8\u578B\u8005"
   Id: robot02
   Portrait: {fileID: 21300000, guid: b5fc1047c58e0984db21d197aabdc3f6, type: 3}
-  ExtraPortrait: {fileID: 21300000, guid: 2ace2a1e45e5a9d4a9fd2b3362f1abf0, type: 3}
+  ExtraPortrait: {fileID: 21300000, guid: b5fc1047c58e0984db21d197aabdc3f6, type: 3}
   Color: {r: 1, g: 1, b: 1, a: 1}
   actorState: 1
   IsFixed: 0
@@ -5222,6 +5222,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 1
+  pops: 8
   aimPoint: {fileID: 4203598142568453896}
   UseHpBar: 1
   HpHeight: 1
@@ -5262,7 +5263,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 500
+  MaxHealth: 450
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 6578348376892723638}
@@ -5271,15 +5272,15 @@ MonoBehaviour:
   m_IsDead: 0
   AboGaugeArr:
   - Key: 4
-    Value: 70
+    Value: 60
   - Key: 5
-    Value: 90
+    Value: 60
   - Key: 6
-    Value: 100
+    Value: 80
   - Key: 8
-    Value: 90
+    Value: 80
   - Key: 9
-    Value: 90
+    Value: 80
   - Key: 10
     Value: 40
   - Key: 11
@@ -5444,7 +5445,7 @@ MonoBehaviour:
   explosionResistance: 0
   armorLevel: 1
   useHealthInsteadOfArmor: 1
-  armorValue: 250
+  armorValue: 225
   demolishValue: -1
   LineArmor: []
   armorBreakEffect: []

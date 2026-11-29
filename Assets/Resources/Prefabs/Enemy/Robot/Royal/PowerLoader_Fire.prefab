@@ -13,6 +13,16 @@ PrefabInstance:
       propertyPath: fxMaterial
       value: 
       objectReference: {fileID: 2100000, guid: 14ba58f10dc25984abc88324a5c89624, type: 2}
+    - target: {fileID: 654949613796507700, guid: 73a98819d8cb90642a35d566c6b38f9e,
+        type: 3}
+      propertyPath: turrets.Array.data[1].allowDeviation
+      value: 0.005
+      objectReference: {fileID: 0}
+    - target: {fileID: 654949613796507700, guid: 73a98819d8cb90642a35d566c6b38f9e,
+        type: 3}
+      propertyPath: turrets.Array.data[2].detectionFireDelay
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 2949065300215378953, guid: 73a98819d8cb90642a35d566c6b38f9e,
         type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
@@ -31,7 +41,7 @@ PrefabInstance:
     - target: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
         type: 3}
       propertyPath: m_Name
-      value: PowerLoader_Fire Variant
+      value: PowerLoader_Fire
       objectReference: {fileID: 0}
     - target: {fileID: 3986095958694257342, guid: 73a98819d8cb90642a35d566c6b38f9e,
         type: 3}
@@ -103,6 +113,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6378835628174001886, guid: 73a98819d8cb90642a35d566c6b38f9e,
+        type: 3}
+      propertyPath: Portrait
+      value: 
+      objectReference: {fileID: 21300000, guid: f61573bf1823c9b4baa3a310eef4b0a6,
+        type: 3}
+    - target: {fileID: 6378835628174001886, guid: 73a98819d8cb90642a35d566c6b38f9e,
+        type: 3}
+      propertyPath: ExtraPortrait
+      value: 
+      objectReference: {fileID: 21300000, guid: f61573bf1823c9b4baa3a310eef4b0a6,
+        type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

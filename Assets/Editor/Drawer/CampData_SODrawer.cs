@@ -16,7 +16,6 @@ public class UnitWeightCfgDrawer : PropertyDrawer
 
         SerializedProperty unitProp = property.FindPropertyRelative("unit");
         SerializedProperty weightProp = property.FindPropertyRelative("weight");
-        SerializedProperty sizeProp = property.FindPropertyRelative("size");
 
         float spacing = 5f;
         float lineHeight = EditorGUIUtility.singleLineHeight;
@@ -24,10 +23,9 @@ public class UnitWeightCfgDrawer : PropertyDrawer
         // 计算标签宽度
         float unitLabelW = GUI.skin.label.CalcSize(new GUIContent("预制体")).x + 4f;
         float weightLabelW = GUI.skin.label.CalcSize(new GUIContent("概率")).x + 4f;
-        float sizeLabelW = GUI.skin.label.CalcSize(new GUIContent("人口")).x + 4f;
 
-        float totalLabelW = unitLabelW + weightLabelW + sizeLabelW;
-        float fieldW = (position.width - totalLabelW - spacing * 2) / 3f;
+        float totalLabelW = unitLabelW + weightLabelW;
+        float fieldW = (position.width - totalLabelW - spacing) / 2f;
         float curX = position.x;
 
         // 预制体
@@ -40,12 +38,6 @@ public class UnitWeightCfgDrawer : PropertyDrawer
         EditorGUI.LabelField(new Rect(curX, position.y, weightLabelW, lineHeight), "概率");
         curX += weightLabelW;
         EditorGUI.PropertyField(new Rect(curX, position.y, fieldW, lineHeight), weightProp, GUIContent.none);
-        curX += fieldW + spacing;
-
-        // 人口
-        EditorGUI.LabelField(new Rect(curX, position.y, sizeLabelW, lineHeight), "人口");
-        curX += sizeLabelW;
-        EditorGUI.PropertyField(new Rect(curX, position.y, fieldW, lineHeight), sizeProp, GUIContent.none);
 
         EditorGUI.EndProperty();
     }

@@ -182,14 +182,21 @@ public partial class FreeCameraWnd
         if (Input.GetKeyDown(KeyCode.Backspace))
             _director.ClearMarker();
 
-        // 只有指针态吃左键；点面板不能穿透到地面
+        // 操作轴工具切换（W 移动 / E 旋转 / R 来回切）。
+        // 只在选点态且没被中键/Alt 接管相机时生效：接管期间 WASD 是镜头移动，不能同时切工具
+        var gizmo = _director.Gizmo;
+        if (gizmo != null && _director.State == DirectorState.Pointer && !_cameraOverride)
+        {
+            if (Input.GetKeyDown(KeyCode.W)) gizmo.SetTool(DirectorGizmo.Tool.Move);
+            if (Input.GetKeyDown(KeyCode.E)) gizmo.SetTool(DirectorGizmo.Tool.Rotate);
+            if (Input.GetKeyDown(KeyCode.R)) gizmo.ToggleTool();
+        }
+
+        // 只有指针态吃左键；点面板不能穿透。
+        // 优先级在 DirectorMode 里分派：操作轴 → 选中物体 → 地面落点
         if (_director.State == DirectorState.Pointer && InputManager.GetDown(InputState.Fire))
         {
-            if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject())
-            {
-                if (_director.TryPickScreenPoint(Input.mousePosition, out var point)) _director.SetMarker(point);
-                else Debug.Log("[导演] 左键没打中地面：机位可能朝天或超过 2000m");
-            }
+            if (!IsPointerOverUI()) _director.OnPointerLeftDown(Input.mousePosition);
         }
     }
 

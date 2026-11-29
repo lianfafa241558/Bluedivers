@@ -100,5 +100,8 @@ namespace FPSGame.Core
         public const int PlayerArtilleryBId = 20;
         /// <summary>盈余Eat</summary>
         public const int EatExtra = 21;
+
+
+
     }
 }

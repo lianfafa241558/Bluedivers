@@ -13,81 +13,73 @@ MonoBehaviour:
   m_Name: CD_Beatrice
   m_EditorClassIdentifier: 
   WaveCool: 180
+  WavePops: 60
   WaveUseObject:
   - {fileID: 2675460735055145210, guid: 6a25c09697f01a64c8ca92c8f1e6d11c, type: 3}
   templates:
   - name: "\u6218\u58EB\u6A21\u677F"
     template:
     - tier: 1
-      weight: 50
+      weight: 70
       unitWeights:
       - unit: {fileID: 6976885803080383985, guid: 8571af00eb74c0149aeb3b2b55018783,
           type: 3}
         weight: 100
-        size: 1
     - tier: 2
-      weight: 40
+      weight: 20
       unitWeights:
       - unit: {fileID: 5114223292933438709, guid: 6f1b1e83859066147805935784fca32c,
           type: 3}
         weight: 50
-        size: 2
       - unit: {fileID: 4751518862940398534, guid: cf6baa5d02fa55148acf6c352954d341,
           type: 3}
         weight: 30
-        size: 2
       - unit: {fileID: 7501487554820498407, guid: 1b75658350d9a2841837a7b5601b8e17,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
-      weight: 7
+      weight: 5
       unitWeights:
       - unit: {fileID: 310874619415933559, guid: 8d32a1ba6b224fc49aae770211b2577b,
           type: 3}
         weight: 100
-        size: 3
     - tier: 4
       weight: 3
       unitWeights:
       - unit: {fileID: 5022651815003707193, guid: 870ae891b78c1f649800b47e6c170e74,
           type: 3}
         weight: 100
-        size: 5
     - tier: 6
-      weight: 0
+      weight: 2
       unitWeights:
       - unit: {fileID: 8523330831985173639, guid: d034ca4ef27e4e941970784e717d59fd,
           type: 3}
         weight: 100
-        size: 1
     - tier: 7
       weight: 0
       unitWeights:
       - unit: {fileID: 7853988172940581589, guid: 626228c0ff990e144b362ba1f7dcc7a0,
           type: 3}
         weight: 100
-        size: 1
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 4455414154003273126, guid: 694b8c87891853b43baf68ee18aa9c31,
           type: 3}
         weight: 100
-        size: 1
     patrolTemplate:
     - Key: "\u8DF3\u866B\u5DE1\u903B\u961F"
-      Value: 15
+      Value: 40
     - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
-      Value: 35
+      Value: 20
     - Key: "\u6307\u6325\u5B98\u5DE1\u903B\u961F"
       Value: 10
     - Key: "\u91CD\u578B\u5DE1\u903B\u961F"
-      Value: 15
-    - Key: "\u7EAF\u4FA6\u67E5\u5DE1\u903B\u961F"
       Value: 10
-    - Key: "\u7206\u866B\u5DE1\u903B\u961F"
+    - Key: "\u7EAF\u4FA6\u67E5\u5DE1\u903B\u961F"
       Value: 15
+    - Key: "\u7206\u866B\u5DE1\u903B\u961F"
+      Value: 5
   PatrolCreatValue: 120
   patrolCfgs:
   - name: "\u6218\u58EB\u5DE1\u903B\u961F"

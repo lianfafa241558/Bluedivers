@@ -30,12 +30,25 @@ namespace FPSGame.Managers
         /// 本波每 Tick = 1s(见 <c>WaveManager</c> 的 TickTime) ⇒ 12 = 12 秒。</summary>
         protected const int NearEndRetreatTick = 12;
 
+        /// <summary>波次待刷单位：population 直接取 prefab 上 Actor.Pops。</summary>
+        public struct WaveUnitEntry
+        {
+            public GameObject prefab;
+            public int population;
+
+            public WaveUnitEntry(GameObject prefab, int population)
+            {
+                this.prefab = prefab;
+                this.population = population;
+            }
+        }
+
         /// <summary>归巢落点的导航网格吸附范围(米)：超出这个距离才算"取不到有效落点"。
         /// ⚠ 不能用 <see cref="SnapToNavMesh"/> 的 100 米兜底 —— 那只保证"随便找个点"，判不出这里要的"有效"。</summary>
         protected const float NestPointSnapRange = 20f;
 
         protected List<GameObject> waveUseObject;
-        protected Stack<GameObject> creats;
+        protected Stack<WaveUnitEntry> creats;
         protected List<Actor> units;
 
         protected WaveState state;
@@ -63,7 +76,7 @@ namespace FPSGame.Managers
         /// </summary>
         internal static int PendingWaveIndex;
 
-        protected WaveBase(WaveCreateParams param, Stack<GameObject> creats, List<GameObject> waveUseObject)
+        protected WaveBase(WaveCreateParams param, Stack<WaveUnitEntry> creats, List<GameObject> waveUseObject)
         {
             // ⚠ 原来是 `new Random(RandomUtils.Range(0,1000))`：种子取自**全局静态流**，而那条流会被音效/弹孔/
             //   武器散布推进 ⇒ 两端必然抽到不同的波（怪物/巡逻队"完全没同步"的直接原因）。

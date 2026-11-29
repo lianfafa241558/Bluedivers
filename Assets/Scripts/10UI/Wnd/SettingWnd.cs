@@ -54,7 +54,8 @@ namespace FPSGame.UI
 
         [Foldout("设置",true)]
         public GameObject tempTitle, tempDrop, tempToggle, tempSilder;
-        public Transform settingRoot,updateTitle, updateTime, updateDesc, updateCount, updateLeft, updateRight;
+        public Transform settingRoot,updateTitle, updateTime, updateCount, updateLeft, updateRight;
+        public RichTextLayout updateDesc;
         public Transform secondaryLayoutRoot;
         public RectTransform nowsecondarySelect;
 
@@ -379,7 +380,7 @@ namespace FPSGame.UI
         {
             nowUpdateIndex = Tool.PositiveRemainder(nowUpdateIndex + (add ? 1 : -1),m_UpdateDataArr.Count);
             SetText(updateTitle, m_UpdateDataArr[nowUpdateIndex].title);
-            SetText(updateDesc, m_UpdateDataArr[nowUpdateIndex].desc);
+            updateDesc.SetText(m_UpdateDataArr[nowUpdateIndex].desc);
             SetText(updateTime, m_UpdateDataArr[nowUpdateIndex].time);
             SetText(updateCount, "" + (nowUpdateIndex+1) + "/" + m_UpdateDataArr.Count + "");
         

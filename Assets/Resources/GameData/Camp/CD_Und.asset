@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: CD_Und
   m_EditorClassIdentifier: 
   WaveCool: 220
+  WavePops: 60
   WaveUseObject:
   - {fileID: 5164940976938432577, guid: 54d7a0eec2bc8d74aaea948ff9bf69cd, type: 3}
   templates:
@@ -24,65 +25,56 @@ MonoBehaviour:
       - unit: {fileID: 8748157233521425218, guid: 7d5f1ec3488570f4fb1ed0f03e66903b,
           type: 3}
         weight: 100
-        size: 1
     - tier: 2
       weight: 20
       unitWeights:
       - unit: {fileID: 2911168237429893573, guid: d10c8e630e0158c4d8568c4ccd69ed45,
           type: 3}
         weight: 40
-        size: 2
       - unit: {fileID: 1926491656969480735, guid: fb45c42c8a7a46348b7bd5c4b8286b0c,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 67975373661144875, guid: a216d4d7d155b7645ae5f444dd2d48c1,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 1417902310742990674, guid: c01f47a3b4608854aadf21cd80b2ca45,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
-      weight: 7
+      weight: 5
       unitWeights:
       - unit: {fileID: 4184674291232408937, guid: 510959c6701a8ba4da6516d4199b57b8,
           type: 3}
         weight: 100
-        size: 3
     - tier: 4
       weight: 3
       unitWeights:
       - unit: {fileID: 753218668971608280, guid: d0015fa88a2c09840a0f21835a998cff,
           type: 3}
         weight: 100
-        size: 5
     - tier: 7
-      weight: 0
+      weight: 2
       unitWeights:
       - unit: {fileID: 7139459595067775346, guid: 92f7fe3016db3c445982d7c62334d2a6,
           type: 3}
         weight: 100
-        size: 1
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 753218668971608280, guid: d0015fa88a2c09840a0f21835a998cff,
           type: 3}
         weight: 100
-        size: 1
     patrolTemplate:
     - Key: "\u8DF3\u866B\u5DE1\u903B\u961F"
-      Value: 45
+      Value: 40
     - Key: "\u6218\u58EB\u5DE1\u903B\u961F"
-      Value: 30
+      Value: 20
     - Key: "\u6307\u6325\u5B98\u5DE1\u903B\u961F"
       Value: 10
     - Key: "\u91CD\u578B\u5DE1\u903B\u961F"
-      Value: 5
-    - Key: "\u7206\u866B\u5DE1\u903B\u961F"
       Value: 10
+    - Key: "\u7206\u866B\u5DE1\u903B\u961F"
+      Value: 15
   - name: "\u6218\u58EB\u6A21\u677F"
     template:
     - tier: 1
@@ -91,54 +83,45 @@ MonoBehaviour:
       - unit: {fileID: 8748157233521425218, guid: 7d5f1ec3488570f4fb1ed0f03e66903b,
           type: 3}
         weight: 100
-        size: 1
     - tier: 2
       weight: 40
       unitWeights:
       - unit: {fileID: 2911168237429893573, guid: d10c8e630e0158c4d8568c4ccd69ed45,
           type: 3}
         weight: 40
-        size: 2
       - unit: {fileID: 1926491656969480735, guid: fb45c42c8a7a46348b7bd5c4b8286b0c,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 67975373661144875, guid: a216d4d7d155b7645ae5f444dd2d48c1,
           type: 3}
         weight: 20
-        size: 2
       - unit: {fileID: 1417902310742990674, guid: c01f47a3b4608854aadf21cd80b2ca45,
           type: 3}
         weight: 20
-        size: 2
     - tier: 3
       weight: 7
       unitWeights:
       - unit: {fileID: 4184674291232408937, guid: 510959c6701a8ba4da6516d4199b57b8,
           type: 3}
         weight: 100
-        size: 3
     - tier: 4
       weight: 3
       unitWeights:
       - unit: {fileID: 753218668971608280, guid: d0015fa88a2c09840a0f21835a998cff,
           type: 3}
         weight: 100
-        size: 5
     - tier: 7
       weight: 0
       unitWeights:
       - unit: {fileID: 7139459595067775346, guid: 92f7fe3016db3c445982d7c62334d2a6,
           type: 3}
         weight: 100
-        size: 1
     - tier: 9
       weight: 0
       unitWeights:
       - unit: {fileID: 753218668971608280, guid: d0015fa88a2c09840a0f21835a998cff,
           type: 3}
         weight: 100
-        size: 1
     patrolTemplate:
     - Key: "\u8DF3\u866B\u5DE1\u903B\u961F"
       Value: 30

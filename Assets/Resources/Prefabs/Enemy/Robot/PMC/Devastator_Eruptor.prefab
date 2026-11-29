@@ -5073,7 +5073,7 @@ MonoBehaviour:
     dot: 1
     meleeRangeThreshold: 5
   AttackStop: 1
-  WeakPointHitStunDuration: 0.6
+  WeakPointHitStunDuration: 1.5
   showState: 0
   AttackStopDistanceRatio: 0.2
   MaintainMaxDis: 0
@@ -5112,6 +5112,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 1
+  pops: 4
   aimPoint: {fileID: 23838887257084590}
   UseHpBar: 1
   HpHeight: 1
@@ -5152,7 +5153,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 200
+  MaxHealth: 150
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 7201462889275279095}
@@ -5161,17 +5162,17 @@ MonoBehaviour:
   m_IsDead: 0
   AboGaugeArr:
   - Key: 4
-    Value: 60
+    Value: 35
   - Key: 5
-    Value: 40
+    Value: 35
   - Key: 6
-    Value: 80
+    Value: 60
   - Key: 7
     Value: 60
   - Key: 8
-    Value: 80
+    Value: 60
   - Key: 9
-    Value: 80
+    Value: 60
   - Key: 11
     Value: 100
 --- !u!114 &7044282317185291225
@@ -6891,7 +6892,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isWeakness: 0
   explosionResistance: 1
-  armorLevel: 2
+  armorLevel: 1
   useHealthInsteadOfArmor: 0
   armorValue: 60
   demolishValue: -1
@@ -6949,7 +6950,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isWeakness: 0
   explosionResistance: 1
-  armorLevel: 2
+  armorLevel: 1
   useHealthInsteadOfArmor: 0
   armorValue: 60
   demolishValue: -1

@@ -287,6 +287,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 1
+  pops: 12
   aimPoint: {fileID: 1467628501345813065}
   UseHpBar: 1
   HpHeight: 1
@@ -327,7 +328,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 1000
+  MaxHealth: 525
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 6116164257149206712}
@@ -336,19 +337,19 @@ MonoBehaviour:
   m_IsDead: 0
   AboGaugeArr:
   - Key: 4
-    Value: 200
+    Value: 120
   - Key: 5
-    Value: 400
+    Value: 120
   - Key: 6
-    Value: 400
+    Value: 120
   - Key: 7
-    Value: 200
+    Value: 120
   - Key: 8
-    Value: 400
+    Value: 200
   - Key: 9
-    Value: 400
+    Value: 200
   - Key: 11
-    Value: 500
+    Value: 200
   - Key: 10
     Value: 100
 --- !u!114 &7042203559953074835
@@ -1744,7 +1745,7 @@ MonoBehaviour:
   explosionResistance: 0.5
   armorLevel: 3
   useHealthInsteadOfArmor: 1
-  armorValue: 400
+  armorValue: 350
   demolishValue: -1
   LineArmor: []
   armorBreakEffect:
@@ -2285,7 +2286,7 @@ MonoBehaviour:
   explosionResistance: 0.5
   armorLevel: 3
   useHealthInsteadOfArmor: 1
-  armorValue: 400
+  armorValue: 350
   demolishValue: -1
   LineArmor: []
   armorBreakEffect:

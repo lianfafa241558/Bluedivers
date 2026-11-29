@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.GameContract;
 using System.Linq;
@@ -19,6 +19,8 @@ public class CampData_SO : ScriptableObject
     //[Foldout("波次", true)]
     [InspectorName("波次间隔(秒)")]
     public int WaveCool;
+    [InspectorName("波次人口")]
+    public int WavePops;
     /// <summary>波次使用物体</summary>
     [InspectorName("波次使用物体")]
     public List<GameObject> WaveUseObject;
@@ -107,8 +109,6 @@ public class CampData_SO : ScriptableObject
         public GameObject unit;
         /// <summary>概率 </summary>
         public int weight;
-        /// <summary>占据补给量</summary>
-        public int size;
     }
 
     [System.Serializable]

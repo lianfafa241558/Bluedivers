@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using UnityEngine;
+using UnityEngine.AI;
 using FPSGame.AI;
 using FPSGame.Core;
 using FPSGame.Data;
@@ -55,6 +56,7 @@ public class DirectorMode : MonoBehaviour
     private FreeCameraController _controller;
     private Camera _camera;
     private DirectorMarker _marker;
+    private DirectorGizmo _gizmo;
 
     private int _rateIndex = DefaultRateIndex;
     private bool _paused;
@@ -78,6 +80,9 @@ public class DirectorMode : MonoBehaviour
 
     public FreeCameraController Controller => _controller;
 
+    /// <summary>物体操作轴（仅选点态显示）。</summary>
+    public DirectorGizmo Gizmo => _gizmo;
+
     /// <summary>由 <c>FreeCameraWnd</c> 首次开窗时装配（prefab 里没有本组件，避免改 prefab 层级）。</summary>
     public void Init(FreeCameraController controller, Camera camera)
     {
@@ -87,6 +92,10 @@ public class DirectorMode : MonoBehaviour
         // 标记挂在场景根：Window 的根是 RectTransform，世界物体挂在 Canvas 下会被 UI 变换带偏
         var markerGo = new GameObject("DirectorMarker");
         _marker = markerGo.AddComponent<DirectorMarker>();
+
+        var gizmoGo = new GameObject("DirectorGizmo");
+        _gizmo = gizmoGo.AddComponent<DirectorGizmo>();
+        _gizmo.Init(camera);
     }
 
     private void OnDestroy()
@@ -94,6 +103,7 @@ public class DirectorMode : MonoBehaviour
         if (_blendRoutine != null) StopCoroutine(_blendRoutine);
         if (_stepRoutine != null) StopCoroutine(_stepRoutine);
         if (_marker != null) Destroy(_marker.gameObject);
+        if (_gizmo != null) Destroy(_gizmo.gameObject);
     }
 
     #region 进入 / 退出
@@ -105,6 +115,7 @@ public class DirectorMode : MonoBehaviour
         ApplyRate();
         EnterFly();
         ClearMarker();
+        ClearSelection();
         SetMarkerVisible(true);
     }
 
@@ -124,6 +135,7 @@ public class DirectorMode : MonoBehaviour
         _paused = false;
         GameRoot.SetTimeScale(1f, false);
         ClearMarker();
+        ClearSelection();
         SetMarkerVisible(true);
 
         State = DirectorState.Fly;
@@ -196,6 +208,9 @@ public class DirectorMode : MonoBehaviour
                 UIState.PlayerControl = false;
                 break;
         }
+
+        // 操作轴只在解锁鼠标的选点态能用：锁鼠标时看不见光标，留着只会误导
+        if (_gizmo != null) _gizmo.SetVisible(State == DirectorState.Pointer);
     }
 
     /// <summary>
@@ -213,6 +228,8 @@ public class DirectorMode : MonoBehaviour
             UIState.PlayerControl = false;
             // 转视角必须锁鼠标；选点态平时是解锁的
             if (State == DirectorState.Pointer) LockCursor(true);
+            // 锁了鼠标就没法点轴了，先收起来（松手由 ApplyStateControl 重新亮出）
+            if (_gizmo != null) _gizmo.SetVisible(false);
             return;
         }
 
@@ -390,6 +407,99 @@ public class DirectorMode : MonoBehaviour
     public void ClearMarker()
     {
         if (_marker != null) _marker.Hide();
+    }
+
+    #endregion
+
+    #region 选中物体
+
+    /// <summary>当前被操作轴选中的物体（没选中就是 null）。</summary>
+    public Transform Selected => _gizmo != null ? _gizmo.Target : null;
+
+    /// <summary>
+    /// 选点态左键按下：操作轴 → 物体 → 地面，按这个优先级依次尝试，命中一个就收手。
+    /// <para>▍为什么把地面放最后：点到物体背后的地面会"既选中又设落点"，两个反馈叠一起很迷糊。</para>
+    /// </summary>
+    public void OnPointerLeftDown(Vector2 screenPos)
+    {
+        if (_gizmo != null && _gizmo.TryBeginDrag(screenPos)) return;
+
+        if (TrySelect(screenPos)) return;
+
+        if (TryPickScreenPoint(screenPos, out var point))
+        {
+            SetMarker(point);
+            ClearSelection();   // 点空地 = 取消选中（与 Unity 场景视图同义）
+            return;
+        }
+
+        Debug.Log("[导演] 左键没打中地面：机位可能朝天或超过 2000m");
+    }
+
+    /// <summary>屏幕点 → 场景物体。地面层不参与选中（那是落点），只点到空地返回 false。</summary>
+    public bool TrySelect(Vector2 screenPos)
+    {
+        if (_camera == null || _controller == null) return false;
+
+        Ray ray = _camera.ScreenPointToRay(screenPos);
+        RaycastHit[] hits = Physics.RaycastAll(ray, PickDistance);
+        if (hits.Length == 0) return false;
+
+        int groundMask = _controller.GroundMask;
+        Transform best = null;
+        float bestDistance = float.MaxValue;
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            RaycastHit hit = hits[i];
+            // 触发器基本都是技能/关卡判定区，拖走它会连着一片逻辑一起坏
+            if (hit.collider == null || hit.collider.isTrigger) continue;
+            if (hit.distance >= bestDistance) continue;
+            if ((groundMask & (1 << hit.collider.gameObject.layer)) != 0) continue;
+
+            best = ResolveSelectRoot(hit.collider.transform);
+            bestDistance = hit.distance;
+        }
+
+        if (best == null) return false;
+
+        SelectObject(best);
+        return true;
+    }
+
+    public void SelectObject(Transform target)
+    {
+        if (_gizmo == null) return;
+        _gizmo.Select(target);
+        if (target != null) Debug.Log($"[导演] 选中 {target.name}");
+    }
+
+    public void ClearSelection()
+    {
+        if (_gizmo != null) _gizmo.Clear();
+    }
+
+    /// <summary>
+    /// 命中碰撞体 → 真正该整体搬动的根。直接拖子碰撞体会把模型拽散、把动画/寻路撇下。
+    /// <para>▍顺序按"谁拥有位姿"排：<see cref="NavMeshAgent"/> / <see cref="CharacterController"/> 才是单位位姿的持有者，
+    /// 先认它们；本项目的 <see cref="IActor"/> 可能挂在子物体上，放后面。
+    /// 刚体放最后才查——敌人身上常挂着零件刚体，先命中会只拖走一个部件。</para>
+    /// </summary>
+    private static Transform ResolveSelectRoot(Transform hit)
+    {
+        var agent = hit.GetComponentInParent<NavMeshAgent>();
+        if (agent != null) return agent.transform;
+
+        var controller = hit.GetComponentInParent<CharacterController>();
+        if (controller != null) return controller.transform;
+
+        var actor = hit.GetComponentInParent<IActor>();
+        if (actor is Component component) return component.transform;
+
+        var body = hit.GetComponentInParent<Rigidbody>();
+        if (body != null) return body.transform;
+
+        return hit;
     }
 
     #endregion

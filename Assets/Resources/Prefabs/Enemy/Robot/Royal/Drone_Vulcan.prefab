@@ -138,7 +138,6 @@ MonoBehaviour:
   showCool: 0
   ShootType: 1
   WeaponFlag: 1
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
@@ -382,6 +381,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -635,6 +635,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 1
+  pops: 2
   aimPoint: {fileID: 8518333037127613087}
   UseHpBar: 1
   HpHeight: 1
@@ -657,7 +658,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 8686413573593428990}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -692,6 +692,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: 4cc504aca1301af4f922fd41464ebd5c, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
 --- !u!1001 &2856574745826308164
 PrefabInstance:
   m_ObjectHideFlags: 0
