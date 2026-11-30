@@ -1,16 +1,16 @@
 ﻿using System.Collections.Generic;
-using FPSGame.Core;
+using FPSGame.AI;
 using FPSGame.Attributes;
+using FPSGame.Core;
+using FPSGame.Game;
 using FPSGame.GameContract;
+using FPSGame.GameData;
+using FPSGame.Utils;
+using FPSGame.Weapon;
 using PEMaths;
 using RootMotion.FinalIK;
-
-using FPSGame.Game;
 using UnityEngine;
-using FPSGame.Utils;
-using FPSGame.GameData;
-using FPSGame.AI;
-using FPSGame.Weapon;
+using static RootMotion.FinalIK.IKSolverLookAt;
 
 namespace FPSGame.Gameplay
 {
@@ -22,6 +22,12 @@ namespace FPSGame.Gameplay
     [AddComponentMenu("玩家/玩家控制器")]
     public partial class PlayerController : BaseSelfMoveableController, IPlayerUnit
     {
+        /// <summary>俯仰补偿：平视时武器挂点沿 z 的前移量（米，= prefab 里 FirstPersonSocket 的基准 z）。</summary>
+        private const float SocketPitchZOffset = 0.1f;
+
+        /// <summary>俯仰补偿：到这个 |俯仰角| 时前移量归零（实测 ±60° 刚好贴住肩膀）。</summary>
+        private const float SocketPitchZAngleRange = 60f;
+
         #region 一般
         [Foldout("一般", true)]
 
@@ -149,6 +155,8 @@ namespace FPSGame.Gameplay
         public PlayerWeaponsManager WeaponsManager { get; private set; }
 
 
+        private LookAtController lookAtCont;
+
         float m_sprintTime;//冲刺的剩余时间
 
 
@@ -246,41 +254,8 @@ namespace FPSGame.Gameplay
 
         }
 
-        /// <summary>
-        /// 根据 IsThirdPerson 状态应用视角切换效果
-        /// </summary>
-        private void ApplyViewMode()
-        {
-            var lookAt = GetComponentInChildren<RootMotion.FinalIK.LookAtController>();
-            var lookAtIK = GetComponentInChildren<RootMotion.FinalIK.LookAtIK>();
-            if (IsThirdPerson)
-            {
-                PlayerCamera.cullingMask |= LayerDefinition.FirstPersonIgnoreLayers;
-                WeaponsManager.WeaponCamera.enabled = false;
-                if (lookAt) lookAt.enabled = false;
-                if (lookAtIK) lookAtIK.enabled = false;
-            }
-            else
-            {
-                PlayerCamera.cullingMask &= ~LayerDefinition.FirstPersonIgnoreLayers;
-                WeaponsManager.WeaponCamera.enabled = true;
-                RestoreCameraParent();
-                if (lookAt) lookAt.enabled = true;
-                if (lookAtIK) lookAtIK.enabled = true;
-            }
 
-            GlobalEventBus.ViewSwitch(IsThirdPerson);
 
-            // 趴姿的"藏 Body 网格"只对第一人称生效 ⇒ 切视角时立刻重新应用一次
-            // （第三人称必须把 Body 还原出来，否则看不到自己的身体）；俯仰限位则按当前视角重新夹一次
-            ApplyStanceBodyLayer();
-            ClampPitchToStance();
-
-            // 视角切换后刷新武器瞄准状态，确保准星等UI正确
-            WeaponsManager.RefreshAimState();
-            // 瞄准镜模型只在第一人称显示：切视角时 IsAiming 往往不变（不抛 OnAim）⇒ 必须在这里补一次
-            WeaponsManager.RefreshScopeVisible();
-        }
         private void OnEnable()
         {
             if (!PlayerCamera) return;
@@ -389,7 +364,7 @@ namespace FPSGame.Gameplay
             WeaponsManager.SetStatrtWeapon(StartingWeapons);
 
             grounderIK = modleRoot.GetComponent<GrounderFBBIK>();
-
+            lookAtCont= modleRoot.GetComponent<LookAtController>();
             // 第三人称时关闭新模型的头部IK组件
             if (IsThirdPerson)
             {
@@ -503,14 +478,32 @@ namespace FPSGame.Gameplay
                     // 武器挂点**不含屏震**：屏震是纯表现，混进来会让弹道跟着抖
                     WeaponsManager.FirstPersonSocket.transform.rotation = Quaternion.Euler(CameraPitch, transform.eulerAngles.y + RecoilYaw, 0);
                 }
+                ApplySocketPitchOffset();   // 位置补偿与朝向无关；3rd 也写一次，免得切回 1st 时留着上一帧的旧 z
             }
             else
             {
                 // 同上：挂点只吃后坐，不吃屏震
                 WeaponsManager.FirstPersonSocket.transform.localEulerAngles = new Vector3(CameraPitch, RecoilYaw, 0);
+                ApplySocketPitchOffset();
             }
             _wasThirdPersonLastFrame = IsThirdPerson;
 
+        }
+
+        /// <summary>
+        /// 抬头/低头时把武器挂点沿 z 线性回收。
+        /// <para>▍为什么光转挂点不够：武器绕挂点转，视线越竖枪身越往外甩、贴不住肩膀
+        /// （实测平视时挂点 z=0.1 刚好，±60° 要回到 0）。只改位置，不动姿态里维护的 x/y。</para>
+        /// </summary>
+        private void ApplySocketPitchOffset()
+        {
+            if (!_stanceReady) return;   // InitStance 之前基准还没抄到，别把挂点写回原点
+            var socket = WeaponsManager != null ? WeaponsManager.FirstPersonSocket : null;
+            if (socket == null) return;
+
+            float t = Mathf.Clamp01(Mathf.Abs(CameraPitch) / SocketPitchZAngleRange);
+            Vector3 basePos = _socketLocalPosBase;
+            socket.localPosition = new Vector3(basePos.x, basePos.y, basePos.z - SocketPitchZOffset * t);
         }
 
         protected override void TryJump()

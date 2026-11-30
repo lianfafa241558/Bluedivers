@@ -7,21 +7,18 @@ namespace FPSGame.EditorExt
 
     /// <summary>
     /// 把描边用的平均法线烘进 Mesh 的 UV3（= SetUVs(3) = 第 4 通道 = TEXCOORD3 = mesh.uv4，shader 里叫 uvAver），
-    /// 不动 mesh.normals 本身。必须在导入回调里做：FBX 内嵌 Mesh 是 ModelImporter 的产物，每次重导按 FBX 重建，
-    /// 只有写进导入产物才不会回滚。核对时读 mesh.uv4 / GetUVs(3, …)，mesh.uv3 是 channel 2。
+    /// 不动 mesh.normals 本身。写进导入产物才不会回滚：FBX 内嵌 Mesh 是 ModelImporter 的产物，每次重导按 FBX 重建。
+    /// 不再自动烘：只有菜单 Assets/美术/重导模型（重建 AverNormal UV3）登记过的路径才烘，平时拖模型进来导入保持原样。
+    /// 核对时读 mesh.uv4 / GetUVs(3, …)，mesh.uv3 是 channel 2。
     /// </summary>
     public class AverNormalUV3Postprocessor : AssetPostprocessor
     {
-        // UV3 是额外顶点通道（每顶点 8 字节），只给美术模型；要扩大范围往这里加
-        private static readonly string[] ModelRoots = { "Assets/Art/" };
-
-        // 个别模型不需要（法线本身很碎，平均后描边反而更糟）：填路径片段
-        private static readonly string[] SkipPaths = { };
+        // 菜单登记 → 导入回调消费。必须重导前 add、finally 里 clear，否则以后同路径的普通导入会意外被烘
+        private static readonly HashSet<string> PendingPaths = new HashSet<string>();
 
         private void OnPostprocessModel(GameObject root)
         {
-            if (!MatchAny(assetPath, ModelRoots)) return;
-            if (MatchAny(assetPath, SkipPaths)) return;
+            if (!PendingPaths.Contains(assetPath)) return;
 
             var baked = new HashSet<Mesh>(); // 同一 Mesh 可能被多个渲染器共用
             foreach (MeshFilter meshFilter in root.GetComponentsInChildren<MeshFilter>(true))
@@ -35,7 +32,7 @@ namespace FPSGame.EditorExt
             }
         }
 
-        // 新加/改了本脚本不会自动重导旧模型，用这个入口按选择补烘（可选中整个文件夹）
+        // 唯一的烘焙入口（导入不再自动烘）：选中模型或整个文件夹 → 登记路径 → ForceUpdate 重导 → 清登记
         [MenuItem("Assets/美术/重导模型（重建 AverNormal UV3）", false, 40)]
         private static void ReimportSelectedModels()
         {
@@ -62,6 +59,12 @@ namespace FPSGame.EditorExt
                 return;
             }
 
+            PendingPaths.Clear();
+            for (int i = 0; i < models.Count; i++)
+            {
+                PendingPaths.Add(models[i]);
+            }
+
             try
             {
                 for (int i = 0; i < models.Count; i++)
@@ -72,6 +75,8 @@ namespace FPSGame.EditorExt
             }
             finally
             {
+                // 无论成功失败都清：留着登记会让下次普通导入偷偷烘 UV3
+                PendingPaths.Clear();
                 EditorUtility.ClearProgressBar();
             }
 
@@ -88,17 +93,6 @@ namespace FPSGame.EditorExt
                 Debug.LogWarning($"{mesh.name} 缺法线或切线，跳过 AverNormal UV3");
             }
         }
-
-        private static bool MatchAny(string path, string[] keys)
-        {
-            foreach (string key in keys)
-            {
-                if (path.Contains(key)) return true;
-            }
-
-            return false;
-        }
-
 
         /// <summary>
         /// 把平均法线烘到 UV3（切线空间，xy*0.5+0.5），不动 mesh.normals 本身。

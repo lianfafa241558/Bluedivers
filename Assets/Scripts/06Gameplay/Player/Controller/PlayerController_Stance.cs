@@ -114,6 +114,10 @@ namespace FPSGame.Gameplay
         private Vector3 _standCameraBasePoint;
         /// <summary>站立时的武器挂点局部坐标（Awake 抄的基线）。</summary>
         private Vector3 _standSocketLocalPos;
+
+        /// <summary>武器挂点"不含俯仰补偿"的基准局部坐标：站/蹲/趴各一套，由 <see cref="SetStance"/> 维护。</summary>
+        private Vector3 _socketLocalPosBase;
+
         private bool _stanceReady;
 
         /// <summary>模型里的 Body 网格（第一人称趴姿要临时藏掉，其余时候还原）。</summary>
@@ -130,8 +134,11 @@ namespace FPSGame.Gameplay
         {
             _standHeight = Controller.height;
             _standCameraBasePoint = CameraBasePoint;
-            if (WeaponsManager && WeaponsManager.FirstPersonSocket)
-                _standSocketLocalPos = WeaponsManager.FirstPersonSocket.localPosition;
+            //if (WeaponsManager && WeaponsManager.FirstPersonSocket)
+            //{
+            _standSocketLocalPos = WeaponsManager.FirstPersonSocket.localPosition;
+            _socketLocalPosBase = _standSocketLocalPos;
+            //}
             _stanceReady = true;
             ApplyStanceDetectScale();   // 站姿基线（1），别让复活/换模型后还挂着上一局的趴姿倍率
         }
@@ -174,12 +181,13 @@ namespace FPSGame.Gameplay
 
             // 武器挂点同样要跟着降：FirstPersonSocket 挂在玩家根节点上（y=1.15），武器父/瞄准点全是它的子节点，
             // 不跟着挪就是"人趴下了、枪还端在站立胸口高度"。
-            if (WeaponsManager && WeaponsManager.FirstPersonSocket)
-            {
+            //if (WeaponsManager && WeaponsManager.FirstPersonSocket)
+            //{
                 // 前移量与相机同量：枪挂在挂点下，相机往前走了枪不跟着走就跑到镜头后面去了
-                WeaponsManager.FirstPersonSocket.localPosition =
-                    new Vector3(_standSocketLocalPos.x, _standSocketLocalPos.y - p.SocketDrop, _standSocketLocalPos.z + camForward);
-            }
+                // ⚠ 这里写的是"不含俯仰补偿"的基准；z 的仰角回收每帧由 ApplySocketPitchOffset 叠上去
+                _socketLocalPosBase = new Vector3(_standSocketLocalPos.x, _standSocketLocalPos.y - p.SocketDrop, _standSocketLocalPos.z + camForward);
+                WeaponsManager.FirstPersonSocket.localPosition = _socketLocalPosBase;
+            //}
 
             ApplyStanceAnim();
             ApplyStanceBodyLayer();

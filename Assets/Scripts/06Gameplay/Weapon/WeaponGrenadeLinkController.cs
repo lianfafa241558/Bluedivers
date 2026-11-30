@@ -31,12 +31,19 @@ namespace FPSGame.Weapon
         [Tooltip("留空 = 从 Owner 身上找 PlayerWeaponsManager。数据源固定取它的投掷物槽(WeaponTypeEnum.Grenade)")]
         public PlayerWeaponsManager SourceManager;
 
+        [SerializeField]
         [InspectorName("同步伤害配置")]
         [Tooltip("切到本武器时把数据源的 DamageData 战斗部分抄过来；子弹预制体、速度、下坠、引信保持本武器自己的")]
-        public bool SyncDamageConfig = true;
+        private bool SyncDamageConfig = true;
 
+        [SerializeField]
         [InspectorName("联动日志")]
-        public bool LinkLog;
+        private bool LinkLog;
+
+        [Foldout("点位和信息")]
+        [SerializeField]
+        [InspectorName("模型点位")]
+        private GameObject grenadeModel;
 
         /// <summary>数据源武器（玩家投掷物槽的实例）。会被换枪/重建替换，所以运行时绑定、不序列化。</summary>
         private WeaponPlayerController _source;
@@ -125,7 +132,10 @@ namespace FPSGame.Weapon
 
             UnbindSource();
             _source = source;
-            if (_source != null) _source.OnShoot += OnSourceShoot;
+            if (_source == null) return;
+
+            _source.OnShoot += OnSourceShoot;
+            CopySourceModelVisual();   // 源换了 ⇒ 展示用的手雷外观跟着换
         }
 
         private void UnbindSource()
@@ -142,6 +152,39 @@ namespace FPSGame.Weapon
 
             BindSource();
             if (_source != null) _pendingSync = true;
+        }
+
+        // ==================== 模型外观 ====================
+
+        /// <summary>把数据源子层级里**第一个** <see cref="MeshFilter"/> 的网格、**第一个** <see cref="MeshRenderer"/>
+        /// 的材质抄到 <see cref="grenadeModel"/> 上：本武器只提供点位，外观归源的模型所有。
+        /// <para>⚠ 用 <c>sharedMesh</c>/<c>sharedMaterials</c> 共享引用而不是 <c>new Material</c>：
+        /// 改了会两边一起变；确实要独立实例就在这里 Instantiate。</para>
+        /// <para>⚠ 只在源变更时调用一次，别搬进 <see cref="LogicTick"/>。</para>
+        /// </summary>
+        private void CopySourceModelVisual()
+        {
+            if (_source == null || grenadeModel == null) return;
+
+            var sourceFilter = _source.GetComponentInChildren<MeshFilter>(true);
+            var sourceRenderer = _source.GetComponentInChildren<MeshRenderer>(true);
+            if (sourceFilter == null || sourceRenderer == null)
+            {
+                Debug.LogWarning($"[手雷联动] 数据源 {_source.name} 的子层级里没有 MeshFilter/MeshRenderer，跳过外观复制", this);
+                return;
+            }
+
+            // grenadeModel 常只是空占位（prefab 上没挂渲染组件），缺什么补什么；已挂好的直接用
+            var targetFilter = grenadeModel.GetComponent<MeshFilter>();
+            if (targetFilter == null) targetFilter = grenadeModel.AddComponent<MeshFilter>();
+
+            var targetRenderer = grenadeModel.GetComponent<MeshRenderer>();
+            if (targetRenderer == null) targetRenderer = grenadeModel.AddComponent<MeshRenderer>();
+
+            targetFilter.sharedMesh = sourceFilter.sharedMesh;
+            targetRenderer.sharedMaterials = sourceRenderer.sharedMaterials;
+
+            if (LinkLog) Debug.Log($"[手雷联动] 已复制 {_source.name} 的模型外观到 {grenadeModel.name}", this);
         }
 
         // ==================== 弹药同步 ====================

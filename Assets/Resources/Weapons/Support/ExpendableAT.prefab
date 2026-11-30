@@ -61,7 +61,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1034869780198444259}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.15304585, y: 0.6903456, z: 0.15304585, w: 0.6903456}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -71,7 +71,7 @@ Transform:
   - {fileID: 3763841008394494201}
   - {fileID: 7443156843905753742}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -25, y: 90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5003061919122283220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178,7 +178,6 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 4
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
@@ -304,6 +303,12 @@ MonoBehaviour:
   time: 0
   count: 0
   _collider: {fileID: 0}
+  OnInstall:
+    m_PersistentCalls:
+      m_Calls: []
+  OnUninstall:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &3295914643700565460
 MonoBehaviour:
   m_ObjectHideFlags: 0
