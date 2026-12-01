@@ -238,12 +238,12 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 8300000, guid: c6512638d8edd8c4a9e7c9de8240a859, type: 3}
   ChangeWeaponSfx: {fileID: 8300000, guid: 3370cbb97adcbaa4f96abc4f2ce2dc09, type: 3}
   ChargeVfx: {fileID: 0}
-  WeaponAnimator: {fileID: 0}
+  WeaponAnimator: {fileID: 8263327912578270642}
+  animNameType: 0
   PlayerIndex: 0
   WeaponName: "\u7687\u5BA4\u7EA2\u8336"
   WeaponType: "\u8F7B\u578B\u6B66\u5668"
@@ -383,6 +383,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5507728982145146001}
     m_Modifications:
+    - target: {fileID: -8896957893451997186, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
+        type: 3}
+      propertyPath: m_Name
+      value: bone_slide
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
         type: 3}
       propertyPath: m_RootOrder
@@ -453,6 +458,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 90
       objectReference: {fileID: 0}
+    - target: {fileID: -5802175697470588905, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
+        type: 3}
+      propertyPath: m_Name
+      value: bone_magazine
+      objectReference: {fileID: 0}
     - target: {fileID: -3408714370930892986, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
         type: 3}
       propertyPath: m_Icon
@@ -462,7 +472,12 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
         type: 3}
       propertyPath: m_Name
-      value: RoyalFriend
+      value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 9031184084673996588, guid: 8fbc93ece0dfe41498ef0ab4c4c6999f,
+        type: 3}
+      propertyPath: m_Name
+      value: Bip001
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

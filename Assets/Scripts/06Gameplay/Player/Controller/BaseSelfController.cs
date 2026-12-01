@@ -165,7 +165,10 @@ public class BaseSelfController : MonoBehaviour, IUnit, FPSGame.GameContract.IUn
 
             float dist = Vector3.Distance(holder.transform.position, pos);
             if (dist >= radius) continue;
-            holder.m_Shake.Add(strength01 * (1f - dist / radius));
+            // 衰减用 sqrt(1 - d/R) 而不是线性 1 - d/R：线性在半径 40% 处只剩 0.6，
+            // 叠上 CameraShakeState 的 trauma² 后中距离（冲击波 26m/64m）只剩 0.09 ⇒ 看着像没震。
+            // sqrt 让近中距离保住幅度，边缘照样归零。
+            holder.m_Shake.Add(strength01 * Mathf.Sqrt(1f - dist / radius));
         }
     }
 

@@ -189,7 +189,8 @@ MonoBehaviour:
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 8300000, guid: 3370cbb97adcbaa4f96abc4f2ce2dc09, type: 3}
   ChargeVfx: {fileID: 0}
-  WeaponAnimator: {fileID: 0}
+  WeaponAnimator: {fileID: 2576758130705347008}
+  animNameType: 0
   PlayerIndex: 0
   WeaponName: "P-92 \u6CD5\u4EE4"
   WeaponType: "\u667A\u80FD\u6B66\u5668"
@@ -272,7 +273,7 @@ Animator:
   m_GameObject: {fileID: 617384946111026311}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: f4586e59c6395e54ca4549abc0ab5742, type: 2}
+  m_Controller: {fileID: 9100000, guid: 730955ff018f3e043969a02cc8d8cff6, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -415,6 +416,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2089711430816524515}
     m_Modifications:
+    - target: {fileID: -9005362129739482434, guid: 6f20d2332e7e44b429166e6d028b24aa,
+        type: 3}
+      propertyPath: m_Name
+      value: bone_slide
+      objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 6f20d2332e7e44b429166e6d028b24aa,
         type: 3}
       propertyPath: m_RootOrder
@@ -485,10 +491,15 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -6881833579353191838, guid: 6f20d2332e7e44b429166e6d028b24aa,
+        type: 3}
+      propertyPath: m_Name
+      value: bone_magazine
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 6f20d2332e7e44b429166e6d028b24aa,
         type: 3}
       propertyPath: m_Name
-      value: Accumulator
+      value: Model
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -29,6 +29,8 @@ namespace FPSGame.EffectComp
         {
             if (_controller == null || !_controller.enabled)
             {
+                // 停用期间（被携带 / 还在武器架上）把速度清零：否则重新启用时会带着停用前累积的下落速度直接砸下去
+                _verticalVelocity = 0f;
                 return;
             }
 

@@ -68,6 +68,12 @@ namespace FPSGame.UI
         /// <summary>当前订阅散布属性的那个属性对象</summary>
         private GameAttribute m_SpreadAttr;
 
+        /// <summary>当前订阅蓄力时长属性的那个属性对象（准星蓄力动画速度 = 1/蓄力时间）</summary>
+        private GameAttribute m_ChargeDurationAttr;
+
+        /// <summary>清理失效准星时的中转字典：遍历 <see cref="m_DicSightGo"/> 的途中不能直接增删</summary>
+        private readonly Dictionary<WeaponPlayerController, Animator> _sightCache = new();
+
         /// <summary>热量环的原始 localScale（只取一次）：它不在准星层级里，得跟准星一起按同一倍率缩放</summary>
         private Vector3 m_HeatRingBaseScale;
         private bool m_HeatRingScaleCached;
@@ -100,18 +106,28 @@ namespace FPSGame.UI
             {
                 m_WeaponsManager.OnSwitchedToWeapon -= SwitchWeapon;
                 m_WeaponsManager.OnAim -= OnAim;
+                m_WeaponsManager.OnRemovedWeapon -= OnWeaponRemoved;
             }
+            // ⚠ 必须在 base 之前：base 会把 m_Weapons 清空，之后就拿不到"这把武器属于谁"来做收尾了
+            ReleaseAllSights();
             base.OnDestroy();
         }
 
         private void OnPlayerCreate(IActor go)
         {
+            // 玩家重建（换场景 / 换角色）⇒ 上一批武器已销毁，它们扔在 ExchangeArea 的准星要一起收掉
+            ReleaseInvalidSights();
             if(go.IsValidMono()) m_WeaponsManager = go.transform.GetComponent<PlayerWeaponsManager>();
+            if (!m_WeaponsManager) return;
+            // ⚠ 先 -= 再 +=：同一场战斗里创建事件可能重复广播，重复订阅会让切枪多跑一遍
+            m_WeaponsManager.OnSwitchedToWeapon -= SwitchWeapon;
             m_WeaponsManager.OnSwitchedToWeapon += SwitchWeapon;
+            m_WeaponsManager.OnAim -= OnAim;
             m_WeaponsManager.OnAim += OnAim;
+            m_WeaponsManager.OnRemovedWeapon -= OnWeaponRemoved;
+            m_WeaponsManager.OnRemovedWeapon += OnWeaponRemoved;
             SwitchWeapon(m_WeaponsManager.GetActiveWeapon(), false);
         }
-        //TODO:这里可能切换了场景，但是准星没被删除
 
         private void OnViewSwitch(bool isThirdPerson)
         {
@@ -126,11 +142,11 @@ namespace FPSGame.UI
             RefreshHeatRing();
         }
 
-        protected override void OnWeaponUnbound() => UnbindSpreadAttr();
+        protected override void OnWeaponUnbound() => UnbindWeaponAttrs();
 
         protected override void OnWeaponBound(WeaponPlayerController weapon)
         {
-            BindSpreadAttr(weapon);
+            BindWeaponAttrs(weapon);
             ApplySightScale();
         }
 
@@ -174,25 +190,54 @@ namespace FPSGame.UI
             return final / prime;
         }
 
-        private void BindSpreadAttr(WeaponPlayerController weapon)
+        /// <summary>
+        /// 订阅"会直接决定准星表现"的那两条武器属性：散布（尺寸）、蓄力时长（蓄力动画速度）。
+        /// <para>⚠ 只订阅这两个，别拿每帧去读 <c>AttrFinal</c> 代替：属性变化是低频事件，而准星每帧都在屏幕上。</para>
+        /// </summary>
+        private void BindWeaponAttrs(WeaponPlayerController weapon)
         {
-            UnbindSpreadAttr();
+            UnbindWeaponAttrs();
             if (!weapon.IsValid()) return;
-            var attr = weapon.cfg[WeaponAttrType.BulletsSpreadAngle];
-            if (!attr) return;
-            m_SpreadAttr = attr;
-            m_SpreadAttr.OnFinalValueChange += OnSpreadAttrChanged;
+
+            m_SpreadAttr = weapon.cfg[WeaponAttrType.BulletsSpreadAngle];
+            if (m_SpreadAttr) m_SpreadAttr.OnFinalValueChange += OnSpreadAttrChanged;
+
+            m_ChargeDurationAttr = weapon.cfg[WeaponAttrType.ChargeDuration];
+            if (m_ChargeDurationAttr) m_ChargeDurationAttr.OnFinalValueChange += OnChargeDurationChanged;
         }
 
-        private void UnbindSpreadAttr()
+        private void UnbindWeaponAttrs()
         {
-            if (!m_SpreadAttr) return;
-            m_SpreadAttr.OnFinalValueChange -= OnSpreadAttrChanged;
-            m_SpreadAttr = null;
+            if (m_SpreadAttr)
+            {
+                m_SpreadAttr.OnFinalValueChange -= OnSpreadAttrChanged;
+                m_SpreadAttr = null;
+            }
+            if (m_ChargeDurationAttr)
+            {
+                m_ChargeDurationAttr.OnFinalValueChange -= OnChargeDurationChanged;
+                m_ChargeDurationAttr = null;
+            }
         }
 
         /// <summary>属性值变了（升级/模组写回）时同步准星尺寸</summary>
         private void OnSpreadAttrChanged(PEInt value) => ApplySightScale();
+
+        /// <summary>蓄力时长变了（升级/模组写回）时同步准星蓄力动画速度</summary>
+        private void OnChargeDurationChanged(PEInt value) => ApplyChargeSpeed();
+
+        /// <summary>
+        /// 准星蓄力动画速度 = 1 / 蓄力时间。
+        /// <para>⚠ 原来只在 <see cref="SetAnimGo"/> 里写一次 ⇒ 改装/升级改了蓄力时间后，动画还按旧速度播，
+        /// 必须由属性事件再推一次；不用蓄力的武器按 0.1s 兜底（否则 1/0 直接无穷）。</para>
+        /// </summary>
+        private void ApplyChargeSpeed()
+        {
+            if (!m_ActiveSightGo || !m_Weapons.IsValid()) return;
+            float duration = m_Weapons.AttrFinal(WeaponAttrType.ChargeDuration).RawFloat;
+            if (duration >0)
+                m_ActiveSightGo.SetFloat(Constants.k_AnimChatgetSpeedParameter, 1f / Mathf.Max(duration, 0.1f));
+        }
 
         private void Update() => RefreshHeatRing();
 
@@ -242,8 +287,58 @@ namespace FPSGame.UI
                 m_ActiveSightGo = Instantiate(m_Weapons.Sight, transform);
                 m_DicSightGo.Add(m_Weapons, m_ActiveSightGo);
             }
-            m_ActiveSightGo.SetFloat(Constants.k_AnimChatgetSpeedParameter, 1 / Mathf.Max(m_Weapons.AttrFinal(WeaponAttrType.ChargeDuration).RawFloat, 0.1f));
+            ApplyChargeSpeed();
             BindLockMarkers();
+        }
+
+        /// <summary>
+        /// 武器出槽（换角色 / 卸枪 / <c>RebuildRoleWeapons</c>）⇒ 它的准星实例必须一起销毁。
+        /// <para>⚠ 准星"切走"时会被扔进 <c>ExchangeArea</c>（GameRoot 下、DontDestroyOnLoad 常驻），
+        /// 武器本体被 <c>Destroy</c> 时它不会跟着没 ⇒ 换一次角色就在那里堆一整组再也用不到的准星。</para>
+        /// </summary>
+        private void OnWeaponRemoved(WeaponPlayerController weapon, int slot) => ReleaseSight(weapon);
+
+        private void ReleaseSight(WeaponPlayerController weapon)
+        {
+            if (!weapon) return;
+            if (!m_DicSightGo.TryGetValue(weapon, out var sight)) return;
+            m_DicSightGo.Remove(weapon);
+            DestroySight(sight);
+        }
+
+        /// <summary>销毁一个准星实例并把它从缓存里摘掉（幂等：字典里没有、对象已销毁都不报错）。</summary>
+        private void DestroySight(Animator sight)
+        {
+            if (sight == null) return;
+            m_SightBaseScale.Remove(sight);
+            if (m_ActiveSightGo == sight) m_ActiveSightGo = null;
+            Tool.Destroy(sight.gameObject);
+        }
+
+        /// <summary>清掉"武器已经没了"的准星：整只玩家被销毁时收不到 <c>OnRemovedWeapon</c>，只能在这里兜。</summary>
+        private void ReleaseInvalidSights()
+        {
+            if (m_DicSightGo.Count == 0) return;
+            _sightCache.Clear();
+            foreach (var kv in m_DicSightGo)
+            {
+                if (kv.Key) { _sightCache.Add(kv.Key, kv.Value); continue; }
+                DestroySight(kv.Value);
+            }
+            if (_sightCache.Count == m_DicSightGo.Count) return;   // 全是活的，不必重建字典
+            m_DicSightGo.Clear();
+            foreach (var kv in _sightCache) m_DicSightGo.Add(kv.Key, kv.Value);
+            _sightCache.Clear();
+        }
+
+        /// <summary>管理器销毁时把留在 ExchangeArea 的准星全部收掉（否则它们比 HUD 活得久）。</summary>
+        private void ReleaseAllSights()
+        {
+            foreach (var kv in m_DicSightGo) DestroySight(kv.Value);
+            m_DicSightGo.Clear();
+            if (m_ActiveSightGo) DestroySight(m_ActiveSightGo);
+            m_ActiveSightGo = null;
+            m_SightBaseScale.Clear();
         }
 
         /// <summary>

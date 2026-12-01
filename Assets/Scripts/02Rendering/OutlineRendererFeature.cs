@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -61,7 +61,7 @@ public class OutlineRendererFeature : ScriptableRendererFeature
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
-        // 每台相机都会进这里：先把"可描边渲染器"的分层缓存刷新到最新（10s 一次，与相机无关）
+        // 每台相机都会进这里：先把"可描边渲染器"的分层缓存刷新到最新（5s 一次，与相机无关）
         _outlinePass.EnsureBuckets();
 
         // 该相机一层可描边物体都看不到（UIFx/武器相机）⇒ 整趟 pass 都不用排。
@@ -93,7 +93,7 @@ public class OutlineRendererFeature : ScriptableRendererFeature
         private Material _overrideMaterial;
         private bool _useOverrideMaterial;
 
-        // 按层分组的"可描边"渲染器缓存（10s 重扫一次）+ 本趟被临时静音的列表。
+        // 按层分组的"可描边"渲染器缓存（5s 重扫一次）+ 本趟被临时静音的列表。
         // ⚠ 分桶只放"材质里真有 Outline pass"的渲染器 —— DrawRenderers 本来也只画这些，
         //   这样每台相机只遍历自己 cullingMask 命中的层，UIFx/武器相机往往一趟只有 0~11 个。
         private readonly List<Renderer>[] _byLayer = new List<Renderer>[32];
@@ -205,9 +205,9 @@ public class OutlineRendererFeature : ScriptableRendererFeature
             if (Time.realtimeSinceStartup < _nextScan) return;
 
             // 分桶为空时用短间隔快速重试：刚进场景 / 刚打开场景 / 刚拖进模型时，对象可能还没就绪，
-            // 否则要等满 10 秒描边才出现（实测"进游戏一会儿后描边才显示"就是这个）。
-            // 一旦扫到内容就回到 10 秒长间隔，避免每帧全场 Find。
-            _nextScan = Time.realtimeSinceStartup + (_outlineLayerBits == 0 ? 0.5f : 10f);
+            // 否则要等满 5 秒描边才出现（实测"进游戏一会儿后描边才显示"就是这个）。
+            // 一旦扫到内容就回到 5 秒长间隔，避免每帧全场 Find。
+            _nextScan = Time.realtimeSinceStartup + (_outlineLayerBits == 0 ? 0.5f : 5f);
 
             for (int i = 0; i < _byLayer.Length; i++) _byLayer[i].Clear();
             _outlineLayerBits = 0;

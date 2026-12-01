@@ -79,8 +79,8 @@ namespace FPSGame.AI
         /// <summary>对范围内所有目标施加一次效果(范围伤害，不产生直击伤害)</summary>
         void ApplyEffect()
         {
-            if(DamageData.ImpactSfx) AudioSvc.PlaySound(new(DamageData.ImpactSfx, transform.position, DamageData.SoundRadius, AudioGroups.Weapon));
-            if (DamageData.ImpactVfx) FPSGame.Core.VfxPool.Creat(DamageData.ImpactVfx, transform.position, transform.rotation, null);
+            //if(DamageData.ImpactSfx) AudioSvc.PlaySound(new(DamageData.ImpactSfx, transform.position, DamageData.SoundRadius, AudioGroups.Weapon));
+            //if (DamageData.ImpactVfx) FPSGame.Core.VfxPool.Creat(DamageData.ImpactVfx, transform.position, transform.rotation, null);
             FpsHelper.Hit(new ProjectileHitData {
                 pos = controller.CenterPos,
                 normal = Vector3.up,

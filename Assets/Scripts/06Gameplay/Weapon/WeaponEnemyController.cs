@@ -1,4 +1,4 @@
-
+﻿
 using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.Attributes;
@@ -18,26 +18,7 @@ namespace FPSGame.Weapon
         [SerializeField]
         private bool allowShowGizmos;
 
-        private enum AttackEnum
-        {
-            Normal,
-            Special1,
-            Special2,
-            Special3,
-        };
 
-        [Foldout("特效和动画")]
-        [SerializeField]
-        [InspectorName("射击时(单位)播放的动画类型")]
-        private AttackEnum animNameType;
-
-
-        public int AnimName => animNameType switch {
-            AttackEnum.Special1 => Constants.k_AnimSpecialAttack1Parameter,
-            AttackEnum.Special2 => Constants.k_AnimSpecialAttack2Parameter,
-            AttackEnum.Special3 => Constants.k_AnimSpecialAttack3Parameter,
-            _ => Constants.k_AnimAttackParameter,
-        };
 
         public override void LogicTick()
         {

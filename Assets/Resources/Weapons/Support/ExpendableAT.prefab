@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4871119395449167801}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Weapon4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43,10 +43,11 @@ GameObject:
   - component: {fileID: 4456737057466535704}
   - component: {fileID: 5003061919122283220}
   - component: {fileID: 3399346707459283235}
-  - component: {fileID: 5822023741145107592}
   - component: {fileID: 5476994716516245775}
   - component: {fileID: 3295914643700565460}
-  m_Layer: 0
+  - component: {fileID: 5492057910415180316}
+  - component: {fileID: -2083478016948589657}
+  m_Layer: 6
   m_Name: ExpendableAT
   m_TagString: Untagged
   m_Icon: {fileID: 5132851093641282708, guid: 0000000000000000d000000000000000, type: 0}
@@ -183,6 +184,7 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 4
   PlayerIndex: 0
   WeaponName: "EAT-17 \u4E00\u6B21\u6027\u53CD\u5766\u514B\u7B52"
   WeaponType: "\u652F\u63F4\u6B66\u5668"
@@ -247,27 +249,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!65 &5822023741145107592
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1034869780198444259}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.2, y: 0.4, z: 1.3}
-  m_Center: {x: 0.08, y: 0, z: 0.2}
 --- !u!114 &5476994716516245775
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -302,7 +283,7 @@ MonoBehaviour:
   owner: {fileID: 0}
   time: 0
   count: 0
-  _collider: {fileID: 0}
+  _collider: {fileID: 5492057910415180316}
   OnInstall:
     m_PersistentCalls:
       m_Calls: []
@@ -326,6 +307,46 @@ MonoBehaviour:
   Portrait: {fileID: 21300000, guid: aab489cbf7d60e640a4a810f74cb6e5b, type: 3}
   ExtraPortrait: {fileID: 21300000, guid: aab489cbf7d60e640a4a810f74cb6e5b, type: 3}
   Color: {r: 1, g: 1, b: 1, a: 1}
+--- !u!143 &5492057910415180316
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1034869780198444259}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Height: 0.5
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0.1, y: 0, z: 0}
+--- !u!114 &-2083478016948589657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1034869780198444259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6109086599b14204fa6ef6bd63209060, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Gravity: 10
+  MaxFallSpeed: 50
 --- !u!1 &1866551903009851218
 GameObject:
   m_ObjectHideFlags: 0
@@ -335,7 +356,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1808017458398228164}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Lhand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -368,7 +389,7 @@ GameObject:
   - component: {fileID: 7574974421762066114}
   - component: {fileID: 1789549448329384442}
   - component: {fileID: 8329563033035026325}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Image (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -444,7 +465,7 @@ GameObject:
   - component: {fileID: 6263739128097651160}
   - component: {fileID: 675763860662571055}
   - component: {fileID: 2209896171630914984}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -577,7 +598,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3763841008394494201}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: RHand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -611,7 +632,7 @@ GameObject:
   - component: {fileID: 5831226681074078472}
   - component: {fileID: 1167692375334035054}
   - component: {fileID: 6923493023184606492}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -691,7 +712,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8197899134711651165}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GunRoot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -726,7 +747,7 @@ GameObject:
   - component: {fileID: 733952261584844284}
   - component: {fileID: 7953893273038354891}
   - component: {fileID: 2748880692677413184}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Image
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -799,7 +820,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3298695917561704261}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Fire_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -832,7 +853,7 @@ GameObject:
   - component: {fileID: 4041013846192307500}
   - component: {fileID: 3837748374227893572}
   - component: {fileID: 4261189129363182074}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Image
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -908,7 +929,7 @@ GameObject:
   - component: {fileID: 1380835904559631873}
   - component: {fileID: 8225998352623423492}
   - component: {fileID: 9030276494181414093}
-  m_Layer: 5
+  m_Layer: 6
   m_Name: Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1007,7 +1028,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7443156843905753742}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: ShowRoot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1091,6 +1112,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: ExpendableAT
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 43898a45393283d4a930596bba8235af,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

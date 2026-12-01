@@ -169,6 +169,30 @@ namespace FPSGame.Weapon
         [InspectorName("武器动画")]
         [Tooltip("目前仅返回装弹的trigger OnReload 和激光/连射/蓄力状态的bool IsActive")]
         public Animator WeaponAnimator;
+
+
+        protected enum AttackEnum
+        {
+            Normal,
+            Special1,
+            Special2,
+            Special3,
+            None,
+        };
+
+        [Foldout("特效和动画")]
+        [SerializeField]
+        [InspectorName("射击时(单位)播放的动画类型")]
+        private AttackEnum animNameType;
+
+
+        public int AnimName => animNameType switch {
+            AttackEnum.Special1 => Constants.k_AnimSpecialAttack1Parameter,
+            AttackEnum.Special2 => Constants.k_AnimSpecialAttack2Parameter,
+            AttackEnum.Special3 => Constants.k_AnimSpecialAttack3Parameter,
+            _ => Constants.k_AnimAttackParameter,
+        };
+
         #endregion
 
         #region 其他属性
@@ -344,6 +368,8 @@ namespace FPSGame.Weapon
             InShoots = false;
             PlaySFX(ReloadSfx);
             SetTrigger(Constants.k_AnimOnReloadParameter, true);
+            //换弹重置攻击触发器
+            if (animNameType != AttackEnum.None) SetTrigger(AnimName, false);
             OnUIUpdate?.Invoke();
         }
 
@@ -983,14 +1009,8 @@ namespace FPSGame.Weapon
         protected override void HandleShoot()
         {
             base.HandleShoot();
-            /*
-            // Trigger attack animation if there is any
-            if (WeaponAnimator)
-            {
-                WeaponAnimator.SetTrigger(Constants.k_AnimAttackParameter);
-            }
-            */
-            
+            if(animNameType!= AttackEnum.None)SetTrigger(AnimName, true);
+
         }
 
   

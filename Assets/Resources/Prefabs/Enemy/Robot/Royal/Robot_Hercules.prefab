@@ -411,6 +411,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 500
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -498,6 +499,7 @@ MonoBehaviour:
   armorLevel: 2
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -5456,6 +5458,7 @@ GameObject:
   - component: {fileID: 8341230476705763374}
   - component: {fileID: 2068960757019669796}
   - component: {fileID: -5300902979858826115}
+  - component: {fileID: 423564501788542989}
   m_Layer: 6
   m_Name: Robot_Hercules
   m_TagString: Untagged
@@ -5508,6 +5511,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 0.9
+  pops: 0
   aimPoint: {fileID: 3098295319227156822}
   UseHpBar: 1
   HpHeight: 2
@@ -5558,7 +5562,6 @@ MonoBehaviour:
   - Key: 9
     Value: 0
   MainPart: {fileID: 1857799104042451175}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -5605,6 +5608,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: b279344f01fec1f448450eb3f40b877d, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
 --- !u!114 &8341230476705763374
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5694,6 +5698,49 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   showScale: 0
+--- !u!114 &423564501788542989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7514991704324305897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c38bd72727a07134aaba57de6aef07e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delayTime: 2
+  selfExplosionTime: 0
+  weapon: {fileID: 0}
+  go: {fileID: 7514991704324305897}
+  UseDiffScale: 1
+  DamageData:
+    DamageExplosion: 50
+    ExplosionInnerRange: 10
+    ExplosionRange: 12
+    DestructeRadius: 4
+    ShockwaveRadius: 30
+    ShockwaveForce: 20
+    DamageGroupExplosion:
+    - Key: 1
+      Value: 1
+    - Key: 2
+      Value: 1
+    AboVulnerabilityGroup: []
+    SoundRadius: 20
+    ImpactSoundRadius: 8
+    NoSource: 1
+    ExplosionAP: 0
+    demolishValue: 0
+    UseCollisionDirection: 1
+    ImpactVfxSpawnOffset: 0.1
+    ImpactVfx: {fileID: 4370978237973065981, guid: 239ee2d38bf66ec45bc986c1ae79f715,
+      type: 3}
+    ImpactSfx: {fileID: 8300000, guid: 879e8f9020762ae4fb63c3b2370decc5, type: 3}
+    UseHole: 0
+    Hole: {fileID: 0}
+    OnlyTerrain: 0
 --- !u!1 &8696549652338815514
 GameObject:
   m_ObjectHideFlags: 0

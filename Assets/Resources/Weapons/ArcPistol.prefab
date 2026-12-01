@@ -86,7 +86,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1489854919533606959}
   - component: {fileID: 1182627502668475423}
-  - component: {fileID: 4611150211123682667}
   - component: {fileID: 8682576102736714098}
   - component: {fileID: 8268288915393899451}
   - component: {fileID: 1043609470562259501}
@@ -243,12 +242,12 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 2
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 8300000, guid: 3370cbb97adcbaa4f96abc4f2ce2dc09, type: 3}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 3
   PlayerIndex: 0
   WeaponName: "\u661F\u8FB0\u8109\u51B2"
   WeaponType: "\u5145\u80FD\u6B66\u5668"
@@ -345,27 +344,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: aef2717793ac155708a98cc5a1099a21, type: 2}
   - {fileID: 11400000, guid: b239e5c777781b33358d585a55b1c98c, type: 2}
   ActiveModule: {fileID: 11400000, guid: a19bae1a0785866409ae31f377bde9cf, type: 2}
---- !u!95 &4611150211123682667
-Animator:
-  serializedVersion: 5
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1489854919533606956}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: f4586e59c6395e54ca4549abc0ab5742, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &8682576102736714098
 MonoBehaviour:
   m_ObjectHideFlags: 0

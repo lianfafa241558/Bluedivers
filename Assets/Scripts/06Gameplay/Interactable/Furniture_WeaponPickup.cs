@@ -161,6 +161,9 @@ namespace FPSGame.Gameplay
             // 被他丢下了：先从盟友手上摘掉再摆回落点（否则会跟着人走，且模型还是收起的）
             DetachFromCarrier();
             transform.position = pos;
+            // 这份实例的 CC 可能还开着（本端丢过、又被拿走再丢下）：摆位后必须同步一次，
+            // 否则 autoSyncTransforms=0 下 CC 会从旧位置（盟友手上/上一落点）继续 Move
+            Physics.SyncTransforms();
             if (m_Weapon != null) m_Weapon.ApplyAmmoForSync(magazine, ammo);
             if (!gameObject.activeSelf) gameObject.SetActive(true);   // 重新激活会走 OnEnable ⇒ 重新注册交互与标记
             // 走"挂到盟友手上"那条分支时 GO 一直没关、只有本组件被关掉了 ⇒ 这里补开（回环由 NetApplyGuard 挡）

@@ -1393,6 +1393,13 @@ namespace FPSGame.Gameplay
         /// <para>▍按枪记账同时解决双持：主副两把枪各扣自己的那一份，谁松手只撤自己的。</para></summary>
         private readonly HashSet<WeaponBaseController> _shootSlowWeapons = new();
 
+        /// <summary>因"换弹移速 = 0"被强制蹲下的武器（按枪记账：双持两把都在换弹时，先结束的那把不能把人拎起来）。</summary>
+        private readonly HashSet<WeaponBaseController> _reloadCrouchWeapons = new();
+
+        /// <summary>强制蹲之前玩家自己的姿态（换弹结束还原）；<see cref="_forcedCrouch"/> 为 false 时无意义。</summary>
+        private PlayerStance _crouchPrevStance;
+        private bool _forcedCrouch;
+
         private void OnWantShootChange(WeaponBaseController weapon, bool state)
         {
             if (weapon == null || m_PlayerCharacterController == null) return;
@@ -1406,12 +1413,41 @@ namespace FPSGame.Gameplay
             m_PlayerCharacterController.MoveSpeedScale += (state ? -1 : 1) * (1 - scale).RawFloat;
         }
 
-        /// <summary>换弹时移动速度：进/出换弹按属性倍率压/提移速，与射击移速各自累加。</summary>
+        /// <summary>换弹时移动速度：进/出换弹按属性倍率压/提移速，与射击移速各自累加。
+        /// <para>倍率为 0（换弹期间不许动）时同时强制下蹲：只把移速乘 0 的话，脚步声那边
+        /// <c>FootstepSfxFrequency / MoveSpeedScale</c> 会除零，表现上本来也该是蹲着装弹。</para></summary>
         private void OnReloadStateChange(WeaponBaseController weapon, bool state)
         {
             var scale = weapon.AttrFinal(WeaponAttrType.MoveSpeedToReload, 1);
             if (scale == 1) return;
             m_PlayerCharacterController.MoveSpeedScale += (state ? -1 : 1) * (1 - scale).RawFloat;
+
+            if (scale.RawFloat == 0f) ApplyReloadCrouch(weapon, state);
+        }
+
+        /// <summary>换弹移速为 0 的武器：开换弹就摁蹲下，结束（含切枪/收起武器把 <c>IsReloading</c> 置回 false）再起身。
+        /// <para>⚠ 只在"当前还停在我摁下去的那次蹲"时才还原：玩家换弹途中自己起身/趴下，不能顶掉他的操作。</para>
+        /// <para>⚠ 按枪记账：双持两把都在换弹时，先结束的那把不能把另一把还在换弹的人拎起来。</para>
+        /// </summary>
+        private void ApplyReloadCrouch(WeaponBaseController weapon, bool state)
+        {
+            if (state)
+            {
+                if (!_reloadCrouchWeapons.Add(weapon)) return;
+                if (_reloadCrouchWeapons.Count > 1) return;   // 第二把跟进来的：蹲姿在第一把进来时已经施加
+
+                _crouchPrevStance = m_PlayerCharacterController.Stance;
+                _forcedCrouch = true;
+                m_PlayerCharacterController.SetStance(PlayerStance.Crouch);
+                return;
+            }
+
+            if (!_reloadCrouchWeapons.Remove(weapon)) return;
+            if (_reloadCrouchWeapons.Count > 0 || !_forcedCrouch) return;
+
+            _forcedCrouch = false;
+            if (m_PlayerCharacterController.Stance != PlayerStance.Crouch) return;   // 蹲姿已被玩家/死亡/载具改掉
+            m_PlayerCharacterController.SetStance(_crouchPrevStance);
         }
 
         // 瞄准状态变了一圈只做"瞄准镜显隐"这一件事；用事件带下来的 state（别再进回调里读 IsAiming 二次取值）

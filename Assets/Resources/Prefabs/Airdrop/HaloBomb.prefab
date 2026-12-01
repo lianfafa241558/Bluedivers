@@ -192,8 +192,8 @@ MonoBehaviour:
     ExplosionInnerRange: 17
     ExplosionRange: 25
     DestructeRadius: 25
-    ShockwaveRadius: 36
-    ShockwaveForce: 10
+    ShockwaveRadius: 40
+    ShockwaveForce: 25
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -205,9 +205,9 @@ MonoBehaviour:
     NoSource: 1
     ExplosionAP: 10
     demolishValue: 60
-    UseCollisionDirection: 1
+    UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0.1
-    ImpactVfx: {fileID: 665100303325612391, guid: 4a251ccafda82a644accfe3c2b5efebf,
+    ImpactVfx: {fileID: 3081533056401415293, guid: 0edd72555b9901c438bafe5cdcacd9e9,
       type: 3}
     ImpactSfx: {fileID: 8300000, guid: b1b223bdf0531c946825b724fae6c90f, type: 3}
     UseHole: 0
@@ -307,6 +307,7 @@ MonoBehaviour:
   type: 16
   team: 0
   threat: 2
+  pops: 0
   aimPoint: {fileID: 5900522124904462584}
   UseHpBar: 0
   HpHeight: 1
@@ -329,7 +330,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 5900522125013508120}
-  demolishValue: 40
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -384,6 +384,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: 1068c69528801d8499a37be9ca889f28, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
   UseAttack: 0
 --- !u!1001 &522461915341328083
 PrefabInstance:

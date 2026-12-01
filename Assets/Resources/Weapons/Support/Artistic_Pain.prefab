@@ -42,9 +42,10 @@ GameObject:
   - component: {fileID: 3910090344161347188}
   - component: {fileID: 7364469512513166795}
   - component: {fileID: 2094299153557988144}
-  - component: {fileID: 6434782405606229550}
   - component: {fileID: 8854574672254749762}
   - component: {fileID: 1683177372476338377}
+  - component: {fileID: -1565510635342261793}
+  - component: {fileID: 2517105402621682246}
   m_Layer: 0
   m_Name: Artistic_Pain
   m_TagString: Untagged
@@ -184,6 +185,7 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 4
   PlayerIndex: 0
   WeaponName: "\u827A\u672F\u7684\u75DB\u82E6"
   WeaponType: "\u652F\u63F4\u6B66\u5668"
@@ -248,27 +250,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!65 &6434782405606229550
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3910090344161347191}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.2, y: 0.6, z: 0.8}
-  m_Center: {x: 0, y: -0.05, z: 0.15}
 --- !u!114 &8854574672254749762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -303,7 +284,7 @@ MonoBehaviour:
   owner: {fileID: 0}
   time: 0
   count: 0
-  _collider: {fileID: 0}
+  _collider: {fileID: -1565510635342261793}
   OnInstall:
     m_PersistentCalls:
       m_Calls: []
@@ -327,6 +308,46 @@ MonoBehaviour:
   Portrait: {fileID: 21300000, guid: 4ddbaf0e67d690a4c822d1576a2453a1, type: 3}
   ExtraPortrait: {fileID: 21300000, guid: 4ddbaf0e67d690a4c822d1576a2453a1, type: 3}
   Color: {r: 1, g: 1, b: 1, a: 1}
+--- !u!143 &-1565510635342261793
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3910090344161347191}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Height: 0.5
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0, z: 0.15}
+--- !u!114 &2517105402621682246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3910090344161347191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6109086599b14204fa6ef6bd63209060, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Gravity: 10
+  MaxFallSpeed: 50
 --- !u!1 &4343025572940135455
 GameObject:
   m_ObjectHideFlags: 0

@@ -40,8 +40,13 @@ public class SimpleAimCrosshairManager : CrosshairManagerBase
 
     protected override void SetAnimGo()
     {
-        m_ActiveSightGo = GetComponent<Animator>();
-        if(m_ActiveSightGo) m_ActiveSightGo.SetFloat(Constants.k_AnimChatgetSpeedParameter, 1 / Mathf.Max(m_Weapons.AttrFinal(WeaponAttrType.ChargeDuration).RawFloat, 0.1f));
+        if (TryGetComponent(out m_ActiveSightGo))
+        {
+            float value= m_Weapons.AttrFinal(WeaponAttrType.ChargeDuration).RawFloat;
+            if (value>0) m_ActiveSightGo.SetFloat(Constants.k_AnimChatgetSpeedParameter, 1 / Mathf.Max(value, 0.1f));
+        }
+
+        
     }
 
 }

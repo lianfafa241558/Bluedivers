@@ -15,7 +15,16 @@ namespace FPSGame.Gameplay
 public class EquipController : MonoBehaviour
 {
 
+    /// <summary>同一件装备重复装卸时的语音冷却(秒)：装载 / 卸载各自独立计时</summary>
+    const float SpeechCooldown = 10f;
+
     Dictionary<IEquippable, IFurniture> equips;
+
+    /// <summary>各装备上次播"装载"语音的时刻；没有键 = 从没播过</summary>
+    readonly Dictionary<IEquippable, float> _installSpeechTime = new();
+
+    /// <summary>各装备上次播"卸载"语音的时刻；没有键 = 从没播过</summary>
+    readonly Dictionary<IEquippable, float> _uninstallSpeechTime = new();
 
     IActor m_actor;
  
@@ -80,8 +89,9 @@ public class EquipController : MonoBehaviour
     {
         if(equips.TryAdd(equip, furniture))
         {
-            // 装备物品语音
-            if (m_actor != null) GlobalEventBus.PlayMeetSpeech(m_actor.gameObject, SpeechTypeEnum.Install);
+            // 装备物品语音（10 秒冷却：反复捡起/放下同一件时别一直重复）
+            if (m_actor != null && AllowSpeech(_installSpeechTime, equip))
+                GlobalEventBus.PlayMeetSpeech(m_actor.gameObject, SpeechTypeEnum.Install);
 
             equip.OnInstall(m_actor, AllEquips);
             equip.OnEquipDestroy += HandleEquipDestroy;
@@ -108,8 +118,9 @@ public class EquipController : MonoBehaviour
     {
         if (equips.Remove(equip))
         {
-            // 卸载物品语音
-            if (!silent && m_actor != null) GlobalEventBus.PlayMeetSpeech(m_actor.gameObject, SpeechTypeEnum.Uninstall);
+            // 卸载物品语音（10 秒冷却：与装载各自独立计时）
+            if (!silent && m_actor != null && AllowSpeech(_uninstallSpeechTime, equip))
+                GlobalEventBus.PlayMeetSpeech(m_actor.gameObject, SpeechTypeEnum.Uninstall);
 
             equip.OnUninstall();
             equip.OnEquipDestroy -= HandleEquipDestroy;
@@ -132,7 +143,21 @@ public class EquipController : MonoBehaviour
     public void HandleEquipDestroy(IEquippable equip)
     {
         equips.Remove(equip);
+        // 键是装备实例本身：销毁后不清会一直留在表里（已卸载的装备收不到这个回调，也就不会涨太狠）
+        _installSpeechTime.Remove(equip);
+        _uninstallSpeechTime.Remove(equip);
         //equip.OnEquipDestroy -= HandleEquipDestroy;
+    }
+
+    /// <summary>
+    /// 语音冷却判定：该装备没播过、或距上次播已超过 <see cref="SpeechCooldown"/> 秒才放行，放行时记下本次时刻。
+    /// 装载与卸载传各自的表，互不影响。
+    /// </summary>
+    static bool AllowSpeech(Dictionary<IEquippable, float> lastTime, IEquippable equip)
+    {
+        if (lastTime.TryGetValue(equip, out float last) && Time.time - last <= SpeechCooldown) return false;
+        lastTime[equip] = Time.time;
+        return true;
     }
 
 }

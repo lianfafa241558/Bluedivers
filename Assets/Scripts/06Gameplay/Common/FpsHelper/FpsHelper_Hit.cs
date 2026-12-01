@@ -21,6 +21,14 @@ namespace FPSGame.Gameplay
         /// 后面逐个 InflictDamage 可能连锁触发另一次爆炸，共享缓冲会被覆盖。</para></summary>
         private static readonly List<IActor> HitUnitBuffer = new();
 
+        /// <summary>冲击波查询的复用缓冲：冲击波半径通常远大于伤害外半径，必须单独查一次。
+        /// <para>⚠ 与 <see cref="HitUnitBuffer"/> 分开：这里遍历时会给每个单位 ApplyImpulse，
+        /// 若与伤害那份共用，后续再有人查一次就把它踩掉。</para></summary>
+        private static readonly List<IActor> ShockwaveUnitBuffer = new();
+
+        /// <summary>冲击波竖直上抛占力度的比例：力度 10 ⇒ 上抛 5 m/s（玩家跳跃是 8 m/s），贴脸才真正腾空。</summary>
+        private const float ShockwaveLiftScale = 0.5f;
+
         /// <summary>取离中心最近的肢体(单肢体单位即其主干)，返回是否找到</summary>
         static bool PickNearestPart(IActor unit, Vector3 center, out Damageable part, out Collider collider)
         {
@@ -415,29 +423,45 @@ namespace FPSGame.Gameplay
                     }
                 }
 
-                //冲击波
+                //冲击波：半径可以远大于伤害范围，必须单独查一次
+                //⚠ 原来复用上面"伤害外半径"那份 unitList ⇒ 冲击波填 40、伤害 25 时，25~40m 的目标根本进不来，半径白填
                 if (shockwave>0) {
-                    foreach (var item in unitList)
+                    UnitQuery.FindUnits(new PECircle((PEVector2)point, shockwave), new(), null, ShockwaveUnitBuffer);
+                    // 直接遍历缓冲：循环体只有 ApplyImpulse，不会重入命中流程，缓冲不存在被踩掉的风险
+                    for (int i = 0, l = ShockwaveUnitBuffer.Count; i < l; ++i)
                     {
-                        if (item.transform.TryGetComponent(out IPhysical physical))
-                        {
-                            var distance = PEVector3.Distance((PEVector3)item.CenterPos, (PEVector3)point);
-                            PEVector3 vector = (PEVector3)(item.CenterPos - point).normalized * (1 - PEMath.Clamp(distance / shockwave,0,1)) * shockwaveForce;
-                            //vector.y *= 2;
-                            physical.ApplyImpulse(vector);
-                            // 零力（爆炸边缘外）不打印：原来每次爆炸每个单位都刷一条 Warning，纯噪音
-                            if (vector.x.RawInt != 0 || vector.y.RawInt != 0 || vector.z.RawInt != 0)
-                                NetSyncLog.DamageLog("物理","对物体" + item.gameObject + "施加力" + vector);
-                        }
+                        var item = ShockwaveUnitBuffer[i];
+                        if (item == null || !item.transform.TryGetComponent(out IPhysical physical)) continue;
+
+                        PEInt distance = PEVector3.Distance((PEVector3)item.CenterPos, (PEVector3)point);
+                        // 衰减：伤害外半径内恒定满力，之后再线性衰减到冲击波半径处为 0
+                        // ⚠ 不复用伤害的衰减曲线（内半径满、外半径归零）：冲击波是"推力"，在伤害圈外也该推得动
+                        PEInt falloff;
+                        if (distance <= damageOuterRadius || shockwave <= damageOuterRadius) falloff = 1;
+                        else falloff = 1 - PEMath.Clamp((distance - damageOuterRadius) / (shockwave - damageOuterRadius), 0, 1);
+
+                        PEVector3 vector = (PEVector3)(item.CenterPos - point).normalized * (falloff * shockwaveForce);
+                        // 竖直分量：地面上的爆炸对地面单位几乎纯水平，被 GroundDrag(2/s) 一压只能滑 v₀/2 ⇒ 看着"推两米就停"。
+                        // ⚠ 不能简单写 vector.y *= 2：爆炸点在空中时几何 y 是负的，那样是把人往地里按。
+                        // 这里改成"至少给力度的 ShockwaveLiftScale 作为上抛"，离地后走 AirDrag(1/s)，位移翻倍还带腾空
+                        PEInt lift = falloff * shockwaveForce * new PEInt(ShockwaveLiftScale);
+                        if (vector.y < lift) vector.y = lift;
+
+                        physical.ApplyImpulse(vector);
+                        // 零力（爆炸边缘外）不打印：原来每次爆炸每个单位都刷一条 Warning，纯噪音
+                        if (vector.x.RawInt != 0 || vector.y.RawInt != 0 || vector.z.RawInt != 0)
+                            NetSyncLog.DamageLog("物理","对物体" + item.gameObject + "施加力" + vector);
                     }
                 }
 
 
                 //屏震：冲击波是"以世界点为源"的事件 ⇒ 附近所有相机（玩家/载具/炮台）一起抖。
-                //半径放到冲击波的 1.6 倍：站在推力边缘外一点也该感到脚下发麻；强度由力度换算(10 力度 ≈ 0.5)
+                //半径放到冲击波的 1.6 倍：站在推力边缘外一点也该感到脚下发麻。
+                //强度走开方映射：线性(力度×0.05)下力度 10 只有 0.5，再被 trauma² 砍到 1/4 ⇒ 中距离看着像没震；
+                //开方后 10 ⇒ 0.63、25 ⇒ 1.0，小当量也有得看，大当量不至于顶满头
                 if (shockwave > 0)
                     BaseSelfController.BroadcastCameraShake(point, shockwave.RawFloat * 1.6f,
-                        Mathf.Clamp01(shockwaveForce.RawFloat * 0.05f));
+                        Mathf.Clamp01(Mathf.Sqrt(Mathf.Max(0f, shockwaveForce.RawFloat)) * 0.2f));
 
                 //地形破坏
                 if (destructe > 0)

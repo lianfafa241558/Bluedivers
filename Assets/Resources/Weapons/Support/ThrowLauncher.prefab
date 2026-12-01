@@ -644,11 +644,12 @@ GameObject:
   m_Component:
   - component: {fileID: 4806445665470183566}
   - component: {fileID: 1029846246558491259}
-  - component: {fileID: 2027550271953040359}
   - component: {fileID: 571183976689277680}
   - component: {fileID: 7611448039737918386}
   - component: {fileID: 6335103440134073620}
   - component: {fileID: 5051982931422635248}
+  - component: {fileID: 6840262170779083388}
+  - component: {fileID: -1965761056177643886}
   m_Layer: 0
   m_Name: ThrowLauncher
   m_TagString: Untagged
@@ -696,27 +697,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!65 &2027550271953040359
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6987529870399586871}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.2, y: 0.4, z: 1.3}
-  m_Center: {x: 0.08, y: 0, z: 0.2}
 --- !u!114 &571183976689277680
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -751,7 +731,7 @@ MonoBehaviour:
   owner: {fileID: 0}
   time: 0
   count: 0
-  _collider: {fileID: 0}
+  _collider: {fileID: 6840262170779083388}
   OnInstall:
     m_PersistentCalls:
       m_Calls:
@@ -965,6 +945,7 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 8300000, guid: 7b83d61917ac1224f942a0609b1221f2, type: 3}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 1029846246558491259}
+  animNameType: 4
   PlayerIndex: 0
   WeaponName: "T-13 \u6295\u63B7\u7269\u53D1\u5C04\u5668"
   WeaponType: "\u652F\u63F4\u6B66\u5668"
@@ -1012,6 +993,46 @@ MonoBehaviour:
   SyncDamageConfig: 1
   LinkLog: 0
   grenadeModel: {fileID: 3315902653935885328}
+--- !u!143 &6840262170779083388
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6987529870399586871}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Height: 0.5
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0.1, y: 0, z: 0.2}
+--- !u!114 &-1965761056177643886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6987529870399586871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6109086599b14204fa6ef6bd63209060, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Gravity: 10
+  MaxFallSpeed: 50
 --- !u!1 &8616538599443100903
 GameObject:
   m_ObjectHideFlags: 0

@@ -81,6 +81,7 @@ namespace FPSGame.Weapon
         void IEquippable.OnInstall(IActor actor, Func<IEnumerable<IEquippable>> getEquippableList)
         {
             m_EquipOwner = actor;
+            SetLandingPhysics(false);   // 被携带：关掉落地物理（CC 的 Move 会把枪从手上/架上往下拽）
             var wm = actor.gameObject.GetComponent<PlayerWeaponsManager>();
             if (wm != null)
             {
@@ -111,6 +112,7 @@ namespace FPSGame.Weapon
                 : transform.position;
             dropPos.y = Mathf.Max(dropPos.y, 0f);
             transform.position = dropPos;
+            SetLandingPhysics(true);    // 落点摆好之后再开，见 SetLandingPhysics
 
             // 恢复模型可见：武器可能从未被切换（WeaponRoot 入槽时 SetActive(false)），
             // 直接激活 WeaponRoot，避免卸载落地后模型消失（不调 ShowWeapon(true) 以免触发换枪音效/清理）
@@ -135,6 +137,26 @@ namespace FPSGame.Weapon
                 pickup.ResetForPickup();
                 pickup.enabled = true;
             }
+        }
+
+        /// <summary>
+        /// 落地物理（CharacterController）开关：只有"在地上"这一段才启用。
+        /// 关：被携带 / 还在武器架上。CC 常开会被 CCGravity 每帧往下拽，且枢轴贴地时从碰撞体内部起扫 ⇒ 一路穿地。
+        /// 开：卸载落地的这一刻。⚠ 必须放在摆好落点之后，本项目 autoSyncTransforms=0，先开会让 CC 从旧位置继续 Move。
+        /// prefab 里 CC 默认就是关的，别在 Inspector 里勾回来（那样开局那份枪会自己从架子上掉下去）。
+        /// </summary>
+        void SetLandingPhysics(bool on)
+        {
+            if (!TryGetComponent(out CharacterController cc)) return;
+
+            if (!on)
+            {
+                cc.enabled = false;
+                return;
+            }
+
+            Physics.SyncTransforms();
+            cc.enabled = true;
         }
 
         /// <summary>装备控制器订阅的销毁事件（物体被销毁时触发）</summary>
