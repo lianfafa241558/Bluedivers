@@ -332,14 +332,18 @@ MonoBehaviour:
     ExplosionRange: 5
     DestructeRadius: 0
     ShockwaveRadius: 0
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
     - Key: 2
       Value: 1
-    UseCollisionDirection: 1
+    AboVulnerabilityGroup:
+    - Key: 6
+      Value: 3
+    UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0.1
-    ImpactVfx: {fileID: 5911405891695202493, guid: e85a93dde3ae31d4f9839df39fb4d0f6,
+    ImpactVfx: {fileID: 7525768536198833191, guid: 07259b822d0db234781be01cc3136d7d,
       type: 3}
     ImpactSfx: {fileID: 8300000, guid: f150a4930505ed044874cdde47abc93e, type: 3}
     UseHole: 1
@@ -373,7 +377,6 @@ MonoBehaviour:
   ContinuousShootEndSfx: {fileID: 0}
   _currentHeat: 0
   wantsToShoot: 0
-  ShootCost: 1
   RandomSeed: 0
   showAmmo: 0
   showInReload: 0
@@ -381,12 +384,12 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 0
 --- !u!114 &-7076108093749431909
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -167,8 +167,10 @@ namespace FPSGame.Managers
         /// <summary>
         /// 基础阵营模板 + 本局任务点被派到的附加因素（<c>TaskCfg.additionalFactors</c>）合并成一张 tier 表。
         ///
-        /// <para>▍规则：**同一 tier ⇒ 单位追加**到该 tier 的权重表（基础单位与附加单位一起抽，按各自 weight 分比例）；
-        /// 附加因素独有的 tier ⇒ 整条收进来（连它自己的 weight，weight=0 就只给刷怪器按 tier 点名用）。</para>
+        /// <para>▍规则：**同一 tier ⇒ 按 prefab 合并权重**（同 prefab 的 weight 相加，负数 = 降权，合并完统一剔到 0）；
+        /// 基础表里没有的 prefab 且 weight &gt; 0 ⇒ 追加。tier 层的 weight 同样相加（负数 = 压低该 tier 进随机波次的概率），
+        /// 空单位表的条目也照常参与（只改 tier 权重）。
+        /// 附加因素独有的 tier ⇒ 整条收进来（weight=0 就只给刷怪器按 tier 点名用）。</para>
         ///
         /// <para>▍为什么合进模板而不是另开一张表：<c>TierItemWeight</c> / <c>TierWeight</c>、刷怪器 / 巡逻队查表、
         /// 成员端按 <c>(tier, prefabId)</c> 复刻，全都从这一张表派生 —— 分开存就会出现"波次里有、复刻时找不到"。</para>
@@ -179,10 +181,13 @@ namespace FPSGame.Managers
         /// </summary>
         List<TierCfg> MergeFactorTemplate(List<TierCfg> baseTemplate)
         {
-            var re = new List<TierCfg>(baseTemplate);
+            // ⚠ 必须深拷贝：下面会往 unitWeights 里就地加减、最后还会剔除条目，
+            //   直接持有 baseTemplate 的 List 引用会把改动写回 CampData_SO 资产（跨局、跨阵营永久脏掉）。
+            var re = new List<TierCfg>(baseTemplate.Count);
+            for (int i = 0; i < baseTemplate.Count; ++i) re.Add(CloneTier(baseTemplate[i]));
 
             var factors = TaskManager.Instance.nowTask.taskCfg.additionalFactors;
-            if (factors == null || factors.Length == 0) return re;   // 场景模式 / 本局没派因素
+            if (factors == null || factors.Length == 0) return NormalizeTiers(re);   // 场景模式 / 本局没派因素
 
             var used = new HashSet<AdditionalFactorType>();
             for (int i = 0; i < factors.Length; ++i)
@@ -200,26 +205,83 @@ namespace FPSGame.Managers
                 for (int t = 0; t < factor.template.Count; ++t)
                 {
                     var extra = factor.template[t];
-                    if (extra.unitWeights == null || extra.unitWeights.Count == 0) continue;
 
+                    // ⚠ 这里**不能**因为 unitWeights 为空就 continue：附加因素允许只改 tier 层权重
+                    //   （weight 填负数 = 压低该 tier 的出现概率），空单位表也得参与合并。
                     int idx = re.FindIndex(item => item.tier == extra.tier);
                     if (idx < 0)
                     {
-                        re.Add(extra);   // 附加因素独有的 tier
+                        re.Add(CloneTier(extra));   // 附加因素独有的 tier（同样要拷贝，别共用 SO 的 List）
                         continue;
                     }
 
                     var merged = re[idx];
-                    var units = merged.unitWeights != null
-                        ? new List<UnitWeightCfg>(merged.unitWeights)
-                        : new List<UnitWeightCfg>();
-                    units.AddRange(extra.unitWeights);
-                    merged.unitWeights = units;
+                    merged.weight += extra.weight;   // tier 层：负值即降权，最低 0 由 NormalizeTiers 统一收
+
+                    if (extra.unitWeights != null && extra.unitWeights.Count > 0)
+                    {
+                        // ★ 同 prefab **权重相加**，不是追加一条新记录：追加会让原条目权重不变，
+                        //   而负权重条目会去打乱 WeightTake 的累计值（被砍的是排在它后面的单位），语义全错。
+                        if (merged.unitWeights == null) merged.unitWeights = new List<UnitWeightCfg>();
+                        var units = merged.unitWeights;
+                        for (int e = 0; e < extra.unitWeights.Count; ++e)
+                        {
+                            var add = extra.unitWeights[e];
+                            int j = add.unit == null ? -1 : units.FindIndex(u => u.unit == add.unit);
+                            if (j < 0)
+                            {
+                                // 基础表里没有这把 prefab：负权重无处可减 ⇒ 丢弃；正的才新增
+                                if (add.weight > 0) units.Add(add);
+                                continue;
+                            }
+
+                            var u = units[j];
+                            u.weight += add.weight;
+                            units[j] = u;   // struct ⇒ 必须写回，改副本无效
+                        }
+                    }
+
                     re[idx] = merged;   // struct ⇒ 必须写回，改副本无效
                 }
             }
 
-            return re;
+            return NormalizeTiers(re);
+        }
+
+        /// <summary>深拷贝一条 tier：<c>unitWeights</c> 是引用类型，不拷就会和 SO 资产共用同一份。</summary>
+        static TierCfg CloneTier(TierCfg src) => new TierCfg
+        {
+            tier = src.tier,
+            weight = src.weight,
+            unitWeights = src.unitWeights != null ? new List<UnitWeightCfg>(src.unitWeights) : null,
+        };
+
+        /// <summary>合并完的统一收尾：clamp tier 权重、剔除**最终**权重 ≤ 0 的单位与空 tier。
+        ///
+        /// <para>▍为什么放到最后一次性做：中途剔会让后续 <c>FindIndex</c> 找不到已删的 prefab
+        /// （"先 +10 再 -10"必须看到最终值才判得准）。</para>
+        /// <para>▍为什么必须剔：<c>WeightTake</c> 的累计式抽签遇负权重会**倒退**，把概率错误地砍到排在后面的单位上；
+        /// 负权重总和超过正值时 <c>totalWeight</c> 还会 ≤ 0，直接抽不出东西。</para>
+        /// </summary>
+        static List<TierCfg> NormalizeTiers(List<TierCfg> list)
+        {
+            for (int i = list.Count - 1; i >= 0; --i)
+            {
+                var item = list[i];
+                if (item.weight < 0) item.weight = 0;   // tier 层最低 0（负值会让 TierWeight 的求和变负）
+
+                if (item.unitWeights != null) item.unitWeights.RemoveAll(u => u.unit == null || u.weight <= 0);
+
+                if (item.unitWeights == null || item.unitWeights.Count == 0)
+                {
+                    // 一个单位都没剩 ⇒ 整条没意义（刷怪器按 tier 点名也取不到 prefab，留着只会误判"该 tier 存在"）
+                    list.RemoveAt(i);
+                    continue;
+                }
+
+                list[i] = item;
+            }
+            return list;
         }
 
         private void OnDestroy()

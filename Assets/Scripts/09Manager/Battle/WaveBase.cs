@@ -47,6 +47,12 @@ namespace FPSGame.Managers
         /// ⚠ 不能用 <see cref="SnapToNavMesh"/> 的 100 米兜底 —— 那只保证"随便找个点"，判不出这里要的"有效"。</summary>
         protected const float NestPointSnapRange = 20f;
 
+        /// <summary>空投点避让地表占地圆(巨型悬崖)的最大重试次数：超出就改为"推出圆外"，不再继续抽随机</summary>
+        protected const int DropPointAvoidAttempts = 6;
+
+        /// <summary>空投点与占地圆之间额外让出的间距(米)：贴着石头边缘空投会卡在峭壁面上</summary>
+        protected const float DropPointClearance = 3f;
+
         protected List<GameObject> waveUseObject;
         protected Stack<WaveUnitEntry> creats;
         protected List<Actor> units;
@@ -373,13 +379,70 @@ namespace FPSGame.Managers
         /// <summary>
         /// 取一个已投影到 NavMesh 的空投点：points 为 null 时围绕 center 取环，
         /// 否则从预设点中随机取一个并在其周围取环；<paramref name="pad"/> 为环内边距。
+        /// <para>落进 <see cref="TerrainUtils.AreaCircles"/>（巨型悬崖等占地圆）就重抽，抽不到再沿圆心方向推出圆外。</para>
         /// </summary>
         protected Vector3 GetDropPoint(float pad)
         {
             // ⚠ 两处都必须走本波的随机流（原来 `points.RandomTake()` 与 `GetRandomPointInCircle(...)` 都落在
             //   全局静态流上 ⇒ 两端落点不同）
-            Vector3 anchor = points == null ? center : points.RandomTake(random);
-            return FpsHelper.GetNavMeshPoint(anchor.GetRandomPointInCircle(random, range + pad, range + pad + 10f));
+            Vector3 candidate = default;
+            for (int attempt = 0; attempt < DropPointAvoidAttempts; attempt++)
+            {
+                Vector3 anchor = points == null ? center : points.RandomTake(random);
+                candidate = FpsHelper.GetNavMeshPoint(anchor.GetRandomPointInCircle(random, range + pad, range + pad + 10f));
+                if (!IsInAreaCircle(candidate)) return candidate;
+            }
+
+            // 环内被石头挤满：不再抽随机（避免与对端消耗的随机游标错开），贴着圆心方向推出去
+            return FpsHelper.GetNavMeshPoint(PushOutOfAreaCircles(candidate));
+        }
+
+        /// <summary>候选点是否落在某个地表占地圆(含让距)内</summary>
+        private static bool IsInAreaCircle(Vector3 point)
+        {
+            IReadOnlyList<TerrainUtils.AreaCircle> circles = TerrainUtils.AreaCircles;
+            for (int i = 0; i < circles.Count; i++)
+            {
+                TerrainUtils.AreaCircle circle = circles[i];
+                float sumRadius = circle.Radius + DropPointClearance;
+                float dx = point.x - circle.Center.x;
+                float dz = point.z - circle.Center.y;
+                if (dx * dx + dz * dz < sumRadius * sumRadius) return true;
+            }
+            return false;
+        }
+
+        /// <summary>把点推到所有相交占地圆之外(多圈重叠时迭代几轮)；只动 XZ，Y 由调用方重新投影</summary>
+        private static Vector3 PushOutOfAreaCircles(Vector3 point)
+        {
+            IReadOnlyList<TerrainUtils.AreaCircle> circles = TerrainUtils.AreaCircles;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool pushed = false;
+                for (int i = 0; i < circles.Count; i++)
+                {
+                    TerrainUtils.AreaCircle circle = circles[i];
+                    float sumRadius = circle.Radius + DropPointClearance;
+                    float dx = point.x - circle.Center.x;
+                    float dz = point.z - circle.Center.y;
+                    float distanceSqr = dx * dx + dz * dz;
+                    if (distanceSqr >= sumRadius * sumRadius) continue;
+
+                    float distance = Mathf.Sqrt(distanceSqr);
+                    // 正好压在圆心时没有可用方向：固定朝 +X 推，保证两端算出同一个点
+                    if (distance < 0.01f)
+                    {
+                        dx = 1f;
+                        dz = 0f;
+                        distance = 1f;
+                    }
+                    point.x = circle.Center.x + dx / distance * sumRadius;
+                    point.z = circle.Center.y + dz / distance * sumRadius;
+                    pushed = true;
+                }
+                if (!pushed) break;
+            }
+            return point;
         }
     }
 }

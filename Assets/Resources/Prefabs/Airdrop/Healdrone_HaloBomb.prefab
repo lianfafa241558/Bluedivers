@@ -188,8 +188,8 @@ MonoBehaviour:
     ExplosionInnerRange: 14
     ExplosionRange: 22
     DestructeRadius: 12
-    ShockwaveRadius: 30
-    ShockwaveForce: 10
+    ShockwaveRadius: 34
+    ShockwaveForce: 15
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -246,8 +246,8 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
-  allowShowGizmos: 0
   animNameType: 0
+  allowShowGizmos: 0
 --- !u!4 &6874351005588779307 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cfd3fc667c678d6488884650f64dab18,
@@ -487,7 +487,6 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 0}
-  demolishValue: -1
   AutoDestroy: 1
   showHealth: 0
   m_IsDead: 0

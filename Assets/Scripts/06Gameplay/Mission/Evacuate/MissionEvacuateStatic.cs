@@ -357,6 +357,7 @@ namespace FPSGame.Mission
             // 否则结算中栏（GameEndWnd 读 CollectProperty）会显示"一件都没交"。
             Furniture_KeiSubmit.SubmitAllPlayersBags();
             AudioSvc.SetLockMusic(false);
+            kei.gameObject.SetActive(false);
             CreatNotice("Ayane", "TakeOff");
             //WndManager.Instance.movieWnd.SetWndState(true);
             // 切阶段走事件（原 ServiceLocator.Flow.SetGameState）：GameRoot 订阅后落成既有的静态 setter

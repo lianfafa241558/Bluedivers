@@ -144,9 +144,6 @@ namespace FPSGame.Mission
 
         /// <summary>
         /// 把落点的 Y 换成该处**真实地面**的高度（只改 Y，XZ 用调用方算好的位置）。
-        /// <para>▍为什么不能直接用 areaPoint.y：area/areaPoint 取自任务实体，而次要撤离区的实体枢轴未必贴地
-        /// （高地 / 坡边 / 悬空标记）⇒ 照它的 y 落，运输机就悬在半空（2026-11-09 反馈）。</para>
-        /// <para>▍必须在**落点自身**的 XZ 上打射线：落点比 areaPoint 前后让开了几米，坡地上高度可能差很多。</para>
         /// </summary>
         protected static Vector3 ToGround(Vector3 flatPos)
         {
@@ -161,10 +158,6 @@ namespace FPSGame.Mission
 
         /// <summary>
         /// 创建运输机时调：算出落点(<see cref="medivacLandPos"/>)并**清掉落点周边的地表物**。
-        /// <para>▍为什么要在创建时就清：树/石块是入队 + 限流提交的(树 4/s)，等降落那一刻再清会出现
-        /// "石块先穿进机腹、半秒后才消失"；创建时喊一嗓子，等运输机真正压下来时场地已经干净。</para>
-        /// <para>▍为什么用圆形不用矩形：落点朝向取自撤离区(随机 Y 旋转)，而 <c>ClearInRectXZ</c> 只支持
-        /// 世界轴对齐矩形(见 <see cref="ModifyTerrain"/> 里的同款注释)，用矩形会在斜向点位漏清/多清。</para>
         /// </summary>
         protected Vector3 PrepareMedivacLanding(Transform ship)
         {

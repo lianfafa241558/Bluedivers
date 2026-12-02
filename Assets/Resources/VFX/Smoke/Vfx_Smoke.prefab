@@ -119,8 +119,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 13.5
-      minScalar: 13
+      scalar: 12
+      minScalar: 7
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -2235,7 +2235,7 @@ ParticleSystem:
     y:
       serializedVersion: 2
       minMaxState: 0
-      scalar: -0.02
+      scalar: 0.2
       minScalar: 0
       maxCurve:
         serializedVersion: 2
@@ -2342,7 +2342,7 @@ ParticleSystem:
     randomizePerFrame: 0
   ExternalForcesModule:
     serializedVersion: 2
-    enabled: 0
+    enabled: 1
     multiplierCurve:
       serializedVersion: 2
       minMaxState: 0
@@ -2399,7 +2399,7 @@ ParticleSystem:
     influenceFilter: 0
     influenceMask:
       serializedVersion: 2
-      m_Bits: 4294967295
+      m_Bits: 16384
     influenceList: []
   ClampVelocityModule:
     enabled: 1
@@ -4871,7 +4871,7 @@ Transform:
   m_GameObject: {fileID: 5554713198381649104}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4979,27 +4979,27 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 10
-      inSlope: 10
-      outSlope: 10
+      value: 14.209552
+      inSlope: 10.617054
+      outSlope: 10.617054
       tangentMode: 34
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 0.5
-      value: 15
-      inSlope: -10
-      outSlope: -10
+      time: 0.6691852
+      value: 21.314327
+      inSlope: -10.617054
+      outSlope: -10.617054
       tangentMode: 34
       weightedMode: 0
       inWeight: 0.33333334
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 1
+      time: 1.3383704
       value: 0
-      inSlope: -30
-      outSlope: -30
+      inSlope: -31.851162
+      outSlope: -31.851162
       tangentMode: 34
       weightedMode: 0
       inWeight: 0.33333334
@@ -5012,7 +5012,7 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 20
+      value: 25.390095
       inSlope: -2.2026687
       outSlope: -2.2026687
       tangentMode: 0
@@ -5020,7 +5020,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.24523811
     - serializedVersion: 3
-      time: 1
+      time: 1.1588038
       value: 0
       inSlope: -24.561413
       outSlope: -24.561413
@@ -5148,8 +5148,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 5
-      minScalar: 3
+      scalar: 12
+      minScalar: 7
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -9876,7 +9876,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c7055f8cfe6747142b45c8fffc48dc48, type: 2}
+  - {fileID: 2100000, guid: bf0d6dded0d53be4e92de27341f6518d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

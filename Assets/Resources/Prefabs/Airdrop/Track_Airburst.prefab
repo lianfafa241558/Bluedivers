@@ -58,17 +58,17 @@ MonoBehaviour:
     - Key: 2
       Value: 4
     - Key: 8
-      Value: 3
+      Value: 8
     - Key: 7
-      Value: 4
+      Value: 12
     - Key: 6
-      Value: 6
+      Value: 12
   BulletFlag: 0
   Damages:
   - BulletPrefab: {fileID: 8924682559891268397, guid: 0ce3428b8138c4545a0343d432ca51bd,
       type: 3}
     LandingPrefab: {fileID: 0}
-    Speed: 200
+    Speed: 300
     Gravity: 10
     InheritWeaponSpeed: 0
     MaxLifeTime: 5
@@ -84,10 +84,10 @@ MonoBehaviour:
       Value: 1
     WeaknessBonus: 0
     ExplosionInnerRange: 0.5
-    ExplosionRange: 4
+    ExplosionRange: 6
     DestructeRadius: 0
-    ShockwaveRadius: 6
-    ShockwaveForce: 3
+    ShockwaveRadius: 8
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -141,6 +141,7 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 0
 --- !u!114 &8343058227833945397
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183,7 +184,7 @@ Transform:
   m_GameObject: {fileID: 1867644600373047541}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 50, z: 0}
+  m_LocalPosition: {x: 0, y: 200, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

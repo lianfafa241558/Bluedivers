@@ -63,7 +63,7 @@ MonoBehaviour:
       Value: 2
     - Key: 8
       Value: 35
-  BulletFlag: 0
+  BulletFlag: 1
   Damages:
   - BulletPrefab: {fileID: 1177580448967823432, guid: e171309708f06b74193eb48b71f1c59f,
       type: 3}
@@ -89,7 +89,7 @@ MonoBehaviour:
     ExplosionRange: 10
     DestructeRadius: 3
     ShockwaveRadius: 16
-    ShockwaveForce: 4
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -105,7 +105,7 @@ MonoBehaviour:
     ImpactSfx: {fileID: 8300000, guid: cae00213721a55f4b95aac9376b754bb, type: 3}
     UseHole: 0
     Hole: {fileID: 4064177228596411665, guid: cc10fd4d911db6b4395eadff2d18d031, type: 3}
-    OnlyTerrain: 0
+    OnlyTerrain: 1
     DirectAP: 7
     DirectAPChargeScale: 1
     ExplosionAP: 5
@@ -140,12 +140,12 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 0
 --- !u!114 &4810830120574831407
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -188,7 +188,7 @@ Transform:
   m_GameObject: {fileID: 1867644600373047541}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 50, z: 0}
+  m_LocalPosition: {x: 0, y: 200, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

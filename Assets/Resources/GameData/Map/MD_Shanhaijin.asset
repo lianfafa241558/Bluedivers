@@ -22,6 +22,7 @@ MonoBehaviour:
   enemyVarietyType: 0
   product: 
   otherProduct: 
+  additionalFactors: 
   interestPoints:
   - Key: {fileID: 1826518615125622148, guid: 7e556cc142313804ebf707b435d60d9f, type: 3}
     Value: 10
@@ -58,9 +59,12 @@ MonoBehaviour:
     Value: 10
   - Key: {fileID: 8474219090918330155, guid: de80d0e02ee97ea47b04fe55a6d99549, type: 3}
     Value: 10
+  - Key: {fileID: 4252756687723068181, guid: 615a6a4a4394e7d4eaf887995da9ab12, type: 3}
+    Value: 10
   stonePrototypes: []
   treePrototypes: []
   detailPrototypes: []
+  terrainAsset: {fileID: 0}
   TerrainItem: []
   skyColor:
     serializedVersion: 2
@@ -156,6 +160,7 @@ MonoBehaviour:
   TreeSpawnMultiplier: 1
   RockCoverMultiplier: 1
   DetailSpawnMultiplier: 1
+  AmbienceCilp: {fileID: 0}
   WeatherInfos:
   - Key: 0
     Value: 25

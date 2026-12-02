@@ -116,8 +116,8 @@ MonoBehaviour:
     ExplosionInnerRange: 1.5
     ExplosionRange: 3
     DestructeRadius: 0
-    ShockwaveRadius: 30
-    ShockwaveForce: 5
+    ShockwaveRadius: 15
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -171,7 +171,7 @@ MonoBehaviour:
     ExplosionRange: 25
     DestructeRadius: 15
     ShockwaveRadius: 40
-    ShockwaveForce: 16
+    ShockwaveForce: 30
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -222,12 +222,12 @@ MonoBehaviour:
   showCool: 0
   ShootType: 0
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 0
 --- !u!114 &102970319131627637
 MonoBehaviour:
   m_ObjectHideFlags: 0

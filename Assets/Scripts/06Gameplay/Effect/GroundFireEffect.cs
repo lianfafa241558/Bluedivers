@@ -27,6 +27,12 @@ namespace FPSGame.Gameplay
         /// <summary>获取当前未隐藏的实例数量。</summary>
         public static int ActiveCount => s_ActiveCount;
 
+        [Header("去重")]
+        [InspectorName("允许叠加")]
+        [Tooltip("勾上后本实例不再参与重叠去重：附近已有同类火焰也照常点燃并登记，用于必须每发都出火的表现型特效。")]
+        [SerializeField]
+        private bool AllowStack;
+
         ParticleSystem _particleSystem;
         Vector3 _cachedCenter;
         long _cellKey;
@@ -60,6 +66,13 @@ namespace FPSGame.Gameplay
             int cx = Mathf.FloorToInt(_cachedCenter.x * InverseCellSize);
             int cy = Mathf.FloorToInt(_cachedCenter.z * InverseCellSize);
             _cellKey = PackCell(cx, cy);
+
+            // 允许叠加：跳过去重判定，直接点燃。仍登记 ⇒ 其它火焰照样能看见它、ActiveCount 也不会漏算。
+            if (AllowStack)
+            {
+                Register();
+                return;
+            }
 
             float range = GetExplosionRange();
 

@@ -19,13 +19,26 @@ MonoBehaviour:
   Desc: "\u51EF\u6492\u77EB\u6B63\u5C40\u7684\u5B66\u5458\u88AB\u90E8\u7F72\u5230\u8FD9\u4E2A\u533A\u57DF\u4E0A\uFF0C\u540C\u4ED6\u4EEC\u7684\u673A\u5668\u4EBA\u519B\u961F\u5171\u540C\u6218\u6597\u3002\u9884\u8BA1\u4F1A\u9047\u5230\u63A5\u53D7\u8FC7\"\u77EB\u6B63\"\u7684\u5B66\u751F\u3002"
   template:
   - tier: 3
-    weight: 0
+    weight: 10
     unitWeights:
     - unit: {fileID: 2519383327655335182, guid: fa9cc466584c93243bcdbc33d764cd86,
         type: 3}
-      weight: 40
-      size: 3
+      weight: 80
+    - unit: {fileID: 8720613748018467399, guid: 515ea05aeee55894fac74888392e4c9c,
+        type: 3}
+      weight: 120
+  - tier: 2
+    weight: 30
+    unitWeights:
     - unit: {fileID: 8720613748018467399, guid: 515ea05aeee55894fac74888392e4c9c,
         type: 3}
       weight: 40
-      size: 3
+  - tier: 5
+    weight: 2
+    unitWeights: []
+  - tier: 4
+    weight: -5
+    unitWeights: []
+  - tier: 7
+    weight: -10
+    unitWeights: []

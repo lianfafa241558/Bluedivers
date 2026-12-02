@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1800348065642468551}
   - component: {fileID: 465922259126473837}
   m_Layer: 14
-  m_Name: Vfx_Smoke_Lasting
+  m_Name: Vfx_Smoke_Lasting_12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -119,8 +119,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 9.5
-      minScalar: 9
+      scalar: 16
+      minScalar: 10
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -254,8 +254,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 7
-      minScalar: 4
+      scalar: 9
+      minScalar: 6
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -682,7 +682,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 6
+      value: 11
       mode: 0
       spread: 0
       speed:
@@ -816,7 +816,7 @@ ParticleSystem:
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
-          time: 0.6
+          time: 0.69797295
           value: 1
           inSlope: 0
           outSlope: 0
@@ -825,7 +825,7 @@ ParticleSystem:
           inWeight: 0.33333334
           outWeight: 0.33333334
         - serializedVersion: 3
-          time: 0.61
+          time: 0.73837835
           value: 0
           inSlope: 0
           outSlope: 0
@@ -2235,7 +2235,7 @@ ParticleSystem:
     y:
       serializedVersion: 2
       minMaxState: 0
-      scalar: -0.02
+      scalar: 0.2
       minScalar: 0
       maxCurve:
         serializedVersion: 2
@@ -2342,7 +2342,7 @@ ParticleSystem:
     randomizePerFrame: 0
   ExternalForcesModule:
     serializedVersion: 2
-    enabled: 0
+    enabled: 1
     multiplierCurve:
       serializedVersion: 2
       minMaxState: 0
@@ -2399,7 +2399,7 @@ ParticleSystem:
     influenceFilter: 0
     influenceMask:
       serializedVersion: 2
-      m_Bits: 4294967295
+      m_Bits: 16384
     influenceList: []
   ClampVelocityModule:
     enabled: 1
@@ -4841,7 +4841,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Radius: 7.5
+  m_Radius: 12
   m_Center: {x: 0, y: 0.5, z: 0}
 --- !u!1 &4935562487559784348
 GameObject:
@@ -4959,8 +4959,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 5
-      minScalar: 3
+      scalar: 30
+      minScalar: 18
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -5130,8 +5130,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 6
-      minScalar: 4
+      scalar: 10
+      minScalar: 7
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -5594,7 +5594,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 3
+      value: 5
       mode: 0
       spread: 0
       speed:
@@ -9687,7 +9687,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c7055f8cfe6747142b45c8fffc48dc48, type: 2}
+  - {fileID: 2100000, guid: bf0d6dded0d53be4e92de27341f6518d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9768,7 +9768,7 @@ Transform:
   m_GameObject: {fileID: 8475665102412646527}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9876,27 +9876,27 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 10
-      inSlope: 10
-      outSlope: 10
+      value: 15.362474
+      inSlope: 12.147333
+      outSlope: 12.147333
       tangentMode: 34
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 0.5
-      value: 15
-      inSlope: -10
-      outSlope: -10
+      time: 0.6323395
+      value: 23.043713
+      inSlope: -12.147332
+      outSlope: -12.147332
       tangentMode: 34
       weightedMode: 0
       inWeight: 0.33333334
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 1
+      time: 1.264679
       value: 0
-      inSlope: -30
-      outSlope: -30
+      inSlope: -36.441998
+      outSlope: -36.441998
       tangentMode: 34
       weightedMode: 0
       inWeight: 0.33333334
@@ -9917,7 +9917,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.24523811
     - serializedVersion: 3
-      time: 1
+      time: 1.3132893
       value: 0
       inSlope: -24.561413
       outSlope: -24.561413
