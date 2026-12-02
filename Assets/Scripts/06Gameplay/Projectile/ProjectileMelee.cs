@@ -23,6 +23,8 @@ namespace FPSGame.Gameplay
         protected virtual void _OnShoot()
         {
             //近战不自伤：只对目标结算伤害
+            //⚠ 排除动作由 FpsHelper.Hit 完成（它拿 self→caused→origin 解析开枪者单位）；本 prefab 只有
+            //  Transform + 本脚本，自己身上没有 IActor，靠它判"自己"永远判不到（见 FpsHelper.ResolveSelfActor）
             var hitData = BuildHitData(InitialPosition + InitialDirection * Mathf.Max(MaxRange, 1), InitialDirection);
             hitData.IgnoreSelf = true;
             OnHit?.Invoke(hitData);

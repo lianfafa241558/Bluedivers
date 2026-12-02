@@ -25,7 +25,7 @@ namespace FPSGame.AI
     /// 走到巡逻点即自毁（哨兵点；与"到达即待命"的 HomePoint 不同，见 EnemyController）。</item>
     /// <item><b>Follow</b>：已发现目标但未满足攻击条件。两段接近——水平距离 &gt; EncircleDistance 时先前往玩家周围
     /// 随机环绕角(_encircleAngle)的环绕点，否则直接锁玩家位置；当距离小于 停止距离-1 且勾选 MaintainMaxDis 时反向拉开；
-    /// 全程调 AimTargrt 瞄准。</item>
+    /// 全程调 AimTargrt 瞄准。发现目标后的前 DetectNavDelay 秒只瞄准、不下发寻路（Follow/Attack 都原地不动）。</item>
     /// <item><b>Attack</b>：Follow 满足"看见目标 + 在攻击范围内 + 炮塔已锁定(IsLockTarget)"后转入。
     /// 停止距离 = AttackStopDistanceRatio × DetectionModule.AttackRange，据此逼近 / 保持 / 站定；
     /// 勾选 AttackStop 且任一武器正在开火(IsFiringNow：蓄力/激光/射击中)时站桩且炮塔保持当前朝向不追踪
@@ -137,6 +137,10 @@ namespace FPSGame.AI
         [Tooltip("发现目标后先前往玩家周围该距离的随机角度点，接近到该距离内后才直接锁定玩家位置，避免所有单位直线挤向玩家")]
         public float EncircleDistance = 8f;
 
+        [InspectorName("发现目标后延迟寻路(秒)")]
+        [Tooltip("发现目标后先原地停留该时长（只瞄准，不下发寻路目标），之后才起步；<=0 关闭，用 Time.time 从发现时刻起算")]
+        public float DetectNavDelay = 0f;
+
         [InspectorName("巡逻速度")]
         public float PatrolSpeed = 2;
 
@@ -214,8 +218,13 @@ namespace FPSGame.AI
         [InspectorName("Idle最大停留时间（秒）")]
         public float IdleMaxDuration = 120f;
 
-        /// <summary>Speed 属性差值（Patrol/Beware/Return 进入时计算，退出时取反移除）</summary>
-        private PEMaths.PEInt speedScale;
+        /// <summary>Patrol / Beware / Return 各自施加的 Speed 差量（退出时只收回自己那一笔）。
+        /// <para>⚠ 以前三个状态共用一个 <c>speedScale</c> 字段：只要 Enter/Exit 不是严格一一对应
+        /// （同一帧连续切换、某个 Enter 提前 return 没写字段、或中途被禁用），Exit 就会把**别的状态**的差值
+        /// 减掉或漏减，Speed 的 <c>Extra</c> 上永久挂一笔偏差 —— 表现是"单位一直半速跑"
+        /// （Cyborg：<c>NavMeshAgent.speed</c> 6，Beware/Return 恰好 3 = 一半），
+        /// 而冲锋的 ×2 只是把这笔账暂时盖住。</para></summary>
+        private PEMaths.PEInt _patrolDelta, _bewareDelta, _returnDelta;
 
         [ContextMenu("重置")]
         private void ResetQu()
@@ -314,7 +323,7 @@ namespace FPSGame.AI
                 [AIState.Patrol] = new AiStateHook
                 {
                     onEnter = EnterPatrol,
-                    onExit = ExitSpeedState,
+                    onExit = ExitPatrol,
                     onUpdate = PatrolBehavior,
                 },
                 [AIState.Follow] = new AiStateHook
@@ -329,13 +338,13 @@ namespace FPSGame.AI
                 [AIState.Beware] = new AiStateHook
                 {
                     onEnter = EnterBeware,
-                    onExit = ExitSpeedState,
+                    onExit = ExitBeware,
                     onUpdate = BewareBehavior,
                 },
                 [AIState.Return] = new AiStateHook
                 {
                     onEnter = EnterReturn,
-                    onExit = ExitSpeedState,
+                    onExit = ExitReturn,
                     onUpdate = ReturnBehavior,
                 },
             };
@@ -357,13 +366,11 @@ namespace FPSGame.AI
             }
         }
 
-        /// <summary>进入 Patrol：设置巡逻速度差修饰</summary>
-        private void EnterPatrol()
-        {
-            if (m_EnemyController.Speed == null) return;
-            speedScale = (PEMaths.PEInt)PatrolSpeed - m_EnemyController.Speed.FinalValue;
-            m_EnemyController.Speed.AddModifier(ModifierType.Extra, speedScale);
-        }
+        /// <summary>进入 Patrol：把速度拉到巡逻速度（差量修饰，退出时只收回这一笔）</summary>
+        private void EnterPatrol() => ApplySpeedDelta(ref _patrolDelta, PatrolSpeed);
+
+        /// <summary>离开 Patrol：收回巡逻那一笔差量</summary>
+        private void ExitPatrol() => RemoveSpeedDelta(ref _patrolDelta);
 
         /// <summary>进入 Beware：决定要去的点(搜索指令 > 听觉噪声点 > 出生点)并消费掉，再设置警惕速度差修饰</summary>
         private void EnterBeware()
@@ -393,23 +400,39 @@ namespace FPSGame.AI
 
             m_BewareStartTime = Time.time;
             m_ObserveValidSince = -1f;
-            if (m_EnemyController.Speed == null) return;
-            speedScale = (PEMaths.PEInt)BewareSpeed - m_EnemyController.Speed.FinalValue;
-            m_EnemyController.Speed.AddModifier(ModifierType.Extra, speedScale);
+            ApplySpeedDelta(ref _bewareDelta, BewareSpeed);
         }
+
+        /// <summary>离开 Beware：收回警惕那一笔差量</summary>
+        private void ExitBeware() => RemoveSpeedDelta(ref _bewareDelta);
 
         /// <summary>进入 Return：设置返回速度差修饰</summary>
-        private void EnterReturn()
+        private void EnterReturn() => ApplySpeedDelta(ref _returnDelta, BewareSpeed);
+
+        /// <summary>离开 Return：收回返回那一笔差量</summary>
+        private void ExitReturn() => RemoveSpeedDelta(ref _returnDelta);
+
+        /// <summary>
+        /// 把 Speed 拉到绝对值 <paramref name="target"/>（差量修饰）。
+        /// <para>▍差值以 <see cref="GameAttribute.PrimeValue"/> 为基准，**不用**当前 <c>FinalValue</c>：
+        /// 用 FinalValue 的话，"冲锋(×2)期间进入警惕"会把 ×2 一起算进差值（3 − 12 = −9），
+        /// 冲锋一结束就变成 6 − 9 = −3 m/s（原地不动），而且没人会再纠正它。</para>
+        /// <para>▍先收回上一笔再算 ⇒ 重复 Enter 不会叠加。</para>
+        /// </summary>
+        private void ApplySpeedDelta(ref PEMaths.PEInt delta, float target)
         {
             if (m_EnemyController.Speed == null) return;
-            speedScale = (PEMaths.PEInt)BewareSpeed - m_EnemyController.Speed.FinalValue;
-            m_EnemyController.Speed.AddModifier(ModifierType.Extra, speedScale);
+            RemoveSpeedDelta(ref delta);
+            delta = (PEMaths.PEInt)target - m_EnemyController.Speed.PrimeValue;
+            m_EnemyController.Speed.AddModifier(ModifierType.Extra, delta);
         }
 
-        /// <summary>退出带速度差修饰的状态（Patrol/Beware/Return）：移除该修饰</summary>
-        private void ExitSpeedState()
+        /// <summary>收回一笔差量（幂等：已经收回过 / 从没加过都安全）。</summary>
+        private void RemoveSpeedDelta(ref PEMaths.PEInt delta)
         {
-            m_EnemyController.Speed?.AddModifier(ModifierType.Extra, -speedScale);
+            if (delta.RawInt == 0 || m_EnemyController.Speed == null) return;
+            m_EnemyController.Speed.AddModifier(ModifierType.Extra, -delta);
+            delta = default;
         }
 
         #endregion
@@ -481,6 +504,14 @@ namespace FPSGame.AI
         /// <summary>Follow：先前往玩家周围随机角度的环绕点，接近后直接锁玩家位置</summary>
         private void FollowBehavior()
         {
+            // 发现目标后的延迟阶段：只瞄准、不下发寻路（StopNav 清掉警惕/返回留下的旧路径）
+            if (IsNavDelayActive())
+            {
+                m_EnemyController.StopNav();
+                AimTargrt();
+                return;
+            }
+
             // 水平距离(寻路是地面导航，忽略高度差)减去目标半径：避免大型单位因身高把距离"抬高"，导致一直往目标脚下冲
             float targetHalfFollow = m_EnemyController.Target.Actor?.HalfRange ?? 0f;
             Vector3 toTargetFollow = TargetPosition - m_EnemyController.Pos;
@@ -522,7 +553,8 @@ namespace FPSGame.AI
             float dis = toTargetAttack.magnitude - targetHalfAttack;
             float stopRange = (AttackStopDistanceRatio * m_EnemyController.DetectionModule.AttackRange);
             bool mustStop = AttackStop && IsFiringNow();
-            if (mustStop)
+            // 发现目标后的延迟阶段与"开火站桩"同处理：原地不动（只瞄准/开火，不下发寻路）
+            if (mustStop || IsNavDelayActive())
             {
                 m_EnemyController.StopNav();
             }
@@ -756,6 +788,13 @@ namespace FPSGame.AI
                 }
             }
             return false;
+        }
+
+        /// <summary>发现目标后是否仍处于"延迟寻路"时段（从 m_TimeStartedDetection 起算，即 OnDetectedTarget 进入战斗那一刻；
+        /// 战斗中途重新看见目标不会重置该计时，与开火延迟同口径）</summary>
+        bool IsNavDelayActive()
+        {
+            return DetectNavDelay > 0f && Time.time < m_TimeStartedDetection + DetectNavDelay;
         }
 
         /// <summary>是否已过开火延迟（与 AimTargrt 判定一致：任一炮塔过了它的开火延迟即允许开火）</summary>

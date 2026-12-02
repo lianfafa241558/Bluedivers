@@ -51,6 +51,10 @@ namespace FPSGame.Gameplay
         [Tooltip("敌人视觉发现本单位的距离倍率（1 = 站直）；越小越难被发现 ⇒ 趴下 < 蹲下 < 站立")]
         public float DetectRangeScale;
 
+        [InspectorName("击飞距离倍率")]
+        [Tooltip("爆炸冲击波/击退把本姿态推开多远（1 = 站直）；越小被击飞得越近，趴下 < 蹲下 < 站立。<=0 按 1 处理")]
+        public float KnockbackScale;
+
         /// <summary>某姿态的默认参数：表里漏配该姿态时兜底；远端盟友没有这张表，也直接用它换算"被侦测距离"。</summary>
         public static StanceParam Default(PlayerStance stance)
         {
@@ -67,6 +71,7 @@ namespace FPSGame.Gameplay
                         SpreadScale = 0.7f,
                         RecoilScale = 0.75f,
                         DetectRangeScale = 0.7f,
+                        KnockbackScale = 0.6f,
                     };
                 case PlayerStance.Prone:
                     return new StanceParam
@@ -81,6 +86,7 @@ namespace FPSGame.Gameplay
                         RecoilScale = 0.55f,
                         PitchLimit = 25f,
                         DetectRangeScale = 0.4f,
+                        KnockbackScale = 0.3f,
                     };
                 default:
                     return new StanceParam
@@ -90,6 +96,7 @@ namespace FPSGame.Gameplay
                         SpreadScale = 1f,
                         RecoilScale = 1f,
                         DetectRangeScale = 1f,
+                        KnockbackScale = 1f,
                     };
             }
         }

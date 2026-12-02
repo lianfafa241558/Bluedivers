@@ -140,6 +140,23 @@ namespace FPSGame.Gameplay
         }
 
         /// <summary>
+        /// 解析 <see cref="ProjectileHitData.IgnoreSelf"/>（"不会自伤"）要排除的那个单位。
+        /// <para>⚠ 不能只看 <c>self</c>：近战弹（<c>ProjectileMelee</c>）的 prefab 是**独立生成的空 GameObject**
+        /// （<c>Projectile_Melee.prefab</c> 只有 Transform + 本脚本），身上根本没有 <c>IActor</c> ⇒
+        /// `self.TryGetComponent&lt;IActor&gt;()` 恒为 false，"近战不自伤"形同虚设（玩家被自己那一圈范围伤害打中）。
+        /// 改为先看 <c>self</c>、再看**直接来源** <c>caused</c>（= 武器持有者/物件自己，见 <c>ProjectileBase.BuildHitData</c>）。</para>
+        /// <para>⚠ 刻意**不**用 <c>origin</c>（起源 = 统计口径，如空投武器的"呼叫者"）：那类物件
+        /// （<c>AirdropPod</c> 也置了 <c>IgnoreSelf</c>）本意是"舱体自己不吃自己的落地伤害"，
+        /// 顺带把呼叫者也免掉是另一条设计决定，别在这里偷偷改。</para>
+        /// </summary>
+        private static IActor ResolveSelfActor(in ProjectileHitData hitData)
+        {
+            if (hitData.self && hitData.self.TryGetComponent(out IActor selfUnit)) return selfUnit;
+            if (hitData.caused && hitData.caused.TryGetComponent(out selfUnit)) return selfUnit;
+            return null;
+        }
+
+        /// <summary>
         /// 求爆炸伤害的落点（供伤害数字与受击反馈使用）：被命中碰撞体表面、朝向爆心的最近点。
         /// 直接用爆心会让大范围爆炸的所有伤害都堆在同一位置；用碰撞体 bounds.center 则巨型单位
         /// （例如一整片护盾）会把伤害点显示在球心，看不出真正命中在哪里。
@@ -339,7 +356,12 @@ namespace FPSGame.Gameplay
             {
                 // 查询走复用缓冲，紧接着拷成快照：下面 InflictDamage 可能重入（连锁爆炸），不能让缓冲被覆盖
                 UnitQuery.FindUnits(new PECircle((PEVector2)point, damageOuterRadius), new(), null, HitUnitBuffer);
-                if (hitData.IgnoreSelf&& hitData.self.TryGetComponent<IActor>(out var self)) HitUnitBuffer.Remove(self);
+                // 近战"不自伤"：排除开枪者自己（⚠ 不能只看 self，见 ResolveSelfActor）
+                if (hitData.IgnoreSelf)
+                {
+                    IActor selfUnit = ResolveSelfActor(hitData);
+                    if (selfUnit != null) HitUnitBuffer.Remove(selfUnit);
+                }
                 //Debug.LogError("忽略自身?"+hitData.IgnoreSelf+" "+owner);
                 //Debug.LogError("目标数量"+unitList.Count);
                 //for (int i = 0; i < unitList.Count; ++i)

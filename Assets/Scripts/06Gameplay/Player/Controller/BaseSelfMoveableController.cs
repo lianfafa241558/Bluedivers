@@ -175,6 +175,11 @@ public class BaseSelfMoveableController : BaseSelfController, IPhysical
     /// 冲刺的 <c>*= / =</c> 共同改写，再挂一条会互相污染（乘除顺序一变就回不去）。</para></summary>
     protected virtual float ExtraSpeedScale => 1f;
 
+    /// <summary>外力（爆炸冲击波 / 击退）的位移倍率：只缩放换算出的速度，不动 <see cref="Weight"/> 本身
+    /// （改重量会连带影响跳跃、踩踏等一切物理公式）。
+    /// <para>▍蹲/趴降低击飞距离走这里：位移 ≈ v0 / 阻尼 ∝ 冲量，倍率即距离倍率。</para></summary>
+    protected virtual float KnockbackScale => 1f;
+
     protected GrounderFBBIK grounderIK;
 
     /// <summary>地面 IK 是否允许作用。趴姿必须关：Grounder 的前提是"脚踩在自己脚下的地面"，
@@ -937,9 +942,16 @@ public class BaseSelfMoveableController : BaseSelfController, IPhysical
         m_PendingForce += force;
     }
 
-    /// <summary>施加一个瞬时冲量：Δv = 冲量 / 重量(无速度上限；重量越大被推得越少)</summary>
+    /// <summary>施加一个瞬时冲量：Δv = 冲量 / 重量(无速度上限；重量越大被推得越少)
+    /// <para>⚠ 冲量先乘 <see cref="KnockbackScale"/> 再除以重量：蹲/趴要缩短的是"被推开多远"，
+    /// 若改成乘在结果速度上，后续每帧的重力/移动计算会把它重新摊平。</para></summary>
     public void ApplyImpulse(PEVector3 impulse)
     {
+        float knockbackScale = KnockbackScale;
+        if (knockbackScale > 0f && knockbackScale != 1f)
+        {
+            impulse = (PEVector3)(impulse.RawVector3 * knockbackScale);
+        }
         ApplyForceVelocity += impulse / (PEInt)Mathf.Max(Weight, 0.1f);
     }
     public void ApplyGravity()

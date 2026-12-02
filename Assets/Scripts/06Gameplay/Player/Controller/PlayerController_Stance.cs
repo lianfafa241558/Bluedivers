@@ -99,6 +99,10 @@ namespace FPSGame.Gameplay
         /// <summary>姿态移速倍率：只在基类 GroundMove/AirMove 各乘一次，不碰共享的 MoveSpeedScale。</summary>
         protected override float ExtraSpeedScale => Scale(Param.SpeedScale);
 
+        /// <summary>姿态击飞倍率：蹲/趴重心低，爆炸冲击波推得近（基类 <see cref="BaseSelfMoveableController.ApplyImpulse"/>
+        /// 乘在冲量上，从而缩短总位移）。</summary>
+        protected override float KnockbackScale => Scale(Param.KnockbackScale);
+
         /// <summary>当前姿态的胶囊高度（表里没填 ⇒ 沿用站立基线）。</summary>
         private float StanceHeight => Param.CapsuleHeight > 0f ? Param.CapsuleHeight : _standHeight;
 
