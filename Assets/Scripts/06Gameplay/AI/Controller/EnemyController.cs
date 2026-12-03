@@ -389,6 +389,13 @@ namespace FPSGame.AI
 
         protected override void _OnDie(GameObject caused, GameObject origin)
         {
+            // 倒地型单位：不禁用 agent / 侦测、不减速度因子 —— 被救起来还要继续跟随与开火
+            if (KeepCorpseOnDeath && !IsRemove)
+            {
+                base._OnDie(caused, origin);
+                return;
+            }
+
             base._OnDie(caused, origin);
             // 已死：agent 会被禁用，别再每帧去补发（⚠ 故意不碰 Mover 属性，避免为一个「取消」白建组件）
             if (_mover != null) _mover.CancelPending();

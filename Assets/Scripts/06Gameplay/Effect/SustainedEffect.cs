@@ -79,13 +79,14 @@ namespace FPSGame.Gameplay
                 data = DamageData,
                 chargeScale = 1,
                 origin = Origin,
-                self =gameObject,
+                self = gameObject,
                 sfxRange = DamageData.SoundRadius,
                 weapon = null,
                 useDiffScale = UseDiffScale,
                 IgnoreSelf = false,
                 // ★ 本端本地生成的持续效果：非权威端只对玩家/盟友落地，否则毒烟/火焰每跳两端各结算一次
                 localEffectDamage = true,
+                isSustainedEffect = true,
             });
         }
 

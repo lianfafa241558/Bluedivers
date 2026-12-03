@@ -8,6 +8,7 @@ using FPSGame.Gameplay;
 using FPSGame.Weapon;
 using PEMaths;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace FPSGame.AI
 {
@@ -62,6 +63,19 @@ namespace FPSGame.AI
         [Tooltip("当前武器打不了就立刻换；能打则每隔这么久主动轮换到下一把能打的武器（蓄力/激光/锁定中不打断）")]
         private float _switchInterval = 1f;
 
+        [SerializeField]
+        [InspectorName("队友挡枪时侧移距离(米)")]
+        [Tooltip("枪线被队友挡住时，往侧面这个距离找空位；还挡就试更远的一侧")]
+        private float _flankDistance = 3f;
+
+        [SerializeField]
+        [InspectorName("重新找空位间隔(秒)")]
+        [Tooltip("被挡住时隔多久重新扫一次侧移点，别每帧做射线+寻路采样")]
+        private float _flankInterval = 0.8f;
+
+        /// <summary>侧移候选倍率（正负两侧、近远两档），静态数组避免高频路径分配</summary>
+        private static readonly float[] s_FlankFactors = { 1f, -1f, 1.8f, -1.8f };
+
         [DisplayField]
         [SerializeField]
         [InspectorName("当前武器(运行时)")]
@@ -98,6 +112,33 @@ namespace FPSGame.AI
         /// <summary>正在按住当前武器的扳机：条件失效时要补一次 inputUp，否则激光/蓄力/锁定会在 LogicTick 里继续跑</summary>
         private bool _firing;
 
+        /// <summary>当前武器要求的模型侧身角（换枪时更新，LateUpdate 里 lerp 过去）</summary>
+        private float _modelAngle;
+
+        /// <summary>本帧枪口到目标之间有没有同队单位：挡住就不开火，Follow 状态改走侧移点</summary>
+        private bool _hasClearShot = true;
+
+        /// <summary>上一帧是否处于"队友挡枪"：用于从挡→通的那一帧停掉侧移导航</summary>
+        private bool _wasBlocked;
+
+        /// <summary>当前侧移目标点是否有效</summary>
+        private bool _flankDestinationValid;
+
+        /// <summary>当前侧移目标点</summary>
+        private Vector3 _flankDestination;
+
+        /// <summary>下一次允许重新采样侧移点的时间</summary>
+        private float _nextFlankTime;
+
+        /// <summary>射线命中缓存：复用数组，避免每帧 RaycastAll 分配（最多取 8 个命中，够判枪线）</summary>
+        private readonly RaycastHit[] _friendlyHits = new RaycastHit[8];
+
+        /// <summary>生命组件：只用它的 OnRevive（倒地救援把状态机从 Death 拉回来）</summary>
+        private IHealth _health;
+
+        /// <summary>表现控制器：复活时要复位死亡姿势与 allowDeath，否则救起来还是躺着、也不播移动动画</summary>
+        private EnemyControllerFX _fx;
+
         /// <summary>当前激活的那把武器所在炮塔（null = 没有可用武器）</summary>
         private Turret ActiveTurret => _activeTurretIndex >= 0 && _activeTurretIndex < turrets.Count ? turrets[_activeTurretIndex] : null;
 
@@ -112,6 +153,10 @@ namespace FPSGame.AI
                 enabled = false;
                 return;
             }
+
+            // 倒地型单位：死后只派发"倒地"，不销毁本体、不禁用 agent/侦测（见 AIController.KeepCorpseOnDeath）
+            // ⇒ 身上的 Furniture_PlayerDown 才有机会被交互，救起来也能继续跟随
+            m_EnemyController.KeepCorpseOnDeath = true;
 
             m_Detection = m_EnemyController.DetectionModule;
             if (m_Detection == null)
@@ -133,7 +178,20 @@ namespace FPSGame.AI
                 Debug.LogWarning($"[NpcFollower] {name} 的 PlayerMountPoint 没有指定 fullIK ⇒ 武器握点不会吸到手上", this);
             }
 
+            // 倒地救援：NpcController 死后不销毁（留尸体等玩家扶），救起时由 Health.OnRevive 把状态机拉回待命
+            _health = GetComponent<IHealth>();
+            if (_health.IsValidMono()) _health.OnRevive += OnRevive;
+            else Debug.LogWarning("[NpcFollower] 没有 IHealth ⇒ 倒地后无法被救起", this);
+            _fx = GetComponent<EnemyControllerFX>();
+
             SwitchState(AIState.Stay);
+        }
+
+        protected override void OnDestroy()
+        {
+            // ⚠ 必须回调 base：基类在这里退订控制器的 4 个事件（写成 private 会遮住）
+            base.OnDestroy();
+            if (_health.IsValidMono()) _health.OnRevive -= OnRevive;
         }
 
         #region 状态表
@@ -174,11 +232,13 @@ namespace FPSGame.AI
             m_EnemyController.StopNav();
         }
 
-        /// <summary>Follow：每帧下发玩家位置（SetNavDestination 内部有去重/节流）；瞄准与开火统一在 UpdateCombat</summary>
+        /// <summary>Follow：每帧下发玩家位置（SetNavDestination 内部有去重/节流）；
+        /// 队友挡枪时改走侧移点，让 NPC 自己挪出射界，而不是站在原地对着队友开火</summary>
         private void FollowBehavior()
         {
             if (!AcquireTarget()) return;
-            m_EnemyController.SetNavDestination(m_Target.Pos);
+            Vector3 destination = !_hasClearShot && _flankDestinationValid ? _flankDestination : m_Target.Pos;
+            m_EnemyController.SetNavDestination(destination);
         }
 
         #endregion
@@ -262,17 +322,36 @@ namespace FPSGame.AI
                 {
                     // 没有能打的武器：炮塔照样朝敌人（只转不打），别让它们被钉在世界朝向
                     CalculationAimTargrt(aimPos);
+                    _hasClearShot = true;
+                    if (_wasBlocked) ClearFlank();
                     StopFiring();
                     return;
                 }
 
-                turret.Look(aimPos);
+                turret.Look(aimPos);   // 挡住也照常瞄敌人，只是不开枪
+
+                // 友军枪线：从枪口到目标做一次射线，命中同队单位就停火并侧移找空位。
+                // DetectionModule 的视线判定用的是侦测核心点，跟枪口不一致 ⇒ 这里必须按枪口再判一次。
+                _hasClearShot = !IsFriendlyInLine(turret.FirePosition, aimPos, target);
+                if (!_hasClearShot)
+                {
+                    _wasBlocked = true;
+                    StopFiring();   // 蓄力/激光也要立刻松手，否则 LogicTick 还会继续结算打到队友
+                    UpdateFlank(aimPos, target);
+                    // Stay 状态没有 onUpdate：侧移点得在这里直接下发，否则会站着不动
+                    if (AiState == AIState.Stay && _flankDestinationValid) m_EnemyController.SetNavDestination(_flankDestination);
+                    return;
+                }
+
+                if (_wasBlocked) ClearFlank();
                 UpdateWeaponFire(turret, aimPos, target);
                 return;
             }
 
             // 目标没了 ⇒ 补一次 inputUp
             _lastCombatTarget = null;
+            _hasClearShot = true;
+            if (_wasBlocked) ClearFlank();
             StopFiring();
 
             // 无敌人：沿用旧行为——跟随时炮塔朝玩家，待命时按开关决定
@@ -352,6 +431,67 @@ namespace FPSGame.AI
             if (!turret.IsLockTarget(aimPos)) return false;   // 炮口没对上不开火
             if (!turret.CanFireAt(aimPos)) return false;
             return SurfaceDistanceTo(target, turret.FirePosition) <= turret.weapon.CurrentWeaponExtremeRange;
+        }
+
+        /// <summary>枪口到目标的连线上有没有同队单位（含玩家/其它 NPC；自己和要打的目标跳过）。
+        /// 用 RaycastNonAlloc 复用命中数组，别每帧分配。</summary>
+        private bool IsFriendlyInLine(Vector3 from, Vector3 to, IActor target)
+        {
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < 0.2f) return false;
+
+            // 终点留 0.15m 余量，避免打到目标自己的碰撞体（目标本来也要跳过）
+            int count = Physics.RaycastNonAlloc(from, delta / distance, _friendlyHits, distance - 0.15f,
+                LayerDefinition.UnitLayers, QueryTriggerInteraction.Ignore);
+            if (count <= 0) return false;
+
+            IActor self = m_EnemyController.Actor;
+            for (int i = 0; i < count; i++)
+            {
+                IActor unit = _friendlyHits[i].collider.GetComponentInParent<IActor>();
+                if (unit == null || !unit.IsValidMono()) continue;
+                if (ReferenceEquals(unit, target) || ReferenceEquals(unit, self)) continue;
+                if (unit.Team == self.Team) return true;
+            }
+            return false;
+        }
+
+        /// <summary>队友挡枪时找侧移点：往线的左右两侧各试近/远两档，取第一个"枪线干净且在寻路网格上"的点</summary>
+        private void UpdateFlank(Vector3 aimPos, IActor target)
+        {
+            if (Time.time < _nextFlankTime) return;
+            _nextFlankTime = Time.time + Mathf.Max(0.2f, _flankInterval);
+
+            Turret turret = ActiveTurret;
+            Vector3 from = turret != null ? turret.FirePosition : transform.position;
+            Vector3 toTarget = aimPos - from;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude < 0.01f) return;
+            Vector3 right = Vector3.Cross(Vector3.up, toTarget.normalized);
+            float muzzleHeight = Mathf.Clamp(from.y - transform.position.y, 0.5f, 2.5f);
+
+            for (int i = 0; i < s_FlankFactors.Length; i++)
+            {
+                Vector3 candidate = transform.position + right * (_flankDistance * s_FlankFactors[i]);
+                Vector3 probe = candidate + Vector3.up * muzzleHeight;
+                if (IsFriendlyInLine(probe, aimPos, target)) continue;
+                if (!NavMesh.SamplePosition(candidate, out NavMeshHit navHit, 1.5f, NavMesh.AllAreas)) continue;
+
+                _flankDestination = navHit.position;
+                _flankDestinationValid = true;
+                return;
+            }
+
+            // 两侧都被挡：放弃本次采样，保持上一次的侧移点（没有就原地，至少已经停火了）
+        }
+
+        /// <summary>枪线恢复：清掉侧移点；Stay 下没有 FollowBehavior 帮忙收尾，得在这里把导航停掉</summary>
+        private void ClearFlank()
+        {
+            _wasBlocked = false;
+            _flankDestinationValid = false;
+            if (AiState == AIState.Stay) m_EnemyController.StopNav();
         }
 
         /// <summary>停火（只发一次 inputUp，不在开火时每帧空转）</summary>
@@ -442,6 +582,13 @@ namespace FPSGame.AI
             _showWeaponIndex = index;
             _firing = false;
             _combatTargetAcquiredTime = Time.time;
+
+            // 换枪时同步模型侧身角：与玩家 PlayerWeaponsManager.UpdatePlayerAngle 同口径，
+            // 只有 IK 武器配了 playerAngle，普通敌人武器保持 0（回正）
+            Turret newTurret = turrets[index];
+            WeaponEnemyIKController ikWeapon = newTurret != null ? newTurret.weapon as WeaponEnemyIKController : null;
+            _modelAngle = ikWeapon != null ? ikWeapon.playerAngle : 0f;
+
             RefreshHandIK();   // 换枪后双手要立刻抓住新枪的握点
         }
 
@@ -506,6 +653,10 @@ namespace FPSGame.AI
         /// </summary>
         protected override void UpdateTurretAiming()
         {
+            // NPC 预制体里 PlayerMountPoint 挂在模型根上（SOS_* 实测），直接拿它的 transform 当模型根用
+            // ⚠ 借基类的 LateUpdate 钩子跑，别自己再声明 LateUpdate —— 基类的那个是 private，声明同名会被隐藏掉
+            ApplyModelAngle();
+
             if (CombatTarget == null || _activeTurretIndex < 0 || _activeTurretIndex >= turrets.Count)
             {
                 base.UpdateTurretAiming();
@@ -518,6 +669,14 @@ namespace FPSGame.AI
                 if (i == _activeTurretIndex) turrets[i].Aiming(blendTime);
                 else turrets[i].Synchro();
             }
+        }
+
+        /// <summary>按当前武器把模型根侧身角 lerp 过去（系数与 PlayerWeaponsManager.LateUpdate 一致：deltaTime * 5）</summary>
+        private void ApplyModelAngle()
+        {
+            Transform modelRoot = _mountPoint != null ? _mountPoint.transform : null;
+            if (modelRoot == null) return;
+            modelRoot.localEulerAngles = new Vector3(0f, Mathf.LerpAngle(modelRoot.localEulerAngles.y, _modelAngle, Time.deltaTime * 5f), 0f);
         }
 
         /// <summary>受击不改行为：转火/还手由 DetectionModule 的受击路径自己处理，本类不另做</summary>
@@ -543,6 +702,16 @@ namespace FPSGame.AI
             if (m_EnemyController == null) return;   // Start 里因缺控制器停用的情况
             m_EnemyController.StopNav();
             for (int i = 0; i < turrets.Count; i++) m_EnemyController.TryStop(turrets[i].weapon);
+        }
+
+        /// <summary>被救起（Furniture_PlayerDown.Operate → Health.Revive → 这里）：从 Death 退回待命，
+        /// 下一帧的距离判定会重新决定跟随还是原地待命。</summary>
+        private void OnRevive()
+        {
+            SwitchState(AIState.Stay);
+            _lastCombatTarget = null;
+            _combatTargetAcquiredTime = Time.time;
+            if (_fx != null) _fx.PlayReviveFx();
         }
 
         #endregion

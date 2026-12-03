@@ -23,5 +23,10 @@ namespace FPSGame.Weapon
         [InspectorName("右手握点")]
         [Tooltip("留空 = 右手不吸附；一般填武器子级里的 RHand")]
         public Transform RHand;
+
+        [InspectorName("装备时玩家模型旋转角度")]
+        [Range(-90, 90)]
+        [Tooltip("与 WeaponPlayerController.playerAngle 同口径：NPC 拿这把枪时模型根的侧身角，由 NpcFollower 换枪时应用")]
+        public float playerAngle;
     }
 }

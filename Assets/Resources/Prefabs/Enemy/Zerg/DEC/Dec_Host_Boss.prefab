@@ -395,14 +395,13 @@ MonoBehaviour:
   showCool: 0
   ShootType: 1
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
-  allowShowGizmos: 0
   animNameType: 0
+  allowShowGizmos: 0
 --- !u!1 &7471277096663998836
 GameObject:
   m_ObjectHideFlags: 0
@@ -508,6 +507,21 @@ PrefabInstance:
         type: 3}
       propertyPath: BirthDuration
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 75619832239817635, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: DeathDuration
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 75619832239817635, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: _knockbackImmune
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 75619832239817635, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: _knockbackWeight
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 173954395524836698, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
@@ -793,6 +807,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
+      propertyPath: showArmorLists.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
       propertyPath: AboGaugeArr.Array.data[0].Key
       value: 4
       objectReference: {fileID: 0}
@@ -804,22 +823,22 @@ PrefabInstance:
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[2].Key
-      value: 7
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[3].Key
-      value: 8
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[4].Key
-      value: 9
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[5].Key
-      value: 6
+      value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
@@ -839,27 +858,42 @@ PrefabInstance:
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[2].Value
-      value: 300
+      value: 500
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[3].Value
-      value: 500
+      value: 300
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[4].Value
-      value: 500
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[5].Value
-      value: 500
+      value: 1000
       objectReference: {fileID: 0}
     - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: AboGaugeArr.Array.data[6].Value
-      value: 100
+      value: 300
+      objectReference: {fileID: 0}
+    - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: showArmorLists.Array.data[0].Key
+      value: 11
+      objectReference: {fileID: 0}
+    - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: showArmorLists.Array.data[1].Key
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8965386083762794090, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: showArmorLists.Array.data[1].Value
+      value: 0.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -913,6 +947,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 8006755568074854687}
+    - targetCorrespondingSourceObject: {fileID: 6684387008531667139, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4479547892088647778}
   m_SourcePrefab: {fileID: 100100000, guid: 8a59a0e48f53f7c4694a6c8346e03d21, type: 3}
 --- !u!4 &995084773533769496 stripped
 Transform:
@@ -996,3 +1034,46 @@ MonoBehaviour:
   - {fileID: 5022651815003707193, guid: 870ae891b78c1f649800b47e6c170e74, type: 3}
   - {fileID: 5022651815003707193, guid: 870ae891b78c1f649800b47e6c170e74, type: 3}
   orbitDistance: 10
+--- !u!114 &4479547892088647778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6937058127014514701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c38bd72727a07134aaba57de6aef07e6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delayTime: 2
+  selfExplosionTime: 0
+  weapon: {fileID: 0}
+  go: {fileID: 6783624127424309880, guid: 029b6ed739d0cfa4da01156926cc834c, type: 3}
+  UseDiffScale: 1
+  DamageData:
+    DamageExplosion: 50
+    ExplosionInnerRange: 8
+    ExplosionRange: 12
+    DestructeRadius: 8
+    ShockwaveRadius: 16
+    ShockwaveForce: 10
+    DamageGroupExplosion:
+    - Key: 1
+      Value: 1
+    - Key: 2
+      Value: 1
+    AboVulnerabilityGroup: []
+    SoundRadius: 60
+    ImpactSoundRadius: 8
+    NoSource: 1
+    ExplosionAP: 0
+    demolishValue: 0
+    UseCollisionDirection: 0
+    ImpactVfxSpawnOffset: -3
+    ImpactVfx: {fileID: 6513570022818009108, guid: f4897c6a885fec74185b34e9259784f1,
+      type: 3}
+    ImpactSfx: {fileID: 8300000, guid: 879e8f9020762ae4fb63c3b2370decc5, type: 3}
+    UseHole: 0
+    Hole: {fileID: 0}
+    OnlyTerrain: 0

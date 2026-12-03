@@ -1431,6 +1431,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 5
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -1520,6 +1521,7 @@ MonoBehaviour:
   AttackStopDistanceRatio: 0.5
   MaintainMaxDis: 0
   EncircleDistance: 8
+  DetectNavDelay: 0
   PatrolSpeed: 2
   BewareSpeed: 3
   BewareReachRadius: 2
@@ -1673,8 +1675,8 @@ MonoBehaviour:
     NoSource: 1
     ExplosionAP: 0
     demolishValue: 0
-    UseCollisionDirection: 1
-    ImpactVfxSpawnOffset: 0.1
+    UseCollisionDirection: 0
+    ImpactVfxSpawnOffset: -1
     ImpactVfx: {fileID: 5787557760003359419, guid: a3cf9ad6752f4fc448bcaaad7edfea05,
       type: 3}
     ImpactSfx: {fileID: 8300000, guid: 879e8f9020762ae4fb63c3b2370decc5, type: 3}

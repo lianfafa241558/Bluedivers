@@ -270,6 +270,7 @@ namespace FPSGame.Gameplay
                 IgnoreSelf =true,
                 // ★ 空投舱也是"每端各自 Instantiate、各自砸一次"：非权威端只对玩家/盟友落地（同 SustainedEffect）
                 localEffectDamage = true,
+                isSustainedEffect = false,
             };
 
         /// <summary>

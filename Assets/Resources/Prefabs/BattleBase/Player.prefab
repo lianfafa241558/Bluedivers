@@ -184,47 +184,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   priority: 90
---- !u!114 &6973093062856404911
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 514622668125285558}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dac67f4b7d9ae5d44b613c1388b85491, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Entries:
-  - Layers:
-      serializedVersion: 2
-      m_Bits: 1
-    Distance: 210
-  - Layers:
-      serializedVersion: 2
-      m_Bits: 64
-    Distance: 250
-  - Layers:
-      serializedVersion: 2
-      m_Bits: 24704
-    Distance: 140
---- !u!114 &8753566656369767023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 514622668125285558}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e54cfc8aa0dbc8c45a361e4c5f6ec7e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Enable: 1
-  NearDistance: 100
-  FarDistance: 120
-  Interval: 0.2
 --- !u!1 &430049189319810795
 GameObject:
   m_ObjectHideFlags: 0
@@ -364,6 +323,7 @@ MonoBehaviour:
   type: 1
   team: 0
   threat: 1
+  pops: 0
   aimPoint: {fileID: 5899615051199895412}
   UseHpBar: 0
   HpHeight: 1
@@ -616,6 +576,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -732,19 +693,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   MaxHealth: 100
   MaxShield: 50
-  showArmorLists: []
+  showArmorLists:
+  - Key: 4
+    Value: 0.5
+  - Key: 5
+    Value: 0.5
+  - Key: 6
+    Value: 0.5
+  - Key: 11
+    Value: 0
   MainPart: {fileID: 6472837815971613716}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
   AboGaugeArr:
   - Key: 4
-    Value: 50
+    Value: 25
   - Key: 5
-    Value: 100
+    Value: 50
   - Key: 6
-    Value: 100
+    Value: 50
   - Key: 7
     Value: 100
   - Key: 8
@@ -830,6 +798,49 @@ MonoBehaviour:
   backPoint: {fileID: 0}
   fullIK: {fileID: 0}
   BackPointTag: BackPoint
+--- !u!114 &6973093062856404911
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 514622668125285558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dac67f4b7d9ae5d44b613c1388b85491, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Entries:
+  - Layers:
+      serializedVersion: 2
+      m_Bits: 1
+    Distance: 210
+  - Layers:
+      serializedVersion: 2
+      m_Bits: 64
+    Distance: 250
+  - Layers:
+      serializedVersion: 2
+      m_Bits: 24704
+    Distance: 140
+  _targetCamera: {fileID: 0}
+  _followGameplayCamera: 1
+--- !u!114 &8753566656369767023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 514622668125285558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e54cfc8aa0dbc8c45a361e4c5f6ec7e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Enable: 1
+  NearDistance: 100
+  FarDistance: 120
+  Interval: 0.2
 --- !u!1 &2232355963688029884
 GameObject:
   m_ObjectHideFlags: 0

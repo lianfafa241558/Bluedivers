@@ -362,6 +362,11 @@ namespace FPSGame.Gameplay
                     IActor selfUnit = ResolveSelfActor(hitData);
                     if (selfUnit != null) HitUnitBuffer.Remove(selfUnit);
                 }
+                //移除忽略环境效果的单位
+                if (hitData.isSustainedEffect)
+                {
+                    HitUnitBuffer.RemoveAll(item => item.gameObject.TryGetComponent<IgnoreSustainedEffect>(out var _));
+                }
                 //Debug.LogError("忽略自身?"+hitData.IgnoreSelf+" "+owner);
                 //Debug.LogError("目标数量"+unitList.Count);
                 //for (int i = 0; i < unitList.Count; ++i)

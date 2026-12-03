@@ -82,7 +82,7 @@ namespace FPSGame.AI
             //if(DamageData.ImpactSfx) AudioSvc.PlaySound(new(DamageData.ImpactSfx, transform.position, DamageData.SoundRadius, AudioGroups.Weapon));
             //if (DamageData.ImpactVfx) FPSGame.Core.VfxPool.Creat(DamageData.ImpactVfx, transform.position, transform.rotation, null);
             FpsHelper.Hit(new ProjectileHitData {
-                pos = controller.CenterPos,
+                pos = controller.CenterPos+ DamageData.ImpactVfxSpawnOffset*Vector3.up,
                 normal = Vector3.up,
                 collider = null,//不产生直击伤害，仅范围伤害
                 data = DamageData,
@@ -93,6 +93,7 @@ namespace FPSGame.AI
                 weapon = null,
                 useDiffScale = UseDiffScale,
                 IgnoreSelf = false,
+                isSustainedEffect =false,
             });
         }
 

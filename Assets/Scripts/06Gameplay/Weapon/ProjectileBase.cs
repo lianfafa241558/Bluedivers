@@ -274,6 +274,7 @@ namespace FPSGame.Weapon
                 useDiffScale = HasBulletFlag(BulletFlag.EnemyIntensify),
                 // 支援单位（各端各自生成的炮台/无人机）的子弹：伤害要走"非权威端只落玩家/盟友"那道门
                 localEffectDamage = WeaponBase != null && WeaponBase.LocalEffectDamage,
+                isSustainedEffect = false,
             };
         }
 
@@ -310,6 +311,9 @@ namespace FPSGame.Weapon
         public bool useDiffScale;
         /// <summary>不会自伤</summary>
         public bool IgnoreSelf;
+
+        /// <summary>是持续效果</summary>
+        public bool isSustainedEffect;
 
         /// <summary>本端**本地生成**的效果伤害（毒烟/火焰的 <c>SustainedEffect</c> per-tick、地雷自爆）。
         /// <para>▍为什么要标：这类东西**每个端各自生成一份、各自结算**，两端都落地 = N 倍伤害

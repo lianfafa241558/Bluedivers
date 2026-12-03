@@ -506,6 +506,16 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 4957280852508026729, guid: 69f60d47b5ab83e4e86488b11ee1a7e4,
+        type: 3}
+      propertyPath: DamageData.ImpactVfxSpawnOffset
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4957280852508026729, guid: 69f60d47b5ab83e4e86488b11ee1a7e4,
+        type: 3}
+      propertyPath: DamageData.UseCollisionDirection
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4974762776183023126, guid: 69f60d47b5ab83e4e86488b11ee1a7e4,
         type: 3}
       propertyPath: m_Layer
@@ -1198,12 +1208,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 5
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
   m_lastDestination: {x: 0, y: 0, z: 0}
   isImportant: 0
-  _knockbackWeight: 1
+  _knockbackWeight: 10
   _knockbackDrag: 3
   _knockbackMaxSpeed: 20
   _pauseAutoRepathWhileKnocked: 1
@@ -1332,6 +1343,7 @@ MonoBehaviour:
   AttackStopDistanceRatio: 0.2
   MaintainMaxDis: 0
   EncircleDistance: 8
+  DetectNavDelay: 0
   PatrolSpeed: 2
   BewareSpeed: 3
   BewareReachRadius: 2

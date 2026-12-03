@@ -111,6 +111,15 @@ public abstract class AIController : MonoBehaviour, I_AIController, IUnit, FPSGa
     [InspectorName("诞生后延迟（以允许动画）")]
     public float BirthDuration = 0f;
 
+    /// <summary>
+    /// 死亡后保留本体（倒地型单位）：<c>_OnDie</c> 只派发"倒地"事件，**不销毁、不退订生命事件、不禁用组件**。
+    /// <para>▍给谁用：跟随型 NPC —— 死后要留着尸体让玩家扶（<c>Furniture_PlayerDown</c>），
+    /// 救起时 <c>Health.Revive</c> 还要能继续走同一条受击/再倒地链。普通敌人保持 false。</para>
+    /// <para>▍由 <c>NpcFollower.Start</c> 在运行时置位，不用策划在预制体上勾（漏勾就是"一死就消失"）。</para>
+    /// </summary>
+    [InspectorName("死亡后保留（留给倒地救援）")]
+    public bool KeepCorpseOnDeath;
+
     //protected WeaponCurrentAttribute speed;
 
     protected IHealth m_Health;
@@ -154,6 +163,13 @@ public abstract class AIController : MonoBehaviour, I_AIController, IUnit, FPSGa
     /// <param name="origin">**起源**（统计口径）</param>
     protected virtual void _OnDie(GameObject caused, GameObject origin)
     {
+        // 倒地型单位：只派发"倒地"。不销毁、不退订生命事件、不关碰撞 —— 救起来还要继续受伤/再倒地
+        if (KeepCorpseOnDeath && !IsRemove)
+        {
+            OnDie?.Invoke();
+            return;
+        }
+
         if (!IsRemove)
         {
             OnDie?.Invoke();

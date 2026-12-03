@@ -537,6 +537,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 1
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -606,7 +607,7 @@ MonoBehaviour:
     limitFollow: {fileID: 0}
     verticalLimitRotation: 0
     allowDeviation: 0.005
-    barrelSetOffset: {x: 0, y: 0, z: 1, w: -0.00000004371139}
+    barrelSetOffset: {x: 0, y: 0, z: 0, w: 1}
     dot: 1
     meleeRangeThreshold: 5
   AttackStop: 1

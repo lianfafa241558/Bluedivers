@@ -15,7 +15,7 @@ namespace FPSGame.UI
 /// </summary>
 public partial class FreeCameraWnd
 {
-    private const string DirectorUnitDataPath = "GameData/Director/DirectorUnitData";
+    private const string DirectorUnitDataPath = "GameData/DirectorUnitData";
     private const float PanelRefreshInterval = 0.2f;
 
     private DirectorMode _director;

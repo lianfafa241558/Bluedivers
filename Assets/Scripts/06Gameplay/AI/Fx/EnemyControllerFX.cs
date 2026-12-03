@@ -100,6 +100,33 @@ namespace FPSGame.AI
         /// <summary>死亡时</summary>
         protected virtual void OnDie() => PlayDieFx(m_Controller.Pos);
 
+        /// <summary>
+        /// 复活表现（倒地救援用）：<see cref="FxControllerBase.PlayResolveFx"/> 原本只给血条那边用，单位这里没有入口。
+        /// <para>▍为什么要清死亡参数 + Rebind：单位动画的 <c>OnDeath</c> 是 <c>AnyState → Dead</c> 的条件，
+        /// 而 Dead 状态**没有出边**（SOS 学生模型实测）⇒ 只把 allowDeath 复位的话，救起来还是躺着的尸体姿势。</para>
+        /// </summary>
+        public virtual void PlayReviveFx()
+        {
+            PlayResolveFx(m_Controller.Pos);
+
+            // ⚠ 字段名与类型同名（FxControllerBase.Animator）：先解到局部再调，别写成 Animator.Rebind()
+            Animator anim = Animator;
+            if (!anim) return;
+
+            // OnDeath 在不同控制器里可能是 bool（SOS 学生模型）也可能是 trigger（其它敌人）⇒ 按实际声明复位
+            var parameters = anim.parameters;
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].nameHash != Constants.k_AnimOnDeathParameter) continue;
+                if (parameters[i].type == AnimatorControllerParameterType.Bool) anim.SetBool(Constants.k_AnimOnDeathParameter, false);
+                else anim.ResetTrigger(Constants.k_AnimOnDeathParameter);
+                break;
+            }
+
+            anim.Rebind();       // 回到默认状态（Idle），把死亡姿势清掉
+            anim.Update(0f);
+        }
+
         /// <summary>扫描开始：复位诞生材质记录</summary>
         protected override void OnFxInitBegin()
         {
