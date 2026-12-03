@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7055809122044959102}
   - component: {fileID: 3490675544401658552}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GameObject
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -64,7 +64,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1684474778384148416}
   - component: {fileID: 6344360997907759595}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Grenade_Kettle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -110,6 +110,8 @@ MonoBehaviour:
   BounceDamping: 0.5
   RestSpeed: 0.6
   Sticky: 0
+  SpinMinSpeed: 2
+  MaxSpinSpeed: 240
   OnCollisionLogic:
     m_PersistentCalls:
       m_Calls: []
@@ -189,6 +191,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: Kettle
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5a14cb1fb0e80d24388ae47c2e63e778,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

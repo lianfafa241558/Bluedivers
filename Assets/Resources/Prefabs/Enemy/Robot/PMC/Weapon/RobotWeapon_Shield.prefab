@@ -63,6 +63,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: RobotWeapon_Shield
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f971f37014672d948b544e2a7c556827,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -99,6 +104,7 @@ MonoBehaviour:
   armorLevel: 4
   useHealthInsteadOfArmor: 0
   armorValue: 200
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 3803030240792004500}

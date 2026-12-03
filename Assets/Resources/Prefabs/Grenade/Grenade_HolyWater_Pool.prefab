@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5572402693846210890}
   - component: {fileID: 3254266230128390620}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GameObject
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65,7 +65,7 @@ GameObject:
   - component: {fileID: 1379445905960311350}
   - component: {fileID: 6799725834902491001}
   - component: {fileID: 6008844988151164425}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Grenade_HolyWater_Pool
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -109,9 +109,11 @@ MonoBehaviour:
     ExplosionRange: 3.5
     DestructeRadius: 0
     ShockwaveRadius: 0
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 3
       Value: 1
+    AboVulnerabilityGroup: []
     SoundRadius: 15
     ImpactSoundRadius: 5
     NoSource: 0
@@ -215,6 +217,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: HolyWater
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ec08effe15f3c434e9b82602f443c0a7,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

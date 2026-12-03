@@ -7,6 +7,9 @@ using PEMaths;
 using UnityEngine;
 using FPSGame.Gameplay;
 using FPSGame.GameData;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace FPSGame.Weapon
 {
@@ -334,6 +337,49 @@ namespace FPSGame.Weapon
             Ammo.CurrValue += supplyValue;
 
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// 右键工具：同物体上加一份 <see cref="WeaponEnemyIKController"/>，按字段路径把本组件（含基类）的序列化参数整份拷过去。
+        /// <para>▍为什么：小兵/炮塔要"同模同参数"的敌人版武器，手抄 Inspector（cfg 属性表/伤害/枪口/音效几十项）必漏；
+        /// 用带握点的子类，玩家的 LHand/RHand 也能一起拷过去。</para>
+        /// <para>⚠ 拷完把 WeaponPlayerController 删掉：两个武器组件同时启用会各跑一份 LogicTick，等于双倍开火。</para>
+        /// </summary>
+        [ContextMenu("生成敌人IK武器组件(复制参数)")]
+        private void CreateEnemyWeaponCopy()
+        {
+            if (TryGetComponent(out WeaponEnemyController existing))
+            {
+                // 基类也要查：已有普通敌人武器时再挂一个子类会变成两份武器逻辑
+                Debug.LogWarning($"[{name}] 已经有 WeaponEnemyController 了，不重复添加", existing);
+                return;
+            }
+
+            WeaponEnemyIKController enemy = gameObject.AddComponent<WeaponEnemyIKController>();
+            Undo.RegisterCreatedObjectUndo(enemy, "生成敌人IK武器组件");
+
+            // 与 CopyUtils 同款做法：按 propertyPath 对齐整份拷；m_Script 绝不能碰，否则新组件会被改回玩家武器
+            SerializedObject source = new SerializedObject(this);
+            SerializedObject target = new SerializedObject(enemy);
+            SerializedProperty iterator = source.GetIterator();
+            while (iterator.NextVisible(true))
+            {
+                if (iterator.name == "m_Script") continue;
+                SerializedProperty targetProp = target.FindProperty(iterator.propertyPath);
+                if (targetProp == null || targetProp.propertyType != iterator.propertyType) continue;
+                // 目标上的列表默认是空的：先对齐长度，后面逐元素拷贝才有落点
+                if (iterator.isArray && targetProp.isArray) targetProp.arraySize = iterator.arraySize;
+                target.CopyFromSerializedProperty(iterator);
+            }
+            target.ApplyModifiedProperties();
+
+            enemy.Owner = null;   // 交给 Turret.Init / EnemyController 在运行时赋成本体，别继承玩家侧引用
+            EditorUtility.SetDirty(enemy);
+            if (PrefabUtility.IsPartOfPrefabInstance(enemy)) PrefabUtility.RecordPrefabInstancePropertyModifications(enemy);
+
+            Debug.Log($"[{name}] 已生成 WeaponEnemyIKController 并复制参数，确认后删掉 WeaponPlayerController", enemy);
+        }
+#endif
         /*
         private void OnDrawGizmos()
         {

@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4135243334052546420}
   - component: {fileID: 443459498277870515}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Grenade_Smoke
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -56,6 +56,8 @@ MonoBehaviour:
   BounceDamping: 0.5
   RestSpeed: 0.6
   Sticky: 0
+  SpinMinSpeed: 2
+  MaxSpinSpeed: 240
   OnCollisionLogic:
     m_PersistentCalls:
       m_Calls: []
@@ -135,6 +137,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: Smoke
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 841e1fc3f181df445899463ee6befa68,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

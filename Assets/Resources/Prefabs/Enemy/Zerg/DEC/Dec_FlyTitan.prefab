@@ -213,7 +213,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor:
   - {fileID: 8172382307699946881}
   - {fileID: 432188628613381518}
@@ -271,7 +273,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0.5
   armorLevel: 2
+  useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -395,6 +399,7 @@ MonoBehaviour:
   type: 4
   team: 1
   threat: 1
+  pops: 0
   aimPoint: {fileID: 5377719761632827718}
   UseHpBar: 0
   HpHeight: 3
@@ -420,7 +425,7 @@ NavMeshAgent:
   m_AutoBraking: 1
   m_AutoRepath: 1
   m_Height: 1.3
-  m_BaseOffset: 0.5
+  m_BaseOffset: 10
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 1
 --- !u!114 &5377719759649382218
@@ -442,6 +447,11 @@ MonoBehaviour:
   PathReachingRadius: 2
   m_lastDestination: {x: 0, y: 0, z: 0}
   isImportant: 0
+  _knockbackWeight: 1
+  _knockbackDrag: 3
+  _knockbackMaxSpeed: 20
+  _pauseAutoRepathWhileKnocked: 1
+  _knockbackImmune: 0
 --- !u!114 &5377719759649382217
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -458,7 +468,7 @@ MonoBehaviour:
   MaxShield: 0
   showArmorLists: []
   MainPart: {fileID: 0}
-  demolishValue: -1
+  AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
   AboGaugeArr: []
@@ -496,10 +506,17 @@ MonoBehaviour:
   AttackStopDistanceRatio: 0.7
   MaintainMaxDis: 1
   EncircleDistance: 8
+  DetectNavDelay: 0
   PatrolSpeed: 2
   BewareSpeed: 3
   BewareReachRadius: 2
   BewareStayDuration: 2
+  BewareTimeout: 20
+  BewareObserveDistance: 10
+  SearchObserveDistance: 4
+  ObserveSettleTime: 0.4
+  BewareCooldown: 10
+  BewareCooldownRadius: 10
   IdleMaxDuration: 120
 --- !u!114 &5377719759649382223
 MonoBehaviour:
@@ -514,10 +531,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Animator: {fileID: 1236240594018148103}
-  BirthMaterial: {fileID: 2100000, guid: 87de3173c6fa6f74286bdef615d4c14d, type: 2}
   fxData: {fileID: 11400000, guid: 9f20c69355625ba4f8d7590b6b34988a, type: 2}
   fxEvent: {fileID: 11400000, guid: 78bfc67e3031d6f45a194f62601297ee, type: 2}
   fxMaterial: {fileID: 2100000, guid: 459ff8a099d13574eaadbdd1e84e9ffb, type: 2}
+  events: []
+  BirthMaterial: {fileID: 2100000, guid: 87de3173c6fa6f74286bdef615d4c14d, type: 2}
+  BirthTrigger: 0
 --- !u!114 &-2945549719502868102
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -614,6 +633,7 @@ MonoBehaviour:
     MinRange: -1
     NoSource: 0
     SoundRadius: 20
+    ImpactSoundRadius: 8
     DamageExplosion: 0
     DamageDirect: 0
     DamageGroupDirect:
@@ -626,11 +646,15 @@ MonoBehaviour:
     ExplosionRange: 0
     DestructeRadius: 0
     ShockwaveRadius: 0
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
     - Key: 2
       Value: 1
+    AboVulnerabilityGroup:
+    - Key: 6
+      Value: 3
     UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0
     ImpactVfx: {fileID: 0}
@@ -657,6 +681,8 @@ MonoBehaviour:
   FlashSizeScale: 1
   UnparentMuzzleFlash: 0
   SFXRange: 20
+  FireNoiseRadius: 20
+  LastMuzzleIndex: 0
   ShootSfx: {fileID: 8300000, guid: a56e3c9f90e17894eb1625f603eceb54, type: 3}
   UseContinuousShootSound: 0
   ContinuousShootStartSfx: {fileID: 0}
@@ -664,21 +690,20 @@ MonoBehaviour:
   ContinuousShootEndSfx: {fileID: 0}
   _currentHeat: 0
   wantsToShoot: 0
-  ShootCost: 1
+  RandomSeed: 0
   showAmmo: 0
   showInReload: 0
   showReloadTime: 0
   showCool: 0
   ShootType: 1
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
-  allowShowGizmos: 0
   animNameType: 0
+  allowShowGizmos: 0
 --- !u!1 &5377719761402252233
 GameObject:
   m_ObjectHideFlags: 0
@@ -791,18 +816,19 @@ MonoBehaviour:
   HearingRange: 10
   AttackRange: 30
   AlertRange: 0
+  Lazy: 0
+  RespondWarning: 1
   KnownTargetTimeout: 10
   MinSwitchTargetTime: 4
+  TimeLastTargetSet: -Infinity
+  showGizmos: 0
   Target:
     pos: {x: 0, y: 0, z: 0}
-  showGizmos: 0
+    show: {fileID: 0}
   IsSeeingTarget: 0
   obstacle: {fileID: 0}
   TimeLastSeenTarget: -Infinity
-  showTarget: {fileID: 0}
-  showTargetPos: {x: 0, y: 0, z: 0}
   show: 0
-  ShowTargetState: 0
 --- !u!1 &6330040145805174349
 GameObject:
   m_ObjectHideFlags: 0
@@ -874,7 +900,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0.5
   armorLevel: 2
+  useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor:
   - {fileID: 936387889979157526}
   - {fileID: 1269604841151751104}
@@ -2989,7 +3017,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 400
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect:
   - go: {fileID: 610255327482306825}
@@ -3042,7 +3072,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 8958234310663098158}
   armorBreakEffect:
@@ -3264,7 +3296,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -3312,7 +3346,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 400
+  demolishValue: -1
   LineArmor:
   - {fileID: 98750210105648526}
   armorBreakEffect:
@@ -3456,7 +3492,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 1207175280625917408}
   armorBreakEffect:
@@ -3903,7 +3941,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 1100
+  demolishValue: -1
   LineArmor:
   - {fileID: 1180109469907951910}
   armorBreakEffect:
@@ -3963,7 +4003,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 400
+  demolishValue: -1
   LineArmor:
   - {fileID: 2352990955509840351}
   armorBreakEffect:
@@ -4017,7 +4059,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 7207198770280186358}
   armorBreakEffect:
@@ -4071,7 +4115,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 7210255709549683487}
   armorBreakEffect:
@@ -4167,7 +4213,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 1100
+  demolishValue: -1
   LineArmor:
   - {fileID: 8290451291032067260}
   armorBreakEffect:
@@ -4391,7 +4439,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 4224813819193614728}
   armorBreakEffect:
@@ -4451,7 +4501,9 @@ MonoBehaviour:
   isWeakness: 0
   explosionResistance: 0
   armorLevel: 0
+  useHealthInsteadOfArmor: 0
   armorValue: 600
+  demolishValue: -1
   LineArmor:
   - {fileID: 734809756339733214}
   armorBreakEffect:

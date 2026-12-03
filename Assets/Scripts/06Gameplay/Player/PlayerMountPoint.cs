@@ -119,6 +119,11 @@ namespace FPSGame.Gameplay
             }
         }
 
+        /// <summary>手部 IK 是否已就绪。
+        /// <para>▍玩家由 <c>OnBodySet</c> 自动解析；非玩家单位（小兵/炮塔）不会收到该事件，
+        /// 必须在 Inspector 里手动指定 <c>fullIK</c>，否则 <see cref="SetHandIK"/> 静默不生效。</para></summary>
+        public bool HasIK => fullIK != null;
+
         /// <summary>左手 IK 当前是否空闲（未被武器/装备占用），用于双持判断</summary>
         public bool IsLeftHandFree => fullIK != null && fullIK.solver.leftHandEffector.target == null;
 

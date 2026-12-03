@@ -455,6 +455,7 @@ MonoBehaviour:
   AttackStopDistanceRatio: 0.8
   MaintainMaxDis: 0
   EncircleDistance: 8
+  DetectNavDelay: 0
   PatrolSpeed: 3
   BewareSpeed: 4
   BewareReachRadius: 3
@@ -545,7 +546,7 @@ NavMeshAgent:
   m_AutoBraking: 1
   m_AutoRepath: 1
   m_Height: 4
-  m_BaseOffset: 0.5
+  m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 1
 --- !u!114 &8278004289893178877
@@ -1075,8 +1076,8 @@ MonoBehaviour:
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
-  allowShowGizmos: 0
   animNameType: 0
+  allowShowGizmos: 0
 --- !u!1 &7977475908979683675
 GameObject:
   m_ObjectHideFlags: 0

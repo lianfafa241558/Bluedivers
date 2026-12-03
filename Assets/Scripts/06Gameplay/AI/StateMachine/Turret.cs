@@ -213,7 +213,12 @@ namespace FPSGame.AI
             }
 
             //修正重力因素（仅完整炮台且武器带重力时）
-            if (weapon && weapon.CurrentGravity > 0)
+            // ⚠ 目标已经近到 minAttackRange 以内时不算高抛：近距抛物线解会把炮管抬到近乎垂直
+            // （Strafe gravity=10/speed=15、目标 1.4m ⇒ 抬枪 23.7m、仰角 86°），
+            // Quaternion.LookRotation 在方向接近世界 up 时 roll 不稳定 ⇒ 整把枪翻滚，挂在枪上的左右手握点跟着跑偏。
+            // CanFireAt 本来就不允许开火，这里只求炮塔姿态稳定。
+            bool tooCloseToLob = minAttackRange > 0 && Vector3.Distance(FirePosition, targetPos) < minAttackRange;
+            if (!tooCloseToLob && weapon && weapon.CurrentGravity > 0)
             {
                 targetPos = CalculateLaunchPoint(firePoint.position, targetPos, weapon.CurrentSpeed, weapon.CurrentGravity);
             }
@@ -268,6 +273,17 @@ namespace FPSGame.AI
             if (verticalLimitRotation > 0 && HaveBarrel)
             {
                 barrelDir = GetLimitedVerticalDirection(barrelDir, verticalLimitRotation);
+            }
+
+            // 近垂直兜底：LookRotation 在方向接近世界 up 时 roll 不稳定，保留水平朝向并把仰角压到 80°，
+            // 免得炮塔连带挂在其下的握点一起翻滚。
+            if (HaveBarrel && Mathf.Abs(barrelDir.y) > 0.985f)
+            {
+                Vector3 horiz = Vector3.ProjectOnPlane(barrelRotation * Vector3.forward, Vector3.up);
+                if (horiz.sqrMagnitude < 0.0001f) horiz = chassisDir;
+                horiz.Normalize();
+                float sign = Mathf.Sign(barrelDir.y);
+                barrelDir = (horiz * Mathf.Cos(80f * Mathf.Deg2Rad) + Vector3.up * sign * Mathf.Sin(80f * Mathf.Deg2Rad)).normalized;
             }
 
             //看向目标Y轴加上原本偏移方向的修正

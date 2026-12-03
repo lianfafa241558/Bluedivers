@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 723395060341203208}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FirePoint5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40,7 +40,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 723395061276695424}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FirePoint4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71,7 +71,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 723395061430880858}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FirePoint1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -102,7 +102,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 723395061677193480}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FirePoint2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -133,7 +133,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 723395062305493866}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: FirePoint3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -165,7 +165,7 @@ GameObject:
   m_Component:
   - component: {fileID: 643529494113532780}
   - component: {fileID: 7138267031883623618}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Line (3)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -302,7 +302,7 @@ GameObject:
   - component: {fileID: 996900612871071685}
   - component: {fileID: 4192267955557692557}
   - component: {fileID: 3407337371991256463}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Spot Light
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -422,7 +422,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3294180844250679630}
   - component: {fileID: 6455053536504676299}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Line (4)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -559,7 +559,7 @@ GameObject:
   - component: {fileID: 110743201516108130}
   - component: {fileID: 7116296763651275788}
   - component: {fileID: 8678845714814920700}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Grenade_Strafe
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -598,6 +598,7 @@ MonoBehaviour:
   LiftTime: 4
   PreRelease: 1
   allowSeeRelease: 0
+  EndDelay: 0
   allowRelease: 0
   useDebug: 0
   OnEnd:
@@ -638,12 +639,11 @@ MonoBehaviour:
       Value: 0.2
     - Key: 10
       Value: 0.2
-  ProjectilePrefab: {fileID: 8924682559891268397, guid: 095d2f9c39e71d343a791201356205b6,
-    type: 3}
   BulletFlag: 0
   Damages:
   - BulletPrefab: {fileID: 8924682559891268397, guid: 095d2f9c39e71d343a791201356205b6,
       type: 3}
+    LandingPrefab: {fileID: 0}
     Speed: 200
     Gravity: 10
     InheritWeaponSpeed: 0
@@ -652,6 +652,7 @@ MonoBehaviour:
     MinRange: -1
     NoSource: 0
     SoundRadius: 20
+    ImpactSoundRadius: 8
     DamageExplosion: 0
     DamageDirect: 50
     DamageGroupDirect:
@@ -662,9 +663,13 @@ MonoBehaviour:
     ExplosionRange: 0
     DestructeRadius: 0
     ShockwaveRadius: 0
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
       Value: 1
+    AboVulnerabilityGroup:
+    - Key: 6
+      Value: 3
     UseCollisionDirection: 1
     ImpactVfxSpawnOffset: 0.1
     ImpactVfx: {fileID: 7655095426451682942, guid: f4823d2c2b77a3b458ee59d4187eacbb,
@@ -691,6 +696,8 @@ MonoBehaviour:
   FlashSizeScale: 1
   UnparentMuzzleFlash: 0
   SFXRange: 40
+  FireNoiseRadius: 20
+  LastMuzzleIndex: 0
   ShootSfx: {fileID: 0}
   UseContinuousShootSound: 1
   ContinuousShootStartSfx: {fileID: 0}
@@ -699,19 +706,19 @@ MonoBehaviour:
   ContinuousShootEndSfx: {fileID: 0}
   _currentHeat: 0
   wantsToShoot: 0
-  ShootCost: 1
+  RandomSeed: 0
   showAmmo: 0
   showInReload: 0
   showReloadTime: 0
   showCool: 0
   ShootType: 0
   WeaponFlag: 0
-  AutomaticReleaseOnCharged: 0
   Lockshape: 0
   ReloadSfx: {fileID: 0}
   ChangeWeaponSfx: {fileID: 0}
   ChargeVfx: {fileID: 0}
   WeaponAnimator: {fileID: 0}
+  animNameType: 0
 --- !u!1001 &1825502618753743112
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -794,6 +801,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: Strafe
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ff40b6d005c80704eb61ab774023c035,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

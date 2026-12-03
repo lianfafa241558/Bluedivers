@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 285463290398988245}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Effect
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42,7 +42,7 @@ GameObject:
   - component: {fileID: 7597014554938423468}
   - component: {fileID: 6423721024983676720}
   - component: {fileID: 2995842598511899277}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Grenade_Boomerang
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -90,6 +90,8 @@ MonoBehaviour:
   BounceDamping: 0.5
   RestSpeed: 0.6
   Sticky: 1
+  SpinMinSpeed: 2
+  MaxSpinSpeed: 240
   OnCollisionLogic:
     m_PersistentCalls:
       m_Calls:
@@ -198,6 +200,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7597014554938423468}
     m_Modifications:
+    - target: {fileID: 718233258016506377, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 1433189108487996716, guid: 146aee220f0d2a04882fa44fea99cbc8,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -255,8 +262,48 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1561329189212368458, guid: 146aee220f0d2a04882fa44fea99cbc8,
         type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1561329189212368458, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2696701252798527587, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3556733164083372101, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3990281633194068643, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4556760283169336758, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6149134777931636796, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6459106312091124554, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6666437278829389026, guid: 146aee220f0d2a04882fa44fea99cbc8,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -438,10 +485,35 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -1541798867595667431, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: ba2efc60bc6103240b81b290d004a3f3,
         type: 3}
       propertyPath: m_Name
       value: Boomerang
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1652374983514000778, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2649910320579382952, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3226027826539759078, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3858035363617201730, guid: ba2efc60bc6103240b81b290d004a3f3,
         type: 3}
@@ -457,6 +529,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalPosition.z
       value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7817334883671495954, guid: ba2efc60bc6103240b81b290d004a3f3,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

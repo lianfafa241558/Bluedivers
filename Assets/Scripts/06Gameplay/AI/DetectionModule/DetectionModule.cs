@@ -1,17 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using PEMaths;
 using FPSGame.Core;
+using UnityEngine;
+using UnityEngine.Events;
+
 using FPSGame.Core.Interface;
 using FPSGame.Attributes;
 using FPSGame.GameContract;
-using PEMaths;
-
 using FPSGame.Game;
-using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.Experimental.Rendering;
-using UnityEngine.UIElements;
 using FPSGame.Utils;
 using FPSGame.Gameplay;
 using FPSGame.Weapon;

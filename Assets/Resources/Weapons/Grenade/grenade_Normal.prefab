@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9076979459344019914}
   - component: {fileID: -7118636842608423677}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: grenade_Normal
   m_TagString: 
   m_Icon: {fileID: 0}
@@ -214,7 +214,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8241040058181238297}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: RHand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -245,7 +245,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3592884849915131680}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: GunRoot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -278,7 +278,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1549387395163628834}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Lhand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -309,7 +309,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7636576326350091081}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: ShowRoot
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -344,10 +344,20 @@ PrefabInstance:
       propertyPath: _simulateAllSegments
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 4140420658514090900, guid: 9591172017230444d81599c10f9c6ed4,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 6755055175216188154, guid: 9591172017230444d81599c10f9c6ed4,
         type: 3}
       propertyPath: m_Name
       value: Parabolic
+      objectReference: {fileID: 0}
+    - target: {fileID: 6755055175216188154, guid: 9591172017230444d81599c10f9c6ed4,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 9186266124265134975, guid: 9591172017230444d81599c10f9c6ed4,
         type: 3}
@@ -497,6 +507,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: grenade
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 42478d4135de2514ba8b8af07e134b2c,
+        type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
