@@ -96,7 +96,14 @@ public class CreatEnemy : MonoBehaviour, INetSpawner
             {
                 //Debug.LogError("创建类型为  "+ info.tier+"单位"+"  在" + info.vector+"  范围" + info.range);
                 // ⚠ 走"统一入口"（房主唯一生成 + 上报 4063），别再用旧的那条 tier 重载（它两端各自生成、不发消息）
-                BattleManager.Instance.CreatSpawnerUnit(info.tier, info.vector, info.range, this);
+                var go = BattleManager.Instance.CreatSpawnerUnit(info.tier, info.vector, info.range, this);
+                if (go != null)
+                {
+                    var ai = go.GetComponent<I_AIController>();
+                    if (ai != null) ai.BirthDuration = 0;
+                    var ia = go.GetComponent<IActor>();
+                    if (ia != null) ia.IsFixed = true;
+                }
             }
             if (Time.realtimeSinceStartup - startTime >= maxTimePerFrame)
             {

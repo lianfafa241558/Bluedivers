@@ -1,4 +1,4 @@
-using FPSGame.Attributes;
+﻿using FPSGame.Attributes;
 using RootMotion.FinalIK;
 using UnityEngine;
 using FPSGame.Gameplay;
@@ -26,7 +26,7 @@ namespace FPSGame.Gameplay
         [Tooltip("背部点位（背包装备挂载于此）")]
         private Transform backPoint;
 
-        [DisplayField]
+        [DisplayField(DisplayFieldEnum.RunReadAndEditorEnable)]
         [SerializeField]
         [InspectorName("玩家全身 IK（手部吸附用，模型就绪后自动从模型内解析）")]
         private FullBodyBipedIK fullIK;

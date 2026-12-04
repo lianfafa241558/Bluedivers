@@ -205,7 +205,7 @@ public class DisplayFieldDrawer : PropertyDrawer
         if (!ShouldDraw(attr) || !IsSupportedType(property)) return;
 
         //read 为 true 时只读展示，为 false 时允许在面板上直接改
-        using (new EditorGUI.DisabledScope(attr.read))
+        using (new EditorGUI.DisabledScope(Application.isPlaying ? attr.runRead : attr.editorRead))
         {
             EditorGUI.PropertyField(position, property, label, true);
         }

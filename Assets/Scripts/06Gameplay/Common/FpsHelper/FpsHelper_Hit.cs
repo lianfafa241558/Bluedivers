@@ -216,7 +216,7 @@ namespace FPSGame.Gameplay
                     (hitData.origin != null) ? hitData.origin.GetInstanceID() : 0, 0.5f);
                 UnitEventBus.Noise(new NoiseData { source = hitData.origin, pos = (PEVector3)hitData.pos, radius = noise });
             }
-            PlayImpactFx(hitData);
+            PlayImpactFx(hitData, false);
         }
 
         /// <summary>
@@ -229,7 +229,11 @@ namespace FPSGame.Gameplay
         ///
         /// <para>⚠ 调用方应传**已经算好的命中点**（表现弹用同步过来的终点）。</para>
         /// </summary>
-        public static void PlayImpactFx(ProjectileHitData hitData)
+        public static void PlayImpactFx(ProjectileHitData hitData) => PlayImpactFx(hitData, true);
+
+        /// <param name="canSpawnUnit">本次是不是"**真命中**"（= 伤害由本机结算的那一份）：
+        /// 命中特效若是单位，只有它可以负责创建（见 <see cref="SpawnUnitImpact"/>）。</param>
+        static void PlayImpactFx(ProjectileHitData hitData, bool canSpawnUnit)
         {
             var damageData = hitData.data;
             if (damageData == null)
@@ -254,7 +258,17 @@ namespace FPSGame.Gameplay
             //特效
             if (damageData.ImpactVfx)
             {
-                if (damageData.ImpactVfx.TryGetComponent(out ProjectileBase projectile))
+                // ★ 命中特效本身是**单位**（带 IActor，如地雷/诱饵/护盾）⇒ 走可生成单位表的联机创建，
+                //   不能走 VfxPool：那样两端各造一份且不领号，之后按号的伤害/死亡消息全部落空。
+                if (damageData.ImpactVfx.GetComponentInChildren<IActor>(true) != null)
+                {
+                    // 表现弹（别人开火的复刻）只在"开枪者本机打不出真弹"时才由本端补造：
+                    // 临时武器/布置类（地雷）在非权威端本来就只放表现弹 ⇒ 房主只能靠这条造。
+                    // 玩家武器的真命中在开枪者那台，由它请求房主（否则房主自造 + 请求 = 两份）。
+                    if (canSpawnUnit || hitData.weapon is WeaponTemporaryController)
+                        SpawnUnitImpact(damageData, hitData);
+                }
+                else if (damageData.ImpactVfx.TryGetComponent(out ProjectileBase projectile))
                 {
                     Component ps = VfxPool.Creat(projectile, point + (normal * damageData.ImpactVfxSpawnOffset), damageData.UseCollisionDirection ? Quaternion.LookRotation(normal) : default);
                     ps?.GetComponentInChildren<IVfxEffect>()?.SetOrigin(origin, hitData.weapon.IsValid() ? hitData.weapon.gameObject : null, collider, point);
@@ -264,11 +278,6 @@ namespace FPSGame.Gameplay
                 {
                     GameObject ps = VfxPool.Creat(damageData.ImpactVfx, point + (normal * damageData.ImpactVfxSpawnOffset), damageData.UseCollisionDirection ? Quaternion.LookRotation(normal) : default, (collider.IsValid() && (!damageData.OnlyTerrain || collider is TerrainCollider)) ? collider.transform : null);
                     ps?.GetComponentInChildren<IVfxEffect>()?.SetOrigin(origin, hitData.weapon.IsValid() ? hitData.weapon.gameObject : null, collider, point);
-                    if(ps!=null&&ps.TryGetComponent<IActor>(out var actor)&& origin.TryGetComponent<IActor>(out var Oactor))
-                    {
-                        actor.Origin = Oactor;
-                        actor.Team = Oactor.Team;
-                    }
                 }
 
             }
@@ -287,6 +296,44 @@ namespace FPSGame.Gameplay
                 {
                     go.transform.localScale *= 0.5f;
                 }
+            }
+        }
+
+        /// <summary>命中特效是**单位**时的创建：房主/单机真造并广播 4063；成员按武器来源决定"请求房主"还是"什么都不做"。
+        /// <para>⚠ 预制体根必须挂 <see cref="NetObject"/> 编号（由 <c>Tools/可生成单位表</c> 收表），否则一条 Warn 后不创建。</para></summary>
+        static void SpawnUnitImpact(IDamageData damageData, ProjectileHitData hitData)
+        {
+            GameObject prefab = damageData.ImpactVfx;
+            var net = prefab.GetComponent<NetObject>();
+            if (net == null || net.Id == 0)
+            {
+                NetSyncLog.Warn("命中表现", $"命中特效是单位但预制体没有 NetObject 编号 ⇒ 跳过创建：{prefab.name}（跑 Tools/可生成单位表）");
+                return;
+            }
+
+            Vector3 normal = hitData.normal;
+            Vector3 pos = hitData.pos + (normal * damageData.ImpactVfxSpawnOffset);
+            float yaw = (damageData.UseCollisionDirection && normal.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(normal) : Quaternion.identity).eulerAngles.y;
+
+            IActor originActor = null;
+            if (hitData.origin.IsValid()) hitData.origin.TryGetComponent(out originActor);
+            int team = originActor != null ? originActor.Team : int.MinValue;   // int.MinValue = 不指定，用预制体上的队伍
+
+            // 玩家武器只在开枪者本机真结算（对端只放表现弹）⇒ 成员必须**请求房主**，否则它那发的生成永远没人做；
+            // AI 武器 / 持续效果 / 地雷链爆两端都在跑 ⇒ 房主自己那份就会造，成员再请求就是两份。
+            GameObject ps = hitData.weapon is WeaponPlayerController
+                ? BattleHub.Current.SpawnAtShared(net.Id, pos, yaw, team)
+                : BattleHub.Current.SpawnAt(net.Id, pos, yaw, team);
+            if (ps == null) return;
+
+            // 归属：Origin 过不了网，只有造它这一端补得上（队伍已在创建时给过，随 4063 带到复刻端）
+            ps.GetComponentInChildren<IVfxEffect>()?.SetOrigin(hitData.origin, hitData.weapon.IsValid() ? hitData.weapon.gameObject : null, hitData.collider, hitData.pos);
+            if (originActor != null)
+            {
+                IActor actor = ps.GetComponent<IActor>();
+                if (actor == null) actor = ps.GetComponentInChildren<IActor>(true);
+                if (actor != null) actor.Origin = originActor;
             }
         }
 

@@ -602,7 +602,7 @@ namespace FPSGame.Managers
             if (subTypes != null) task.subs = subTypes.Select(item => new TaskItem(Missions[item])).ToArray();
             else task.subs = new TaskItem[0];
             //task.RequiredAD = new() {10,11,16,17};
-            task.RequiredAD = new() { Constants.SupplyId,Constants.HealBag, Constants.IlluminatorId, Constants.LampTowerId };
+            task.RequiredAD = new() { Constants.SupplyId,Constants.HealBag,Constants.SOSId, Constants.IlluminatorId, Constants.LampTowerId };
             task.RequiredAD.AddRange(task.MainCfg.RequiredAD.Select(item => item.ID));
             task.RequiredAD.AddRange(task.taskCfg.extra.SelectMany(item => Missions[item].RequiredAD).Select(item => item.ID));
             if (subTypes != null) task.RequiredAD.AddRange(subTypes.SelectMany(item => Missions[item].RequiredAD).Select(item => item.ID));

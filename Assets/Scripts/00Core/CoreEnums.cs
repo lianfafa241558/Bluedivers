@@ -212,6 +212,9 @@ namespace FPSGame.Core
         /// <summary>不重要的</summary>
         [InspectorName("不重要的(只对非other有效,阻止它在小地图注册)")]
         Unimportant = 1 << 7,
+        /// <summary>玩家方 AI 小兵：表现按友军处理，但身份仍是 SpecUnit（不进 Players / 不领 sid）。</summary>
+        [InspectorName("友方小兵")]
+        AllyMinion = 1 << 8,
     }
 
 

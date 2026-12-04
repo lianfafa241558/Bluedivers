@@ -287,6 +287,14 @@ namespace FPSGame.Net
         /// <summary>【Table】可生成单位表的编号（<c>SpawnableTable_SO</c> 的主键）—— 成员查表取 prefab。
         /// <para>⚠ **只许追加在末尾**：旧端 Skip 掉它拿默认值 0 ⇒ 只会在本档里查不到表（一条 Warn），不会串字段。</para></summary>
         [Key(14)] public int PrefabKey;
+
+        /// <summary>【Table】**生成端认定的队伍**，线上编码 = <c>team + 1</c>（<c>0</c> = 未指定 ⇒ 复刻端不覆盖）。
+        /// <para>▍为什么要传：复刻端没有 <c>origin</c>，不传就只能用预制体上那个值 ——
+        /// 命中特效造的雷/诱饵/护盾会把射手阵营丢掉（判友伤/触发目标全错）。</para></summary>
+        [Key(15)] public int Team;
+
+        /// <summary>【HostSpawnReq】请求者 sid（<c>0</c> = 房主）：房主据此找回本端那个单位，把队伍与归属补齐。</summary>
+        [Key(16)] public uint Sid;
     }
 
     /// <summary>

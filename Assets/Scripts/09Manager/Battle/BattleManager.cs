@@ -495,9 +495,16 @@ namespace FPSGame.Managers
 
         /// <summary>【联机】按可生成单位表编号凭空造单位（见 <see cref="IBattleService.SpawnAt"/>）：
         /// 房主/单机真生成并广播 4063 的 <c>Kind=Table</c>；成员返回 null（等复刻）。</summary>
-        public GameObject SpawnAt(int prefabKey, Vector3 pos, float yaw)
+        public GameObject SpawnAt(int prefabKey, Vector3 pos, float yaw, int team = NetHostSpawnBridge.NoTeamOverride)
         {
-            return NetHostSpawnBridge.SpawnFromTable(prefabKey, pos, yaw);
+            return NetHostSpawnBridge.SpawnFromTable(prefabKey, pos, yaw, team);
+        }
+
+        /// <summary>【联机】"谁触发都要有"的按编号生成（见 <see cref="IBattleService.SpawnAtShared"/>）：
+        /// 房主/单机同 <see cref="SpawnAt"/>；**成员发请求给房主**，由房主造完走 4063 广播。</summary>
+        public GameObject SpawnAtShared(int prefabKey, Vector3 pos, float yaw, int team = NetHostSpawnBridge.NoTeamOverride)
+        {
+            return NetHostSpawnBridge.SpawnFromTableShared(prefabKey, pos, yaw, team);
         }
 
         /// <summary>【联机·刷怪器】按 tier 生成一只（房主唯一生成 + 上报 4063；给 <c>10_Effect/CreatEnemy</c> 用）。</summary>

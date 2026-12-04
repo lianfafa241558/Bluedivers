@@ -80,6 +80,7 @@ MonoBehaviour:
   DetectionRange: 60
   HearingRange: 30
   AttackRange: 60
+  MinAttackRange: 0
   AlertRange: 50
   Lazy: 0
   RespondWarning: 1
@@ -173,6 +174,7 @@ GameObject:
   - component: {fileID: 8778667674429097531}
   - component: {fileID: 6451686761617269374}
   - component: {fileID: 394416490648067583}
+  - component: {fileID: 6280074090384236208}
   m_Layer: 6
   m_Name: SOS_Yuuka
   m_TagString: Untagged
@@ -217,7 +219,7 @@ MonoBehaviour:
   Color: {r: 0.44822454, g: 0.4274208, b: 0.8018868, a: 1}
   actorState: 1
   IsFixed: 0
-  flag: 0
+  flag: 256
   type: 8
   team: 0
   threat: 1
@@ -226,8 +228,8 @@ MonoBehaviour:
   UseHpBar: 0
   HpHeight: 1.2
   shape: 0
-  rangeLength: 1
-  halfHeight: 0.5
+  rangeLength: 0.5
+  halfHeight: 1
 --- !u!195 &1085902674240664383
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -263,8 +265,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   DeathDuration: 3
-  BirthDuration: 2
-  KeepCorpseOnDeath: 0
+  BirthDuration: 0
+  KeepCorpseOnDeath: 1
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -287,7 +289,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 100
+  MaxHealth: 150
   MaxShield: 0
   showArmorLists:
   - Key: 0
@@ -412,6 +414,8 @@ MonoBehaviour:
   _switchInterval: 5
   _flankDistance: 3
   _flankInterval: 0.8
+  _attackStopDistanceRatio: 0.1
+  _maintainMaxDis: 1
   _showWeaponIndex: -1
   _showState: 0
 --- !u!114 &394416490648067583
@@ -449,6 +453,19 @@ MonoBehaviour:
   time: 0
   count: 0
   _collider: {fileID: 6294738113520210129}
+--- !u!114 &6280074090384236208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4152284938485234806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2105
 --- !u!1 &4277659279411253185
 GameObject:
   m_ObjectHideFlags: 0
@@ -771,6 +788,11 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 6078237136025450305, guid: b5f77d6d8f08e8243811d2c5a0e826e9,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6704920060056528700, guid: b5f77d6d8f08e8243811d2c5a0e826e9,
         type: 3}
       propertyPath: m_Layer
@@ -810,6 +832,12 @@ Animator:
 --- !u!4 &99018960553905785 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2021470683807560322, guid: b5f77d6d8f08e8243811d2c5a0e826e9,
+    type: 3}
+  m_PrefabInstance: {fileID: 2112889542425918715}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &341794302516356141 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1867922660421425366, guid: b5f77d6d8f08e8243811d2c5a0e826e9,
     type: 3}
   m_PrefabInstance: {fileID: 2112889542425918715}
   m_PrefabAsset: {fileID: 0}
@@ -944,7 +972,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 18590696362909643}
   animNameType: 4
   allowShowGizmos: 0
-  LHand: {fileID: 0}
+  LHand: {fileID: 341794302516356141}
   RHand: {fileID: 99018960553905785}
   playerAngle: 0
 --- !u!4 &3103283246390262415 stripped
@@ -1064,7 +1092,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   handPoint: {fileID: 0}
   backPoint: {fileID: 0}
-  fullIK: {fileID: 0}
+  fullIK: {fileID: 4945805455323661272}
   BackPointTag: BackPoint
 --- !u!4 &816760027619598579 stripped
 Transform:
@@ -1072,6 +1100,18 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2247108707233602420}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &4945805455323661272 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6596738457821321388, guid: 7364024215d145e46986ed5e31f1e431,
+    type: 3}
+  m_PrefabInstance: {fileID: 2247108707233602420}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8556701941856841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70e525c82ce9413fa4d940ad7fcf1db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!95 &6752472809344924297 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 4799376264788206077, guid: 7364024215d145e46986ed5e31f1e431,
@@ -1268,7 +1308,7 @@ MonoBehaviour:
     - Key: 7
       Value: 1
     - Key: 12
-      Value: 10
+      Value: 15
     - Key: 11
       Value: 0.02
   BulletFlag: 0
@@ -1382,6 +1422,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 602813941598335379, guid: 784aceafffb38064eaf4ca873c04af06,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1949061437057877767, guid: 784aceafffb38064eaf4ca873c04af06,
         type: 3}
@@ -1503,6 +1548,12 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 2850437791311186105}
   m_SourcePrefab: {fileID: 100100000, guid: 784aceafffb38064eaf4ca873c04af06, type: 3}
+--- !u!4 &6342174063436552985 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2021470683807560322, guid: 784aceafffb38064eaf4ca873c04af06,
+    type: 3}
+  m_PrefabInstance: {fileID: 4903955266579720603}
+  m_PrefabAsset: {fileID: 0}
 --- !u!95 &6421614849819298475 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 2094299153557988144, guid: 784aceafffb38064eaf4ca873c04af06,
@@ -1647,7 +1698,7 @@ MonoBehaviour:
   animNameType: 4
   allowShowGizmos: 0
   LHand: {fileID: 6765084585743200589}
-  RHand: {fileID: 0}
+  RHand: {fileID: 6342174063436552985}
   playerAngle: 0
 --- !u!4 &8236299932992008175 stripped
 Transform:

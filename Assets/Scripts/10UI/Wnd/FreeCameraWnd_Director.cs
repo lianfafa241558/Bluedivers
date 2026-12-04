@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using FPSGame.Core;
 using FPSGame.Data;
+using FPSGame.DayNightSystem;
 using FPSGame.Effect;
 using FPSGame.Gameplay;
 using FPSGame.Managers;
@@ -19,6 +20,10 @@ public partial class FreeCameraWnd
     private const float PanelRefreshInterval = 0.2f;
 
     private DirectorMode _director;
+    private TimeProgressionModule _timeProgression;
+    private bool _timeModeSaved;
+    private bool _timeModeBefore;
+    private bool _timeWarned;
 
     /// <summary>面板本体在 prefab 里（静态结构可手改），这里只要引用。</summary>
     [InspectorName("导演面板")][SerializeField] private DirectorPanel _panel;
@@ -59,6 +64,7 @@ public partial class FreeCameraWnd
         _panel.SlowerClicked = () => _director.CycleRate(-1);
         _panel.FasterClicked = () => _director.CycleRate(1);
         _panel.BlendChanged = seconds => _director.SetBlendBase(seconds);
+        _panel.TimeChanged = OnTimeSliderChanged;
 
         // 列表拖到场景放置（Unity 场景视图那种手感）：拖拽中实时跟落点，松手才生成
         _panel.RowDragBegan = (data, screenPos) => _director.BeginPlacement();
@@ -200,12 +206,72 @@ public partial class FreeCameraWnd
         }
     }
 
+    /// <summary>开窗时解析当前场景的昼夜时间模块；跨场景重开时重新找，找不到只警告一次。</summary>
+    private void ResolveTimeProgression()
+    {
+        if (_timeProgression != null) return;
+
+        var modules = FindObjectsByType<TimeProgressionModule>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (modules.Length == 0)
+        {
+            if (!_timeWarned) Debug.LogWarning("[自由相机] 当前场景没有 TimeProgressionModule，时间滑块不可用");
+            _timeWarned = true;
+            return;
+        }
+
+        _timeProgression = modules[0];
+        _timeWarned = false;
+        if (_panel != null) _panel.BindTime(_timeProgression.CycleDurationSecond, _timeProgression.CurrentTime);
+    }
+
+    /// <summary>开窗切到累加模式，关窗还原开窗前的模式。</summary>
+    private void SetTimeAccumulation(bool on)
+    {
+        if (!on && _timeProgression == null)
+        {
+            _timeModeSaved = false;
+            return;
+        }
+
+        ResolveTimeProgression();
+        if (_timeProgression == null) return;
+
+        if (on)
+        {
+            if (!_timeModeSaved)
+            {
+                _timeModeBefore = _timeProgression.UseDeltaTimeAccumulation;
+                _timeModeSaved = true;
+            }
+            _timeProgression.UseDeltaTimeAccumulation = true;
+            SyncTimeSlider();
+            return;
+        }
+
+        if (!_timeModeSaved) return;
+        _timeProgression.UseDeltaTimeAccumulation = _timeModeBefore;
+        _timeModeSaved = false;
+    }
+
+    private void OnTimeSliderChanged(float seconds)
+    {
+        if (_timeProgression == null) return;
+        _timeProgression.CurrentTime = seconds;
+    }
+
+    private void SyncTimeSlider()
+    {
+        if (_timeProgression == null || _panel == null || _panel.TimeDragging) return;
+        _panel.SetTimeValue(_timeProgression.CurrentTime);
+    }
+
     private void RefreshDirectorPanel()
     {
         if (_panel == null || _director == null || !_directorActive) return;
         if (Time.unscaledTime < _nextPanelRefresh) return;
         _nextPanelRefresh = Time.unscaledTime + PanelRefreshInterval;
         _panel.Refresh(_director);
+        SyncTimeSlider();
     }
 }
 }

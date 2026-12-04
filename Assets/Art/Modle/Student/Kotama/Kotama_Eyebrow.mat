@@ -1,18 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-6387959731067753689
-MonoBehaviour:
-  m_ObjectHideFlags: 11
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  version: 5
 --- !u!21 &2100000
 Material:
   serializedVersion: 8
@@ -20,17 +7,20 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Kotama_Original_Halo
-  m_Shader: {fileID: 4800000, guid: be73235614596e04f97195ed6b7d8578, type: 3}
-  m_ValidKeywords: []
-  m_InvalidKeywords:
+  m_Name: Kotama_Eyebrow
+  m_Shader: {fileID: 4800000, guid: 242d39e501376824a90015d3ae2d01c9, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
   - _MAIN_LIGHT_SHADOWS
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -39,7 +29,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 8b1403b7bd67b5e4892fa57ac5a45849, type: 3}
+        m_Texture: {fileID: 2800000, guid: 6b9251b5d664f724b8f70a6bf9261354, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BlendingMap:
@@ -75,7 +65,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 8b1403b7bd67b5e4892fa57ac5a45849, type: 3}
+        m_Texture: {fileID: 2800000, guid: 6b9251b5d664f724b8f70a6bf9261354, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -102,6 +92,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SpecularMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -118,6 +112,7 @@ Material:
     m_Floats:
     - _AdditionalLightIgnoreCelShade: 0.9
     - _AlphaClip: 0
+    - _BaseScale: 1
     - _Blend: 0
     - _BlendingScale: 0
     - _BumpScale: 1
@@ -126,7 +121,7 @@ Material:
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _ColourOutlineWidth: 0.02
-    - _ColourScale: 1
+    - _ColourScale: 0
     - _Column: 8
     - _Cull: 2
     - _Cutoff: 0.5
@@ -135,12 +130,14 @@ Material:
     - _DirectLightMultiplier: 1
     - _Discoloration: 0
     - _DstBlend: 0
+    - _EdgeWidth: 0.05
     - _EmissionMaskAddite: 0
     - _EmissionMulByBaseColor: 0
     - _EmissionScale: 1
     - _EnvironmentReflections: 1
     - _Expression: 24
     - _FixOutlineColor: 0
+    - _FogMaxValue: 1
     - _GlossMapScale: 1
     - _Glossiness: 0.4472136
     - _GlossyReflections: 1
@@ -168,22 +165,33 @@ Material:
     - _Smoothness: 0.4472136
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
+    - _SpecularMulByBaseColor: 0
+    - _SpecularOffest: 0
+    - _SpecularSoftness: 0.05
     - _SrcBlend: 1
     - _Surface: 0
+    - _TerrainBlending: 0
     - _Threshold: 0
     - _UVSec: 0
     - _UseAlphaClipping: 0
+    - _UseAlphaUV: 0
+    - _UseAverNormal: 0
     - _UseColour: 0
     - _UseEmission: 0
     - _UseMosaic: 0
     - _UseMouthMap: 0
     - _UseOcclusion: 0
+    - _UseSpecular: 0
+    - _UseUV1: 0
     - _WhiteFocusOutline: 0
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 11.979056, g: 4.8586383, b: 15.999998, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _ColourColor: {r: 0, g: 0, b: 0, a: 0}
+    - _DissolveValue: {r: 0, g: 0, b: 0, a: 1}
+    - _EdgeColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _EmissionMapChannelMask: {r: 1, g: 1, b: 1, a: 0}
     - _HitColor: {r: 0, g: 0, b: 0, a: 1}
@@ -192,4 +200,18 @@ Material:
     - _OutlineColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     - _ShadowMapColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
+    - _SpecularColor: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
+--- !u!114 &3481740751825717275
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  version: 5

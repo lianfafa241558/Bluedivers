@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 2810349685958166275}
   - component: {fileID: 7100214043958108873}
   - component: {fileID: -8166166637206497874}
+  - component: {fileID: 2322769659746330924}
   m_Layer: 6
   m_Name: Mine
   m_TagString: Untagged
@@ -101,6 +102,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0
@@ -128,7 +130,6 @@ MonoBehaviour:
   - Key: 11
     Value: 0
   MainPart: {fileID: 3884080132440999546}
-  demolishValue: -1
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -172,6 +173,7 @@ MonoBehaviour:
   type: 16
   team: 0
   threat: 1
+  pops: 0
   aimPoint: {fileID: 5481125740443102742}
   UseHpBar: 0
   HpHeight: 1
@@ -216,6 +218,7 @@ MonoBehaviour:
   TriggerRange: 0.5
   VerticalRange: 0
   intelligent: 0
+  TeamOverride: -1
   ExplosionDelay: 0
   OnTriggered:
     m_PersistentCalls:
@@ -249,6 +252,19 @@ MonoBehaviour:
     UseHole: 0
     Hole: {fileID: 0}
     OnlyTerrain: 0
+--- !u!114 &2322769659746330924
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1407605918332124854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2003
 --- !u!1 &9157244411106940935
 GameObject:
   m_ObjectHideFlags: 0

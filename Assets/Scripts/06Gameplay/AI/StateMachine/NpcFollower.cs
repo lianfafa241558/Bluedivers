@@ -73,6 +73,17 @@ namespace FPSGame.AI
         [Tooltip("被挡住时隔多久重新扫一次侧移点，别每帧做射线+寻路采样")]
         private float _flankInterval = 0.8f;
 
+        [SerializeField]
+        [InspectorName("停止移动时攻击范围的系数")]
+        [Tooltip("攻击范围指侦测模块的 AttackRange；停距 = 系数 × AttackRange（同 EnemyMobile.AttackStopDistanceRatio）")]
+        [Range(0f, 1f)]
+        private float _attackStopDistanceRatio = 0.1f;
+
+        [SerializeField]
+        [InspectorName("保持在攻击距离范围上的距离")]
+        [Tooltip("目标太近就后撤、太远就追；关掉则只按跟随距离走（同 EnemyMobile.MaintainMaxDis）")]
+        private bool _maintainMaxDis = true;
+
         /// <summary>侧移候选倍率（正负两侧、近远两档），静态数组避免高频路径分配</summary>
         private static readonly float[] s_FlankFactors = { 1f, -1f, 1.8f, -1.8f };
 
@@ -114,6 +125,10 @@ namespace FPSGame.AI
 
         /// <summary>当前武器要求的模型侧身角（换枪时更新，LateUpdate 里 lerp 过去）</summary>
         private float _modelAngle;
+
+        /// <summary>握点/fullIK 漏配提示只打一次，别随换枪间隔刷屏</summary>
+        private bool _warnedNoHandPoints;
+        private bool _warnedNoFullIK;
 
         /// <summary>本帧枪口到目标之间有没有同队单位：挡住就不开火，Follow 状态改走侧移点</summary>
         private bool _hasClearShot = true;
@@ -173,10 +188,6 @@ namespace FPSGame.AI
             }
             ActivateWeapon(FindNextUsableTurret(-1));
             RefreshHandIK();   // 找不到可用武器时 ActivateWeapon 会提前返回，这里统一刷一次（松手）
-            if (_mountPoint && !_mountPoint.HasIK)
-            {
-                Debug.LogWarning($"[NpcFollower] {name} 的 PlayerMountPoint 没有指定 fullIK ⇒ 武器握点不会吸到手上", this);
-            }
 
             // 倒地救援：NpcController 死后不销毁（留尸体等玩家扶），救起时由 Health.OnRevive 把状态机拉回待命
             _health = GetComponent<IHealth>();
@@ -279,6 +290,7 @@ namespace FPSGame.AI
             _showState = AiState;
             UpdateCombat();
             InvokeCurrentState();
+            UpdateCombatMovement();   // 战斗位移覆盖跟随位移；侧移找空位优先，不被这里冲掉
         }
 
         #endregion
@@ -358,6 +370,37 @@ namespace FPSGame.AI
             if (AiState == AIState.Follow || _lookAtTargetInStay)
             {
                 if (AcquireTarget()) AimTargrt();
+            }
+        }
+
+        /// <summary>
+        /// 交战位移：按 "AttackStopDistanceRatio × AttackRange" 保持射程带——太远就追、太近就后撤
+        /// （与 <see cref="EnemyMobile.MaintainMaxDis"/> 同口径：±1m 滞回，避免贴着边界反复起步刹车）。
+        /// ⚠ 队友挡枪正在侧移时不覆盖导航点：找射界优先于保持距离。
+        /// </summary>
+        private void UpdateCombatMovement()
+        {
+            if (!_maintainMaxDis || m_Detection == null || CombatTarget == null) return;
+            if (!_hasClearShot && _flankDestinationValid) return;
+
+            IActor target = CombatTarget;
+            Vector3 to = target.Pos - m_EnemyController.Pos;
+            to.y = 0f;   // 寻路是地面导航，忽略高度差
+            float dis = to.magnitude - target.HalfRange;
+            float stopRange = Mathf.Max(1f, _attackStopDistanceRatio * m_Detection.AttackRange);
+
+            if (dis >= stopRange + 1f)
+            {
+                m_EnemyController.SetNavDestination(target.Pos);
+            }
+            else if (dis < stopRange - 1f)
+            {
+                // 往远离目标的方向挪 1m；SetNavDestination 每帧重算，太近就会持续后撤
+                m_EnemyController.SetNavDestination(transform.position + (transform.position - target.Pos).normalized);
+            }
+            else
+            {
+                m_EnemyController.StopNav();
             }
         }
 
@@ -603,8 +646,31 @@ namespace FPSGame.AI
 
             Turret turret = ActiveTurret;
             WeaponEnemyIKController weapon = turret && turret.weapon ? turret.weapon as WeaponEnemyIKController : null;
-            if (weapon) _mountPoint.SetHandIK(weapon.LHand, weapon.RHand);
-            else _mountPoint.ClearHandIK();
+            if (!weapon)
+            {
+                _mountPoint.ClearHandIK();
+                return;
+            }
+
+            // 单手持握是合法配置：只要有一个握点就照常吸附（SetHandIK 对 null 的那只会把权重置 0）
+            if (!weapon.LHand && !weapon.RHand)
+            {
+                if (!_warnedNoHandPoints)
+                {
+                    _warnedNoHandPoints = true;
+                    Debug.LogWarning($"[NpcFollower] {name} 的武器 {weapon.name} 左右手握点都没配 ⇒ 手部 IK 没东西可吸", this);
+                }
+                _mountPoint.ClearHandIK();
+                return;
+            }
+
+            if (!_mountPoint.HasIK && !_warnedNoFullIK)
+            {
+                _warnedNoFullIK = true;
+                Debug.LogWarning($"[NpcFollower] {name} 的 PlayerMountPoint 没有指定 fullIK ⇒ 武器 {weapon.name} 的握点不会吸到手上", this);
+            }
+
+            _mountPoint.SetHandIK(weapon.LHand, weapon.RHand);
         }
 
         #endregion

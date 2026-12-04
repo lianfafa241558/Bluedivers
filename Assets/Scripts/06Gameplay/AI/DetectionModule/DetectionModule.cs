@@ -37,6 +37,11 @@ namespace FPSGame.AI
         [InspectorName("攻击距离")]
         public float AttackRange = 10f;
 
+        /// <summary>最小攻击距离：目标中心距侦测原点小于该值时视为不可攻击，避免贴脸目标仍进入攻击状态。&lt;=0 不限。</summary>
+        [InspectorName("最小攻击距离")]
+        [Tooltip("目标距离小于该值时 IsTargetInAttackRange=false；<=0 不限。与炮塔自己的 minAttackRange 取较大者生效。")]
+        public float MinAttackRange;
+
         [InspectorName("警告距离")]
         public float AlertRange = 0;
 
@@ -229,8 +234,11 @@ namespace FPSGame.AI
 
             var haveNewTarget = IsValidTarget(Target.Actor);
 
-            //目标是否在范围内
-            IsTargetInAttackRange = haveNewTarget && Vector3.Distance(CorePoint.position, Target.Pos) <= AttackRange + Target.Actor.HalfRange;
+            //目标是否在范围内：上限按表面距离(max 加 HalfRange)，下限按中心点(与 Turret.CanFireAt 的 minAttackRange 同口径)
+            float attackDistance = haveNewTarget ? Vector3.Distance(CorePoint.position, Target.Pos) : 0f;
+            IsTargetInAttackRange = haveNewTarget
+                && attackDistance >= MinAttackRange
+                && attackDistance <= AttackRange + Target.Actor.HalfRange;
 
             // 目标可见时持续记录最后已知位置，供丢失后搜索
             if (haveNewTarget && IsSeeingTarget)

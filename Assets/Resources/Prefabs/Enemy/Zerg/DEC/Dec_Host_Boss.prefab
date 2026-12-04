@@ -715,6 +715,27 @@ PrefabInstance:
       propertyPath: armorValue
       value: 1500
       objectReference: {fileID: 0}
+    - target: {fileID: 5486538227585770379, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: MuzzleFlashPrefab
+      value: 
+      objectReference: {fileID: 100002, guid: c13a51909b909fe4394750975ab41d4a, type: 3}
+    - target: {fileID: 5486538227585770379, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: Damages.Array.data[0].ImpactVfx
+      value: 
+      objectReference: {fileID: 3577755781743022927, guid: dfec329fcfb546b42aca4d9f2b72c726,
+        type: 3}
+    - target: {fileID: 5486538227585770379, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: Damages.Array.data[0].OnlyTerrain
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5486538227585770379, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      propertyPath: Damages.Array.data[0].ImpactVfxSpawnOffset
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5792866995986013894, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
         type: 3}
       propertyPath: armorValue
@@ -951,6 +972,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 4479547892088647778}
+    - targetCorrespondingSourceObject: {fileID: 6684387008531667139, guid: 8a59a0e48f53f7c4694a6c8346e03d21,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7839625410370447965}
   m_SourcePrefab: {fileID: 100100000, guid: 8a59a0e48f53f7c4694a6c8346e03d21, type: 3}
 --- !u!4 &995084773533769496 stripped
 Transform:
@@ -1024,7 +1049,7 @@ MonoBehaviour:
   MeetDetectedTime: 10
   Range: 30
   DamageSkillTime: 0
-  tag: 4
+  tag: 0
   m_Controller: {fileID: 0}
   nowCoolTime: 0
   nowDurationTime: 0
@@ -1077,3 +1102,15 @@ MonoBehaviour:
     UseHole: 0
     Hole: {fileID: 0}
     OnlyTerrain: 0
+--- !u!114 &7839625410370447965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6937058127014514701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a13e4310eced619468ea536020216365, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

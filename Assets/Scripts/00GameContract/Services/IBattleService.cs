@@ -80,8 +80,19 @@ namespace FPSGame.GameContract
         /// （例：挂在场景物件上的全队强化效果凭空造个单位）。</para>
         /// <para>⚠ 生成点/朝向必须由调用方用**两端一致的来源**给出（房主算完随消息下发，成员照用）。</para></summary>
         /// <param name="prefabKey">可生成单位表编号（<c>SpawnableTable_SO</c> 主键，0 = 无效）。</param>
+        /// <param name="team">生成端认定的队伍（<c>int.MinValue</c> = 不指定 ⇒ 用预制体上那个值）。
+        /// <para>▍为什么要显式给：复刻端没有 <c>origin</c>，不给就只能吃预制体的默认队伍（雷/诱饵/护盾会判错阵营）。</para></param>
         /// <returns>房主（或单机）= 新建单位；成员 = null。</returns>
-        GameObject SpawnAt(int prefabKey, Vector3 pos, float yaw);
+        GameObject SpawnAt(int prefabKey, Vector3 pos, float yaw, int team = int.MinValue);
+
+        /// <summary>【联机 · "谁触发都要有"】按编号造单位：房主/单机直接造并广播，**成员向房主发请求**（本端返回 null，等 4063 复刻）。
+        /// <para>▍与 <see cref="SpawnAt"/> 的分工：那条的成员分支是**丢弃**，给"两端各算一次、判定一致"的调用方（强化效果 / 护盾）；
+        /// 这条给"只有触发那一刻的那台机器会跑到"的调用方（例：玩家武器的命中特效 —— 真结算在开枪者本机，房主不会走那次命中）。</para>
+        /// <para>⚠ 同一次逻辑事件两端都会跑到的场合**必须**用 <see cref="SpawnAt"/>：否则房主自造一份 + 成员的请求再造一份 = 两份。</para></summary>
+        /// <param name="prefabKey">可生成单位表编号（0 = 无效）。</param>
+        /// <param name="team">房主/单机分支用的队伍（<c>int.MinValue</c> = 不指定）；成员分支不传，房主按请求里的 sid 反推。</param>
+        /// <returns>房主（或单机）= 新建单位；成员 = null。</returns>
+        GameObject SpawnAtShared(int prefabKey, Vector3 pos, float yaw, int team = int.MinValue);
 
         /// <summary>当前波次（等价 <c>BattleManager.WaveCont.WaveCount</c>；MissionEradicate 用）。</summary>
         int WaveCount { get; }

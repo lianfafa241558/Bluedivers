@@ -137,6 +137,7 @@ MonoBehaviour:
   DetectionRange: 60
   HearingRange: 30
   AttackRange: 60
+  MinAttackRange: 0
   AlertRange: 50
   Lazy: 0
   RespondWarning: 1
@@ -265,6 +266,7 @@ GameObject:
   - component: {fileID: 6071498416199306953}
   - component: {fileID: 2143649991393636489}
   - component: {fileID: 400833833343243266}
+  - component: {fileID: -4438136483077082560}
   m_Layer: 6
   m_Name: SOS_Aris
   m_TagString: Untagged
@@ -309,7 +311,7 @@ MonoBehaviour:
   Color: {r: 0.6313726, g: 1, b: 1, a: 1}
   actorState: 1
   IsFixed: 0
-  flag: 0
+  flag: 256
   type: 8
   team: 0
   threat: 1
@@ -318,8 +320,8 @@ MonoBehaviour:
   UseHpBar: 1
   HpHeight: 1.2
   shape: 0
-  rangeLength: 1
-  halfHeight: 0.5
+  rangeLength: 0.5
+  halfHeight: 1
 --- !u!195 &8108265677134597861
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -355,8 +357,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   DeathDuration: 3
-  BirthDuration: 2
-  KeepCorpseOnDeath: 0
+  BirthDuration: 0
+  KeepCorpseOnDeath: 1
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -379,7 +381,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 100
+  MaxHealth: 150
   MaxShield: 0
   showArmorLists:
   - Key: 0
@@ -504,6 +506,8 @@ MonoBehaviour:
   _switchInterval: 5
   _flankDistance: 3
   _flankInterval: 0.8
+  _attackStopDistanceRatio: 0.15
+  _maintainMaxDis: 1
   _showWeaponIndex: -1
   _showState: 0
 --- !u!114 &400833833343243266
@@ -541,6 +545,19 @@ MonoBehaviour:
   time: 0
   count: 0
   _collider: {fileID: 895794291760028300}
+--- !u!114 &-4438136483077082560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6088556999545649616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2101
 --- !u!1 &7193498994764193230
 GameObject:
   m_ObjectHideFlags: 0
@@ -658,6 +675,18 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 2869977105195576642}
   m_SourcePrefab: {fileID: 100100000, guid: a6c167537a1f97a46a5cb6901e1f61c3, type: 3}
+--- !u!114 &139734552409603007 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1658933382171082376, guid: a6c167537a1f97a46a5cb6901e1f61c3,
+    type: 3}
+  m_PrefabInstance: {fileID: 1654466804004734263}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 950547611423775106}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a70e525c82ce9413fa4d940ad7fcf1db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &466921531309736760 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1193188241601332751, guid: a6c167537a1f97a46a5cb6901e1f61c3,
@@ -684,7 +713,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   handPoint: {fileID: 0}
   backPoint: {fileID: 0}
-  fullIK: {fileID: 0}
+  fullIK: {fileID: 139734552409603007}
   BackPointTag: BackPoint
 --- !u!95 &5808230080715888962 stripped
 Animator:

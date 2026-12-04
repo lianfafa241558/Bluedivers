@@ -41,6 +41,9 @@ public class DirectorPanel : MonoBehaviour
     /// <summary>机位过渡的基准时长被滑动条改动（秒）。</summary>
     public Action<float> BlendChanged;
 
+    /// <summary>时间滑动条改了当前昼夜相位（秒）。</summary>
+    public Action<float> TimeChanged;
+
     /// <summary>列表行被拖出：参数 = (条目数据, 屏幕坐标)。由窗口接到 <c>DirectorMode</c> 的拖拽放置。</summary>
     public Action<object, Vector2> RowDragBegan;
     public Action<object, Vector2> RowDragging;
@@ -52,6 +55,8 @@ public class DirectorPanel : MonoBehaviour
     [InspectorName("机位按钮 1-9")][SerializeField] private Button[] _shotButtons;
     [InspectorName("过渡时长滑动条")][SerializeField] private Slider _blendSlider;
     [InspectorName("过渡时长数值")][SerializeField] private TextMeshProUGUI _blendLabel;
+    [InspectorName("时间滑动条")][SerializeField] private Slider _timeSlider;
+    [InspectorName("时间数值")][SerializeField] private TextMeshProUGUI _timeLabel;
     [InspectorName("单位类型按钮区")][SerializeField] private RectTransform _unitTabs;
     [InspectorName("单位列表 Content")][SerializeField] private RectTransform _unitContent;
     [InspectorName("战备列表 Content")][SerializeField] private RectTransform _airdropContent;
@@ -67,12 +72,17 @@ public class DirectorPanel : MonoBehaviour
     private Image[] _shotImages;
     private TMP_FontAsset _font;
     private RectTransform _root;
+    private float _timeMaxSeconds = 1800f;
+    private bool _timeSliderBound;
 
     private GameObject _selectedUnit;
     private AirdropData_SO _selectedAirdrop;
 
     public GameObject SelectedUnit => _selectedUnit;
     public AirdropData_SO SelectedAirdrop => _selectedAirdrop;
+
+    /// <summary>时间滑块正在被拖动时，外部不要回写它的值。</summary>
+    public bool TimeDragging => _timeSlider != null && _timeSlider.IsActive();
 
     private sealed class Row
     {
@@ -118,18 +128,36 @@ public class DirectorPanel : MonoBehaviour
         {
             _blendSlider.SetValueWithoutNotify(SecondsToSlider(DefaultBlendSeconds));
             _blendSlider.onValueChanged.AddListener(OnBlendSliderChanged);
-
-            // ⚠ uGUI 的 Slider 一旦被点中就会 Select，之后会吃 "Horizontal" 轴 —— 项目里 A/D 就是 Horizontal
-            //   ⇒ 不取消选中的话，拖完滑条再按 A/D 走动会顺手改过渡时长。松手即清选中。
-            var trigger = _blendSlider.GetComponent<EventTrigger>();
-            if (trigger == null) trigger = _blendSlider.gameObject.AddComponent<EventTrigger>();
-            var pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-            pointerUp.callback.AddListener(_ => ClearSelection());
-            trigger.triggers.Add(pointerUp);
+            EnsurePointerUpClearsSelection(_blendSlider);
         }
 
         BuildUnits(groups);
         FillAirdrops(airdrops);
+    }
+
+    /// <summary>时间滑块范围跟随当前昼夜周期；每次开窗由 FreeCameraWnd 调一次。</summary>
+    public void BindTime(float maxSeconds, float currentSeconds)
+    {
+        _timeMaxSeconds = Mathf.Max(1f, maxSeconds);
+        if (_timeSlider == null) return;
+
+        _timeSlider.minValue = 0f;
+        _timeSlider.maxValue = _timeMaxSeconds;
+        if (!_timeSliderBound)
+        {
+            _timeSlider.onValueChanged.AddListener(OnTimeSliderChanged);
+            EnsurePointerUpClearsSelection(_timeSlider);
+            _timeSliderBound = true;
+        }
+        SetTimeValue(currentSeconds);
+    }
+
+    /// <summary>把外部时间同步到滑块显示，不触发变更事件。</summary>
+    public void SetTimeValue(float seconds)
+    {
+        float value = Mathf.Clamp(seconds, 0f, _timeMaxSeconds);
+        if (_timeSlider != null) _timeSlider.SetValueWithoutNotify(value);
+        if (_timeLabel != null) _timeLabel.text = $"{value:0.0}s";
     }
 
     /// <summary>顶部按"分组"生成切换按钮，列表行一次性全建好、靠 SetActive 切组（VLG 忽略 inactive，不留空档）。</summary>
@@ -373,6 +401,27 @@ public class DirectorPanel : MonoBehaviour
         float seconds = Mathf.Lerp(MaxBlendSeconds, MinBlendSeconds, value);
         BlendChanged?.Invoke(seconds);
         if (_blendLabel != null) _blendLabel.text = $"{seconds:0.00}s";
+    }
+
+    private void OnTimeSliderChanged(float value)
+    {
+        TimeChanged?.Invoke(value);
+        if (_timeLabel != null) _timeLabel.text = $"{value:0.0}s";
+    }
+
+    /// <summary>滑条松手即清选中，避免它继续吃掉项目里的 A/D（Horizontal）轴。</summary>
+    private static void EnsurePointerUpClearsSelection(Slider slider)
+    {
+        var trigger = slider.GetComponent<EventTrigger>();
+        if (trigger == null) trigger = slider.gameObject.AddComponent<EventTrigger>();
+        for (int i = 0; i < trigger.triggers.Count; i++)
+        {
+            if (trigger.triggers[i].eventID == EventTriggerType.PointerUp) return;
+        }
+
+        var pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+        pointerUp.callback.AddListener(_ => ClearSelection());
+        trigger.triggers.Add(pointerUp);
     }
 
     private static void ClearSelection()

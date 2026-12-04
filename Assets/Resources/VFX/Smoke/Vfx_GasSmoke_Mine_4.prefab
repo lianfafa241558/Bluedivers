@@ -4764,17 +4764,20 @@ MonoBehaviour:
   TickInterval: 0.5
   UseDiffScale: 0
   DamageData:
-    DamageExplosion: 40
+    DamageExplosion: 20
     ExplosionInnerRange: 3
     ExplosionRange: 4
     DestructeRadius: 0
     ShockwaveRadius: 0
+    ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 4
       Value: 1
     - Key: 2
       Value: 1
-    SoundRadius: 4
+    AboVulnerabilityGroup: []
+    SoundRadius: 20
+    ImpactSoundRadius: 8
     NoSource: 1
     ExplosionAP: 0
     demolishValue: 0

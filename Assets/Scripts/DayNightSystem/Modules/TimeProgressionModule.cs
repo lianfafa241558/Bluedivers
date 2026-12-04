@@ -1,38 +1,71 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace FPSGame.DayNightSystem
 {
     /// <summary>
-    /// 修改昼夜系统的时间进度，控制昼夜循环的速度和时间分配。
-    ///
-    /// <para>▍2026-10-08 改为**纯墙钟函数**：角度不再逐帧累加 <c>deltaTime</c>，而是每次都从系统时钟直接算出来。
-    /// 旧实现是"Initialize 取一次时钟当起点 → Tick 里一直累加" ⇒ 各端帧率/卡顿/时间缩放不同，
-    /// 累加量必然不同，运行越久错得越开（联机下两端昼夜不同拍）。改成函数后，
-    /// 只要两端时钟对齐，相位**恒等**、不再随运行时长漂移。</para>
-    ///
-    /// <para>▍⚠ 两个已知口径：
-    /// ① 前提是两端系统时钟对齐（局域网内通常被 NTP 对齐到 ~1s 内）。若时钟差得大，两端会保持一个
-    /// <b>固定</b>相位差 —— 仍不会再漂移，但不会重合。
-    /// ② 不再受 <c>Time.timeScale</c> 影响（旧实现会随暂停/慢放一起变慢）。</para>
-    ///
-    /// <para>▍顺带修掉一个断层：旧 <c>Initialize</c> 只取"分+秒"（<c>60*Minute + Second</c>），
-    /// 于是每到整点角度会跳变一次。现在用"当日累计秒（含小时）"，连续。</para>
+    /// 控制昼夜相位：默认按墙钟直接取相位，保证多端不随帧率漂移；开启累加模式后改为按 deltaTime 累加。
+    /// 累加模式受 Time.timeScale 影响，可通过 UseDeltaTimeAccumulation / CurrentTime 从外部控制。
     /// </summary>
     [AddComponentMenu("昼夜系统/时间进度模块")]
     public class TimeProgressionModule : MonoBehaviour, IDayNightModule
     {
+        private const float DefaultCycleDurationSecond = 1800f;
+
+        [SerializeField]
+        [InspectorName("使用 DeltaTime 累加")]
+        private bool _useDeltaTimeAccumulation;
+
+        private DayNightState _state;
+        private float _currentTimeSeconds;
+
+        /// <summary>false=墙钟取相位；true=按 deltaTime 累加。</summary>
+        public bool UseDeltaTimeAccumulation
+        {
+            get => _useDeltaTimeAccumulation;
+            set => _useDeltaTimeAccumulation = value;
+        }
+
+        /// <summary>当前相位秒数；墙钟模式下下一帧会被系统时钟覆盖。</summary>
+        public float CurrentTime
+        {
+            get => _currentTimeSeconds;
+            set
+            {
+                _currentTimeSeconds = value;
+                if (_state != null)
+                {
+                    _state.CurrentAngle = AngleAt(_state, _currentTimeSeconds);
+                }
+            }
+        }
+
+        /// <summary>当前昼夜周期长度（秒），供外部滑动条设置范围。</summary>
+        public float CycleDurationSecond => _state != null
+            ? Mathf.Max(1f, _state.CycleDurationSecond)
+            : DefaultCycleDurationSecond;
+
         public void Initialize(DayNightState state)
         {
-            state.CurrentAngle = AngleAt(state, WallClockSeconds());
+            _state = state;
+            _currentTimeSeconds = WallClockSeconds();
+            state.CurrentAngle = AngleAt(state, _currentTimeSeconds);
         }
 
         public void Tick(DayNightState state, float deltaTime)
         {
-            // deltaTime 故意不用：角度完全由墙钟决定（见类注释）
-            state.CurrentAngle = AngleAt(state, WallClockSeconds());
+            if (_useDeltaTimeAccumulation)
+            {
+                _currentTimeSeconds += deltaTime;
+            }
+            else
+            {
+                _currentTimeSeconds = WallClockSeconds();
+            }
+
+            state.CurrentAngle = AngleAt(state, _currentTimeSeconds);
         }
 
-        /// <summary>当日累计秒数（含毫秒）。用**墙钟**而不是累加 <c>deltaTime</c>，见类注释。</summary>
+        /// <summary>当日累计秒数（含毫秒），墙钟模式下作为相位来源。</summary>
         static float WallClockSeconds()
         {
             System.DateTime now = System.DateTime.Now;
@@ -40,12 +73,8 @@ namespace FPSGame.DayNightSystem
         }
 
         /// <summary>
-        /// 把"当日秒数"映射成角度：一个周期内**前 2/3 是白天（0°→180°）、后 1/3 是夜晚（180°→360°）**。
-        /// <para>▍与旧 <c>Tick</c> 的速度等价：白天 <c>180/dayDuration</c>、夜晚 <c>180/nightDuration</c>
-        /// （<c>dayDuration = 2T/3</c>、<c>nightDuration = T/3</c>）⇒ 一圈仍然是 <c>T</c> 秒。
-        /// 区别只在于：旧实现**起点**用的是"均匀映射"（<c>phase/T * 360</c>），与它自己的变速不自洽；
-        /// 现在是同一条分段映射贯穿始终，因此同一墙钟时刻的**起始角度可能与旧版不同**（最多差 60°，
-        /// 仍在同一"白天/夜晚"区间内，属昼夜氛围量，不影响判定）。</para>
+        /// 把相位秒数映射成角度：前 2/3 周期白天 0°→180°，后 1/3 夜晚 180°→360°。
+        /// Mathf.Repeat 环绕保证外部设置的负数时间也落在 0~360°。
         /// </summary>
         static float AngleAt(DayNightState state, float seconds)
         {
@@ -53,7 +82,7 @@ namespace FPSGame.DayNightSystem
             float dayDuration = cycle * (2f / 3f);
             float nightDuration = cycle * (1f / 3f);
 
-            float phase = seconds % cycle;
+            float phase = Mathf.Repeat(seconds, cycle);
             if (phase < dayDuration) return phase / dayDuration * 180f;
             return 180f + (phase - dayDuration) / nightDuration * 180f;
         }

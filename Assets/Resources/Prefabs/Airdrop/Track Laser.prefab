@@ -228,7 +228,7 @@ MonoBehaviour:
     - Key: 1
       Value: 125
     - Key: 2
-      Value: 0.16
+      Value: 0.2
   BulletFlag: 0
   Damages:
   - BulletPrefab: {fileID: 8924682559891268397, guid: da21eb0b5bc192148a93a51da76b33c8,
@@ -244,10 +244,12 @@ MonoBehaviour:
     SoundRadius: 120
     ImpactSoundRadius: 10
     DamageExplosion: 0
-    DamageDirect: 150
+    DamageDirect: 30
     DamageGroupDirect:
     - Key: 0
-      Value: 1
+      Value: 0.8
+    - Key: 5
+      Value: 0.2
     - Key: 2
       Value: 1
     WeaknessBonus: 0
@@ -264,14 +266,14 @@ MonoBehaviour:
     AboVulnerabilityGroup:
     - Key: 6
       Value: 3
-    UseCollisionDirection: 1
+    UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0.1
     ImpactVfx: {fileID: 8167516518492074666, guid: e1ee3ab2c7c646745a7ff85410c62c13,
       type: 3}
     ImpactSfx: {fileID: 0}
     UseHole: 0
     Hole: {fileID: 0}
-    OnlyTerrain: 0
+    OnlyTerrain: 1
     DirectAP: 6
     DirectAPChargeScale: 1
     ExplosionAP: 4

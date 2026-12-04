@@ -33956,6 +33956,7 @@ GameObject:
   - component: {fileID: -8169351699630900448}
   - component: {fileID: 1705147941500304005}
   - component: {fileID: -6527939760471110375}
+  - component: {fileID: 6209653243410935868}
   m_Layer: 9
   m_Name: Magic shield blue
   m_TagString: Untagged
@@ -39009,6 +39010,7 @@ MonoBehaviour:
   type: 16
   team: -1
   threat: 0
+  pops: 0
   aimPoint: {fileID: 1205021609740332654}
   UseHpBar: 0
   HpHeight: 1
@@ -39091,6 +39093,19 @@ MonoBehaviour:
   fxMaterial: {fileID: 0}
   events: []
   _healthGo: {fileID: 1289543790355709915}
+--- !u!114 &6209653243410935868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1289543790355709915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2004
 --- !u!1 &5419115395095439025
 GameObject:
   m_ObjectHideFlags: 0

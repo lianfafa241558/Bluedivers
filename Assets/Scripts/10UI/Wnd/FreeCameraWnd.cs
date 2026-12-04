@@ -89,6 +89,7 @@ public partial class FreeCameraWnd : Window
         camera.position = main.transform.position - forward * 10 + Vector3.up * 5;
         camera.LookAt(main);
         SetActive(camera, true);
+        SetTimeAccumulation(true);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -115,6 +116,7 @@ public partial class FreeCameraWnd : Window
             _directorActive = false;
         }
 
+        SetTimeAccumulation(false);
         SetActive(camera, false);
         var baseCameraData = camera.GetComponent<Camera>().GetUniversalAdditionalCameraData();
         if (baseCameraData.cameraStack.Contains(UICamera.uiCamera))

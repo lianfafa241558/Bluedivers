@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace FPSGame.Attributes
@@ -11,9 +11,11 @@ namespace FPSGame.Attributes
 #endif
     public class DisplayFieldAttribute : PropertyAttribute
     {
-        public bool read = true;
+        public bool runRead = true;
+        public bool editorRead = true;
         public bool run = true;
         public bool editor = false;
+
         public DisplayFieldAttribute() { }
 
         public DisplayFieldAttribute(DisplayFieldEnum type)
@@ -23,28 +25,39 @@ namespace FPSGame.Attributes
                 case DisplayFieldEnum.EditorOnly:
                     this.editor = true;
                     this.run = false;
-                    this.read = false;
+                    this.runRead = false;
+                    this.editorRead = false;
                     break;
                 case DisplayFieldEnum.RunOnly:
                     this.editor = false;
                     this.run = true;
-                    this.read = false;
+                    this.runRead = false;
+                    this.editorRead = false;
                     break;
                 case DisplayFieldEnum.RunRead:
                     this.editor = false;
                     this.run = true;
-                    this.read = true;
+                    this.runRead = true;
+                    this.editorRead = false;
                     break;
                 case DisplayFieldEnum.ReadOnly:
-                    this.editor = false;
-                    this.run = false;
-                    this.read = true;
+                    this.editor = true;
+                    this.run = true;
+                    this.runRead = true;
+                    this.editorRead = true;
                     break;
-
+                case DisplayFieldEnum.RunReadAndEditorEnable:
+                    this.editor = true;
+                    this.run = true;
+                    this.runRead = true;
+                    this.editorRead = false;
+                    break;
                 default:
+
                     this.editor = false;
                     this.run = true;
-                    this.read = true;
+                    this.runRead = true;
+                    this.editorRead = false;
                     break;
             }
         }
@@ -66,5 +79,8 @@ namespace FPSGame.Attributes
         /// <summary>只读</summary>
         [InspectorName("只读")]
         ReadOnly,
+        /// <summary>运行时只读，编辑器可编辑</summary>
+        [InspectorName("仅编辑器")]
+        RunReadAndEditorEnable,
     }
 }

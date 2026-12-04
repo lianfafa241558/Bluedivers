@@ -36,6 +36,14 @@ public class SubtitleAirdrop : SubtitleBase
             data = null;
             return;
         }
+        // 只有"投放中"才显示：落地后战备进 Cool，此时 data.time 已变成**剩余冷却**
+        // ⇒ sustainTime=0 的战备（落地即进 CD）会趁着信标 EndDelay 的那 1 秒把冷却读数当"正在进行"显示出来。
+        if (data.State != AirdropState.Arrive && data.State != AirdropState.Sustain)
+        {
+            SetActive(gameObject, false);
+            data = null;
+            return;
+        }
         Follow(targetPoint);
         if (lastTime != (int)data.time)
         {
@@ -69,6 +77,7 @@ public class SubtitleAirdrop : SubtitleBase
         var ownerObj = owner != null ? owner.GetComponent<Actor>() : null;
         data = airdropData;
         m_particle = target.GetComponent<LimitedLife>();
+        lastTime = int.MinValue;   // 池化复用：强制刷新一次倒计时文本，别沿用上一条的读数
         SetText(desc, data.cfg.showName);
 
         // ⚠ 远端那条没有 owner ⇒ 拿不到"是谁叫的"（要显示的话得把呼叫者 sid 传进来，见 AirdropCallMsg.Sid）。

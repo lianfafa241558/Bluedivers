@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FPSGame.AI;
+using FPSGame.Core.Interface;
 using FPSGame.Game;
 using FPSGame.GameContract;
 using FPSGame.Gameplay;
@@ -44,12 +45,16 @@ namespace FPSGame.Managers
     {
         static bool installed;
 
+        /// <summary>"队伍未指定"哨兵（= 用预制体上那个值）。⚠ 与 <c>IBattleService.SpawnAt</c> 的 <c>team</c> 参数同一口径。</summary>
+        public const int NoTeamOverride = int.MinValue;
+
         public static void Install()
         {
             if (installed) return;
             installed = true;
 
             FPSGame.Net.NetRoomFlow.OnHostSpawn += OnRemoteSpawn;
+            FPSGame.Net.NetRoomFlow.OnHostSpawnRequest += OnHostSpawnRequest;
             BattleEventBus.OnPatrolSpawnReport += OnLocalPatrolReport;
         }
 
@@ -59,6 +64,7 @@ namespace FPSGame.Managers
             installed = false;
 
             FPSGame.Net.NetRoomFlow.OnHostSpawn -= OnRemoteSpawn;
+            FPSGame.Net.NetRoomFlow.OnHostSpawnRequest -= OnHostSpawnRequest;
             BattleEventBus.OnPatrolSpawnReport -= OnLocalPatrolReport;
         }
 
@@ -133,9 +139,10 @@ namespace FPSGame.Managers
         /// <param name="prefabKey">可生成单位表编号（<c>SpawnableTable_SO</c> 主键）。</param>
         /// <param name="pos">生成点（**房主算，成员照用** —— 各端自己算必然差几厘米）。</param>
         /// <param name="yaw">水平朝向（俯仰由 AI/瞄准点决定）。</param>
+        /// <param name="team">生成端认定的队伍（<see cref="NoTeamOverride"/> = 用预制体上那个值）。</param>
         /// <returns>房主（或单机）= 新建单位；成员 = null。</returns>
         /// <remarks>⚠ 预制体没有 <c>Actor</c> 也支持（"纯表现"生成物，如护罩）：不领号、消息里 <c>NetId=0</c>。</remarks>
-        public static GameObject SpawnFromTable(int prefabKey, Vector3 pos, float yaw)
+        public static GameObject SpawnFromTable(int prefabKey, Vector3 pos, float yaw, int team = NoTeamOverride)
         {
             var flow = FPSGame.Net.NetRoomFlow.Instance;
             // 成员端不生成：本端自造会领号 ⇒ 与房主下发的号撞车（同 WaveManager.CreatUnit 的闸门）
@@ -156,8 +163,76 @@ namespace FPSGame.Managers
             }
             finally { ActorsManager.ForceHostSpawnNetId = false; }
 
+            // 队伍必须**在 ReportTable 之前**落定：4063 只带这一份值（复刻端没有 origin 可推）
+            if (team != NoTeamOverride)
+            {
+                var actor = go.GetComponent<Actor>();
+                if (actor == null) actor = go.GetComponentInChildren<Actor>(true);
+                if (actor != null) actor.Team = team;
+            }
+
             ReportTable(prefabKey, go, yaw);
             return go;
+        }
+
+        /// <summary>【联机 · "谁触发都要有"】按编号造单位：房主/单机直接造并广播，**成员向房主发请求**（本端返回 null，等 4063）。
+        /// <para>▍与 <see cref="SpawnFromTable"/> 的分工：那条的成员分支是**丢弃**，给"两端都会跑到、判定一致"的调用方
+        /// （强化效果 / 护盾）；这条给"只有触发那一刻的那台机器会跑到"的调用方（玩家武器的命中特效 —— 真结算在开枪者本机）。</para>
+        /// <para>⚠ 同一次逻辑事件两端都会跑到的场合**必须**用 <see cref="SpawnFromTable"/>，否则房主自造 + 成员请求 = 两份。</para></summary>
+        /// <remarks>成员分支不传 <paramref name="team"/>：房主按请求里的 sid 反推（那个单位的队伍才是准的）。</remarks>
+        public static GameObject SpawnFromTableShared(int prefabKey, Vector3 pos, float yaw, int team = NoTeamOverride)
+        {
+            if (prefabKey == 0) return null;
+
+            var flow = FPSGame.Net.NetRoomFlow.Instance;
+            if (flow != null && !flow.IsHost && flow.SelfSid != 0u)
+            {
+                FPSGame.Utils.NetSyncLog.SyncLog("生成/发·请求", $"编号={prefabKey} 位置={pos:F1} yaw={yaw:F0} ⇒ 请求房主造");
+                flow.SendHostSpawnRequest(prefabKey, pos, yaw);
+                return null;
+            }
+            return SpawnFromTable(prefabKey, pos, yaw, team);
+        }
+
+        /// <summary>【房主】成员请求生成：照 <see cref="SpawnFromTable"/> 造一份（号与 4063 都由它负责，广播含请求者）。</summary>
+        static void OnHostSpawnRequest(FPSGame.Net.HostSpawnMsg m)
+        {
+            var flow = FPSGame.Net.NetRoomFlow.Instance;
+            if (m == null || flow == null || !flow.IsHost || m.PrefabKey == 0) return;
+
+            var pos = new Vector3(m.X, m.Y, m.Z);
+            var owner = ResolveOwner(m.Sid);
+            var ownerActor = owner != null && owner.TryGetComponent(out IActor oa) ? oa : null;
+
+            var go = SpawnFromTable(m.PrefabKey, pos, m.Yaw, ownerActor != null ? ownerActor.Team : NoTeamOverride);
+            if (go == null)
+            {
+                FPSGame.Utils.NetSyncLog.Warn("生成/收·请求", $"sid={m.Sid} 编号={m.PrefabKey} 造不出来（表里没这个编号？）");
+                return;
+            }
+
+            // 归属（与"触发端自己造"那份一致）：Origin 过不了网，只有造它的这一端补得上
+            go.GetComponentInChildren<IVfxEffect>()?.SetOrigin(owner, null, null, pos);
+            if (ownerActor != null)
+            {
+                var actor = go.GetComponent<Actor>();
+                if (actor == null) actor = go.GetComponentInChildren<Actor>(true);
+                if (actor != null) actor.Origin = ownerActor;
+            }
+
+            FPSGame.Utils.NetSyncLog.SyncLog("生成/收·请求",
+                $"sid={m.Sid} 编号={m.PrefabKey} 位置={pos:F1} yaw={m.Yaw:F0} 造出={go.name}");
+        }
+
+        /// <summary>按 sid 取"请求者"在本端对应的对象（<c>0</c> = 房主自己）。找不到退回本机玩家。</summary>
+        static GameObject ResolveOwner(uint sid)
+        {
+            if (sid != 0u && NetFriendBridge.Instance != null
+                && NetFriendBridge.Instance.TryGetFriendObject(sid, out var friend) && friend != null)
+                return friend;
+
+            var self = ActorsManager.Player;
+            return self.IsValidMono() ? self.gameObject : null;
         }
 
         /// <summary>【房主】把"我按表造了一个"下发（成员据此复刻并覆盖号）。非房主 / 单机直接返回。
@@ -169,6 +244,7 @@ namespace FPSGame.Managers
             if (flow == null || !flow.IsHost || spawned == null) return;
 
             var actor = spawned.GetComponent<Actor>();
+            if (actor == null) actor = spawned.GetComponentInChildren<Actor>(true);
             int netId = actor != null ? actor.NetId : 0;
 
             var pos = spawned.transform.position;
@@ -184,6 +260,7 @@ namespace FPSGame.Managers
                 X = pos.x, Y = pos.y, Z = pos.z,
                 Yaw = yaw,
                 PrefabId = actor != null ? actor.Id : spawned.name,   // 只用于日志对照（成员取 prefab 靠 PrefabKey）
+                Team = actor != null ? actor.Team + 1 : 0,            // 线上编码 team+1（0 = 未指定）
             });
         }
 
@@ -320,6 +397,8 @@ namespace FPSGame.Managers
             var actor = go.GetComponent<Actor>();
             if (actor == null) actor = go.GetComponentInChildren<Actor>(true);
             if (actor != null && m.NetId != 0) actor.NetId = m.NetId;   // ⚠ 早于任何用到号的动作
+            // 队伍：线上编码 team+1（0 = 未指定 ⇒ 保留预制体上的值；旧端发的就是 0）
+            if (actor != null && m.Team != 0) actor.Team = m.Team - 1;
             else if (actor == null)
             {
                 // NetId=0 的"纯表现"生成物是合法形态（护罩/光效），只记一条明细方便排查

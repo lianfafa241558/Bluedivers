@@ -188,6 +188,13 @@
         /// 频率档与本条不同 ⇒ 不合并（它们各自的路由已被验证，见 <c>WaveManager</c> 的整批复刻与 <c>SceneActorSync</c>）。</para></summary>
         public const int HostSpawnNtf = 4063;
 
+        /// <summary>成员 -> 房主：**请求房主按可生成单位表编号造一个单位**（号仍只能由房主发）。
+        /// <para>▍为什么需要：有些"凭空出现一个单位"的触发方**只有成员那台会跑到**（例：玩家武器的命中特效 ——
+        /// 真结算在开枪者本机），房主根本不会走那次命中 ⇒ 光有 4063 就永远没人造。
+        /// 载荷复用 <c>HostSpawnMsg</c>（<c>Kind=Table</c> + <c>PrefabKey</c>/位置/朝向/请求者 sid），
+        /// 房主收到后照 <c>SpawnFromTable</c> 造完，照常由 4063 广播给全体（含请求者）。</para></summary>
+        public const int HostSpawnReq = 4069;
+
         // ===== 终局 / 任务 =====
         /// <summary>房主 -> 全体：本局结束（结果/延迟）⇒ 各端本地走 <c>BattleManager.EndGame</c>。
         /// ⚠ 接收端必须"本局只结束一次"（否则会排两个定时器）。</summary>

@@ -689,8 +689,20 @@ public class MiniMapWnd : Window
     void OtherCreat(IActor actor)
     {
         if (actor.HasFlag(ActorFlag.MiniMapIgnore)) return;
-        ActorPoint.Add(actor, Instantiate(OtherPrefab, OtherRoot).transform.GetRect());
-        SetSprite(ActorPoint[actor], actor.ExtraPortrait);
+
+        bool allyMinion = actor.HasFlag(ActorFlag.AllyMinion);
+        var prefab = allyMinion ? FriendPrefab : OtherPrefab;
+        var root = allyMinion ? PlayerRoot : OtherRoot;
+        ActorPoint.Add(actor, Instantiate(prefab, root).transform.GetRect());
+        if (allyMinion)
+        {
+            SetColor(ActorPoint[actor].GetChild(0), actor.Color);
+            SetSprite(ActorPoint[actor].GetChild(1), actor.ExtraPortrait);
+        }
+        else
+        {
+            SetSprite(ActorPoint[actor], actor.ExtraPortrait);
+        }
         actor.OnPosChange += OnGenericMove;
         OnGenericMove(actor);
         //新注册单位若其组件处于禁用态（含 prefab 上初始关闭），先不上图，等启用后由 Update 同步

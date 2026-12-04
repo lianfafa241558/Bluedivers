@@ -301,7 +301,14 @@ public class SubtitleWnd : Window
             case UnitTypeEnum.SpecUnit:
                 //Debug.LogError($"创建特殊单位玩家{ActorsManager.Player}，目标{item.Value}");
                 //Debug.LogError($"目标的单位{item.Value.gameObject}");
-                Subtitles.Add(Instantiate(GameRoot.GameState == GameStateEnum.Bridge? NPCPrefab: SpecUnitPrefab).Creat(ActorsManager.Player, item.Value.gameObject, transform, alwaysShow));
+                if (item.Value != null && item.Value.HasFlag(ActorFlag.AllyMinion))
+                {
+                    Subtitles.Add(Instantiate(RolePrefab).Creat(ActorsManager.Player, item.Value.gameObject, transform, alwaysShow));
+                }
+                else
+                {
+                    Subtitles.Add(Instantiate(GameRoot.GameState == GameStateEnum.Bridge? NPCPrefab: SpecUnitPrefab).Creat(ActorsManager.Player, item.Value.gameObject, transform, alwaysShow));
+                }
                 break;
         }
 

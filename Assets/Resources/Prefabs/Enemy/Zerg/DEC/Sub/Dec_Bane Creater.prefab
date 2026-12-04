@@ -13,6 +13,11 @@ PrefabInstance:
       propertyPath: selfExplosionTime
       value: 24
       objectReference: {fileID: 0}
+    - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: DamageData.DamageExplosion
+      value: 20
+      objectReference: {fileID: 0}
     - target: {fileID: 3069427250665485912, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -65,8 +70,8 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
-      propertyPath: AboGaugeArr.Array.size
-      value: 1
+      propertyPath: MaxHealth
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
@@ -75,23 +80,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
-      propertyPath: AboGaugeArr.Array.data[0].Key
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
-        type: 3}
-      propertyPath: AboGaugeArr.Array.data[0].Value
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
-        type: 3}
       propertyPath: showArmorLists.Array.data[0].Key
       value: 4
       objectReference: {fileID: 0}
-    - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+    - target: {fileID: 6294537731887287232, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
-      propertyPath: showArmorLists.Array.data[0].Value
-      value: 1
+      propertyPath: m_LocalScale.x
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6294537731887287232, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6294537731887287232, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.6
       objectReference: {fileID: 0}
     - target: {fileID: 7294819889606588922, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
@@ -189,6 +194,14 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: -841061931207347900}
+    - targetCorrespondingSourceObject: {fileID: 7853988172940581589, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6568569055404141139}
+    - targetCorrespondingSourceObject: {fileID: 7853988172940581589, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4281026667467700494}
   m_SourcePrefab: {fileID: 100100000, guid: 626228c0ff990e144b362ba1f7dcc7a0, type: 3}
 --- !u!1 &1637634676204680627 stripped
 GameObject:
@@ -212,9 +225,35 @@ MonoBehaviour:
   LiftTime: 30
   PreRelease: 1
   allowSeeRelease: 0
+  EndDelay: 0
   allowRelease: 0
   useDebug: 0
   OnEnd:
     m_PersistentCalls:
       m_Calls: []
   showScale: 0
+--- !u!114 &6568569055404141139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637634676204680627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a13e4310eced619468ea536020216365, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4281026667467700494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1637634676204680627}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2107

@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 6893085788486988086}
   - component: {fileID: 8719471150974472199}
   - component: {fileID: 7479429279766602288}
+  - component: {fileID: 8237974255364895117}
   m_Layer: 6
   m_Name: SOS_Noa
   m_TagString: Untagged
@@ -54,13 +55,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowName: "\u751F\u76D0\u8BFA\u4E9A"
-  Id: SOS_Noa
+  Id: Noa
   Portrait: {fileID: 21300000, guid: b113f53ee9ddb8a428dff0dc3e323302, type: 3}
-  ExtraPortrait: {fileID: 21300000, guid: b113f53ee9ddb8a428dff0dc3e323302, type: 3}
+  ExtraPortrait: {fileID: 21300000, guid: 35e240c0acf5cb94cafbd2973d7d8927, type: 3}
   Color: {r: 0.39215687, g: 0.7411765, b: 1, a: 1}
   actorState: 1
   IsFixed: 0
-  flag: 0
+  flag: 256
   type: 8
   team: 0
   threat: 1
@@ -69,8 +70,8 @@ MonoBehaviour:
   UseHpBar: 0
   HpHeight: 1.2
   shape: 0
-  rangeLength: 1
-  halfHeight: 0.5
+  rangeLength: 0.5
+  halfHeight: 1
 --- !u!195 &6629707874869769189
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -106,8 +107,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   DeathDuration: 3
-  BirthDuration: 2
-  KeepCorpseOnDeath: 0
+  BirthDuration: 0
+  KeepCorpseOnDeath: 1
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -130,7 +131,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6993e4e8bbd3cf440b7174867768cf78, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MaxHealth: 100
+  MaxHealth: 150
   MaxShield: 0
   showArmorLists:
   - Key: 0
@@ -255,6 +256,8 @@ MonoBehaviour:
   _switchInterval: 5
   _flankDistance: 3
   _flankInterval: 0.8
+  _attackStopDistanceRatio: 0.2
+  _maintainMaxDis: 1
   _showWeaponIndex: -1
   _showState: 0
 --- !u!114 &7479429279766602288
@@ -292,6 +295,19 @@ MonoBehaviour:
   time: 0
   count: 0
   _collider: {fileID: 735213653597369833}
+--- !u!114 &8237974255364895117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 216017438108620775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6931631c0defc6044bd87bb5ec782188, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _id: 2104
 --- !u!1 &326728560982235034
 GameObject:
   m_ObjectHideFlags: 0
@@ -460,6 +476,7 @@ MonoBehaviour:
   DetectionRange: 60
   HearingRange: 30
   AttackRange: 60
+  MinAttackRange: 0
   AlertRange: 50
   Lazy: 0
   RespondWarning: 1
@@ -1376,9 +1393,9 @@ MonoBehaviour:
     - Key: 1
       Value: 1
     - Key: 2
-      Value: 10
+      Value: 12
     - Key: 7
-      Value: 1
+      Value: 20
     - Key: 12
       Value: 10
     - Key: 11

@@ -200,6 +200,9 @@ namespace FPSGame.Net
         /// 本端按 <c>Kind</c> 复刻：巡逻队（生成点 + 逐单位目标点）/ 单只单位（来源键 + 槽位 ⇒ 生成器自己复刻）。</summary>
         public static event Action<HostSpawnMsg> OnHostSpawn;
 
+        /// <summary>【房主侧】成员请求生成（见 <c>CmdId.HostSpawnReq</c>）⇒ 房主按可生成单位表造一份，再照 4063 广播给全体。</summary>
+        public static event Action<HostSpawnMsg> OnHostSpawnRequest;
+
         /// <summary>【双向】容器类家具的一次提交（个数 / 类型）⇒ 远端在盟友幽灵背包上重放。</summary>
         public static event Action<OOPartSubmitMsg> OnOOPartSubmit;
 
@@ -308,6 +311,8 @@ namespace FPSGame.Net
             MessageCenter.Register<KeyScreenStageMsg>(CmdId.KeyScreenStageNtf, HandleKeyScreenStageNtf);
             // 房主生成族（原 4091 巡逻队 + 4092 运行时生成合并）：房主唯一生成 + 成员按 Kind 复刻
             MessageCenter.Register<HostSpawnMsg>(CmdId.HostSpawnNtf, HandleHostSpawnNtf);
+            // 成员请求房主生成（反方向：上行只到房主，房主造完仍走 HostSpawnNtf 广播）
+            MessageCenter.Register<HostSpawnMsg>(CmdId.HostSpawnReq, HandleHostSpawnRequest);
             MessageCenter.Register<OOPartSubmitMsg>(CmdId.OOPartSubmitNtf, HandleOOPartSubmitNtf);
             MessageCenter.Register<KeyScreenInputMsg>(CmdId.KeyScreenInputNtf, HandleKeyScreenInputNtf);
             // ⚠ 载具上下机已并入 4059（见 HandleFurnitureOperateNtf 的 NetId 分支）⇒ 这里不再单独注册
@@ -354,6 +359,7 @@ namespace FPSGame.Net
             MessageCenter.Unregister(CmdId.SceneDestructibleNtf);
             MessageCenter.Unregister(CmdId.KeyScreenStageNtf);
             MessageCenter.Unregister(CmdId.HostSpawnNtf);
+            MessageCenter.Unregister(CmdId.HostSpawnReq);
             // ⚠ CmdId.PatrolSpawnNtf(4091) / EnemySpawnNtf(4092) 已并入 HostSpawnNtf(4063) ⇒ 不再注册/外发
             MessageCenter.Unregister(CmdId.OOPartSubmitNtf);
             MessageCenter.Unregister(CmdId.KeyScreenInputNtf);
@@ -1304,6 +1310,28 @@ namespace FPSGame.Net
         private void HandleHostSpawnNtf(HostSpawnMsg m)
         {
             if (m != null) OnHostSpawn?.Invoke(m);
+        }
+
+        /// <summary>【上行】成员请求房主"按编号造一个"（见 <c>CmdId.HostSpawnReq</c>）。
+        /// <para>⚠ 只该在**成员**调：房主/单机自己直接造，绕这一圈只会多一条消息。</para></summary>
+        public void SendHostSpawnRequest(int prefabKey, UnityEngine.Vector3 pos, float yaw)
+        {
+            if (IsHost || prefabKey == 0) return;
+            if (!CanSendToHost) return;
+
+            NetSvc.Instance.SendMsg(MessageCenter.Pack(CmdId.HostSpawnReq, new HostSpawnMsg
+            {
+                Kind = (int)HostSpawnKind.Table,
+                PrefabKey = prefabKey,
+                Sid = SelfSid,
+                X = pos.x, Y = pos.y, Z = pos.z,
+                Yaw = yaw,
+            }));
+        }
+
+        private void HandleHostSpawnRequest(HostSpawnMsg m)
+        {
+            if (m != null) OnHostSpawnRequest?.Invoke(m);
         }
 
         /// <summary>容器类家具提交：成员上报房主 / 房主转发全体（走向由 09 侧的 NetFurnitureBridge 决定）。</summary>

@@ -25,11 +25,11 @@ namespace FPSGame.AI
     /// 走到巡逻点即自毁（哨兵点；与"到达即待命"的 HomePoint 不同，见 EnemyController）。</item>
     /// <item><b>Follow</b>：已发现目标但未满足攻击条件。两段接近——水平距离 &gt; EncircleDistance 时先前往玩家周围
     /// 随机环绕角(_encircleAngle)的环绕点，否则直接锁玩家位置；当距离小于 停止距离-1 且勾选 MaintainMaxDis 时反向拉开；
-    /// 全程调 AimTargrt 瞄准。发现目标后的前 DetectNavDelay 秒只瞄准、不下发寻路（Follow/Attack 都原地不动）。</item>
+    /// 调 AimTargrt 瞄准，但近到最小攻击距离内的炮塔跳过(不 Look/Aiming)。发现目标后的前 DetectNavDelay 秒只瞄准、不下发寻路（Follow/Attack 都原地不动）。</item>
     /// <item><b>Attack</b>：Follow 满足"看见目标 + 在攻击范围内 + 炮塔已锁定(IsLockTarget)"后转入。
     /// 停止距离 = AttackStopDistanceRatio × DetectionModule.AttackRange，据此逼近 / 保持 / 站定；
     /// 勾选 AttackStop 且任一武器正在开火(IsFiringNow：蓄力/激光/射击中)时站桩且炮塔保持当前朝向不追踪
-    /// （仅对已锁定且 CanFireAt 的炮塔开火，且需过开火延迟）。IsAttackLocked 时只停火、不改移动。</item>
+    /// （仅对已锁定、不在最小攻击距离内且 CanFireAt 的炮塔开火，且需过开火延迟）。IsAttackLocked 时只停火、不改移动。</item>
     /// <item><b>Beware</b>：听到枪声/示警(DetectionModule.BewarePoint)或丢失目标后的搜索点(SearchPoint)时进入。
     /// 落点按"搜索点 &gt; 噪声点 &gt; 出生点"取用并消费掉，速度改为 BewareSpeed；
     /// 边走边把炮塔朝向警惕方向（只取水平方向，避免把炮口压到地面落点上）。
@@ -50,7 +50,8 @@ namespace FPSGame.AI
     /// <item>Idle/Patrol → Beware：ShouldInvestigateBeware() 为真。判据 = 有警惕点 且 点在 max(听力, 视野) 内
     /// 且 不处于警惕冷却的"同点"范围内（否则一枪会惊动几十米外、或在原地来回跑）。</item>
     /// <item>Beware/Return → Follow：一旦 IsSeeingTarget，清警惕点并转追逐。</item>
-    /// <item>Follow → Attack：看见目标 + 在攻击范围内 + 炮塔已锁定；Attack → Follow：失去视线或脱离攻击范围。</item>
+    /// <item>Follow → Attack：看见目标 + 在攻击范围内且未进入最小攻击距离 + 炮塔已锁定；
+    /// Attack → Follow：失去视线、脱离攻击范围或进入最小攻击距离。</item>
     /// </list>
     ///
     /// <para>▍每帧驱动（UpdateCurrentAiState）守卫链，命中即 return</para>
@@ -67,8 +68,8 @@ namespace FPSGame.AI
     /// </list>
     ///
     /// <para>▍炮塔瞄准（LateUpdate → UpdateTurretAiming）</para>
-    /// <para>Beware/Follow/Attack 用 turrets.Aiming(开火延迟融合) 追踪；Idle/Patrol/Return 由各自行为的
-    /// UpdateAutoRotate 自转巡检；Death 不转。</para>
+    /// <para>Beware/Follow/Attack 用 turrets.Aiming(开火延迟融合) 追踪；Follow/Attack 中近到最小攻击距离内的炮塔
+    /// 跳过 Look/Aiming 并保留当前朝向。Idle/Patrol/Return 由各自行为的 UpdateAutoRotate 自转巡检；Death 不转。</para>
     ///
     /// <para>▍异常状态（AboState，由 Health.OnAboStateFullChanged 派发，实现见 partial 文件）</para>
     /// <para>Electric：速度 Factor -0.3。Freeze/Vertigo：禁移动禁攻击并清目标与警惕点。Terror：清目标后朝远离伤害源
@@ -593,13 +594,14 @@ namespace FPSGame.AI
             }
         }
 
-        /// <summary>对已锁定且在射程内的炮塔开火（原 turrets.ForEach(lambda) 的零分配版本）。</summary>
+        /// <summary>对已锁定、不在最小攻击距离内且在射程内的炮塔开火（原 turrets.ForEach(lambda) 的零分配版本）。</summary>
         private void FireTurrets(Vector3 aimPos)
         {
             for (int i = 0; i < turrets.Count; i++)
             {
                 var item = turrets[i];
-                if (item.weapon && item.IsLockTarget(aimPos) && item.CanFireAt(aimPos))
+                if (item.weapon && !IsTargetTooCloseToTurret(item, aimPos)
+                    && item.IsLockTarget(aimPos) && item.CanFireAt(aimPos))
                 {
                     m_EnemyController.TryAtack(item.weapon);
                 }
@@ -767,9 +769,15 @@ namespace FPSGame.AI
             }
         }
 
-        private bool IsLockTarget() {
-            foreach(var item in turrets) {
-                if (item.IsLockTarget(TargetPosition)) {
+        private bool IsLockTarget()
+        {
+            Vector3 targetPos = TargetPosition;
+            for (int i = 0; i < turrets.Count; i++)
+            {
+                var item = turrets[i];
+                if (IsTargetTooCloseToTurret(item, targetPos)) continue;
+                if (item.IsLockTarget(targetPos))
+                {
                     return true;
                 }
             }
@@ -930,15 +938,23 @@ namespace FPSGame.AI
         /// <summary>
         /// 炮台锁头(LateUpdate)：应用 Look() 渐进算出的目标旋转。
         /// Follow/Attack 追击瞄准、Beware 一边走一边看向警惕方向；
+        /// 追击目标时已近到最小攻击距离内的炮塔不应用瞄准旋转，保持当前朝向。
         /// Idle/Patrol/Return 由各自 onUpdate 里的自动巡逻转动(UpdateAutoRotate)驱动，Death 不转。
         /// </summary>
         protected override void UpdateTurretAiming()
         {
             if (AiState == AIState.Beware || AiState == AIState.Follow || AiState == AIState.Attack)
             {
+                bool combatTarget = AiState == AIState.Follow || AiState == AIState.Attack;
+                Vector3 targetPos = combatTarget ? TargetPosition : Vector3.zero;
                 // LateUpdate 每帧跑：for 循环，别用 ForEach(lambda) 新建委托
                 float blendTime = Time.time - m_TimeStartedDetection;
-                for (int i = 0; i < turrets.Count; i++) turrets[i].Aiming(blendTime);
+                for (int i = 0; i < turrets.Count; i++)
+                {
+                    var turret = turrets[i];
+                    if (combatTarget && IsTargetTooCloseToTurret(turret, targetPos)) continue;
+                    turret.Aiming(blendTime);
+                }
             }
         }
 
@@ -954,13 +970,25 @@ namespace FPSGame.AI
         protected override bool AimTargrt()
         {
             bool mustShoot = false;
-            foreach(var item in turrets){
-                if(mustShoot |= Time.time > m_TimeStartedDetection + item.detectionFireDelay)break;
+            Vector3 targetPos = TargetPosition;
+            for (int i = 0; i < turrets.Count; i++)
+            {
+                var turret = turrets[i];
+                if (IsTargetTooCloseToTurret(turret, targetPos)) continue;
+                turret.Look(targetPos);
+                if (Time.time > m_TimeStartedDetection + turret.detectionFireDelay)
+                {
+                    mustShoot = true;
+                }
             }
-
-            CalculationAimTargrt(TargetPosition);
-
             return mustShoot;
+        }
+
+        /// <summary>目标是否近到不能瞄准：取侦测模块与炮塔自身的最小攻击距离较大值；&lt;=0 不限。</summary>
+        private bool IsTargetTooCloseToTurret(Turret turret, Vector3 targetPos)
+        {
+            float minRange = Mathf.Max(turret.minAttackRange, m_EnemyController.DetectionModule.MinAttackRange);
+            return minRange > 0f && Vector3.Distance(turret.FirePosition, targetPos) < minRange;
         }
 
         protected override void OnDamaged(Collider collider)
