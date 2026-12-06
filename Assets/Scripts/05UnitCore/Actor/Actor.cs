@@ -442,7 +442,8 @@ namespace FPSGame.Game
             //   而 ActorsManager 是 BattleManager.Creat 时才 new 出来的（晚一两帧）。从舰桥进新手教程时
             //   GameState 本来就是 Bridge ⇒ 只判 IsMainStage 会把创建事件发给一排**还没人订阅**的静态事件，
             //   结果是玩家与引导 NPC 都没注册：字幕框不出现、语音也没人播（2026-10-26 实测）。
-            while (!IsMainStage() || ActorsManager.Instance == null)
+            // 地形修改或 NavMesh 重烘没完成时先别采样：否则会按旧地表/旧导航把单位放到地面以下。
+            while (!IsMainStage() || ActorsManager.Instance == null || TerrainUtils.IsTerrainBusy)
             {
                 yield return null;
             }
@@ -471,6 +472,11 @@ namespace FPSGame.Game
             isInitialized = true;
 
             yield return null;
+            // 采样前再确认一次：这一帧里可能又开始了新的地形修改/NavMesh 重烘。
+            while (TerrainUtils.IsTerrainBusy)
+            {
+                yield return null;
+            }
             if (!HasFlag(ActorFlag.AllowFloating))
             {
                 if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var hit, 100, UnityEngine.AI.NavMesh.AllAreas))

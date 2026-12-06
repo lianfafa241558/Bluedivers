@@ -136,6 +136,7 @@ namespace FPSGame.Managers
             ApplyTeamEnhance();
             TerrainUtils.Main = mapRoot.terrain;
             mapRoot.Init(false);
+            BattleState.MarkTerrainReady();
             EnsureQueryGrid();   // ⚠ 必须早于任务实体创建（见 EnsureQueryGrid 注释）
         
             ACCont = new GameObject("ActorsManager").AddComponent<ActorsManager>();
@@ -193,6 +194,7 @@ namespace FPSGame.Managers
             ApplyTeamEnhance();
 
             yield return InitTerrain();
+            BattleState.MarkTerrainReady();
             NetSyncLog.LoadLog("初始化", $"地形耗时: {sw.ElapsedMilliseconds} ms");
             sw.Restart();
 

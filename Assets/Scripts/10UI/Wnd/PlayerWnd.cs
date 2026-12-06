@@ -652,7 +652,7 @@ using static FPSGame.WndTools.WndRootTool;
         {
             if (attacker == null || victim == null) return;
             //击杀其他单位不算
-            if (victim.Type == UnitTypeEnum.Other) return;
+            if (victim.Type == UnitTypeEnum.Other|| victim.Type == UnitTypeEnum.None) return;
 
             // ★ "算不算我的击杀" = 起源是不是我：召唤物（炮台/无人机）算呼叫者的账。
             //   ⚠ 判"是不是我"必须走 IPlayerUnit（PlayerUnitUtil）：队友在本端是 FriendController 实例，

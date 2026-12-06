@@ -15,8 +15,29 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
+      propertyPath: DamageData.ImpactVfx
+      value: 
+      objectReference: {fileID: 3577755781743022927, guid: dfec329fcfb546b42aca4d9f2b72c726,
+        type: 3}
+    - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
       propertyPath: DamageData.DamageExplosion
       value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: DamageData.DamageGroupExplosion.Array.data[1].Key
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: DamageData.DamageGroupExplosion.Array.data[0].Value
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2873316324195368614, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: DamageData.DamageGroupExplosion.Array.data[1].Value
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 3069427250665485912, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
@@ -71,7 +92,7 @@ PrefabInstance:
     - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
       propertyPath: MaxHealth
-      value: 100
+      value: 60
       objectReference: {fileID: 0}
     - target: {fileID: 5165929648284215754, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}
@@ -97,6 +118,27 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalScale.z
       value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7153386031895443982, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: Damages.Array.data[0].ImpactVfx
+      value: 
+      objectReference: {fileID: 3577755781743022927, guid: dfec329fcfb546b42aca4d9f2b72c726,
+        type: 3}
+    - target: {fileID: 7153386031895443982, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: Damages.Array.data[0].DamageGroupExplosion.Array.data[1].Key
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7153386031895443982, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: Damages.Array.data[0].DamageGroupExplosion.Array.data[0].Value
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 7153386031895443982, guid: 626228c0ff990e144b362ba1f7dcc7a0,
+        type: 3}
+      propertyPath: Damages.Array.data[0].DamageGroupExplosion.Array.data[1].Value
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 7294819889606588922, guid: 626228c0ff990e144b362ba1f7dcc7a0,
         type: 3}

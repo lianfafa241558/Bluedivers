@@ -57,7 +57,7 @@ MonoBehaviour:
     - Key: 2
       Value: 0.06
     - Key: 54
-      Value: 2
+      Value: 1.5
     - Key: 51
       Value: 1
     - Key: 50
@@ -75,7 +75,7 @@ MonoBehaviour:
     Gravity: 0
     InheritWeaponSpeed: 0
     MaxLifeTime: 1
-    MaxRange: 0.2
+    MaxRange: 1
     MinRange: -1
     NoSource: 0
     SoundRadius: 20
@@ -101,7 +101,7 @@ MonoBehaviour:
       Value: 3
     UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0
-    ImpactVfx: {fileID: 5911405891695202493, guid: 57e46722276d42e48a0bf2d1bd68ad15,
+    ImpactVfx: {fileID: 7679619540903172253, guid: 903ce8d536e680c4ba7d866df85e7ba3,
       type: 3}
     ImpactSfx: {fileID: 8300000, guid: 29518048e79d4dc439ba5b15d5a1a2e8, type: 3}
     UseHole: 0
@@ -197,7 +197,8 @@ MonoBehaviour:
   EyePoint: {fileID: 7024828909445759603}
   DetectionRange: 15
   HearingRange: 10
-  AttackRange: 3
+  AttackRange: 4
+  MinAttackRange: 0
   AlertRange: 20
   Lazy: 0
   RespondWarning: 1
@@ -666,10 +667,10 @@ MonoBehaviour:
   UseDiffScale: 1
   DamageData:
     DamageExplosion: 5
-    ExplosionInnerRange: 0
-    ExplosionRange: 0
+    ExplosionInnerRange: 3
+    ExplosionRange: 6
     DestructeRadius: 1
-    ShockwaveRadius: 0.2
+    ShockwaveRadius: 8
     ShockwaveForce: 10
     DamageGroupExplosion:
     - Key: 1
@@ -682,9 +683,9 @@ MonoBehaviour:
     NoSource: 0
     ExplosionAP: 0
     demolishValue: 0
-    UseCollisionDirection: 1
+    UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0
-    ImpactVfx: {fileID: 5911405891695202493, guid: 57e46722276d42e48a0bf2d1bd68ad15,
+    ImpactVfx: {fileID: 7679619540903172253, guid: 903ce8d536e680c4ba7d866df85e7ba3,
       type: 3}
     ImpactSfx: {fileID: 8300000, guid: 29518048e79d4dc439ba5b15d5a1a2e8, type: 3}
     UseHole: 0

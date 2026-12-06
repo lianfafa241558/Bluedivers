@@ -5,6 +5,9 @@ using FPSGame.MapUtils;
 using FPSGame.Attributes;
 using UnityEngine;
 using FPSGame.Utils;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace FPSGame.Gameplay
 {
@@ -13,6 +16,7 @@ namespace FPSGame.Gameplay
 /// 运行时挖坑与附加地形修改。
 /// </summary>
 [AddComponentMenu("特效/地形修改")]
+[ExecuteAlways]
 public class ModifyTerrain : MonoBehaviour
 {
     /// <summary>[Gizmos] 判定"物体已落在自己的地面上"的最大高差（米）。
@@ -40,16 +44,202 @@ public class ModifyTerrain : MonoBehaviour
     [SerializeField]
     [InspectorName("测试时使用，在start修改地形")]
     bool StartModify;
+
+    [SerializeField]
+    [InspectorName("等待地形生成完后再改")]
+    private bool _waitForTerrainReady;
+
+#if UNITY_EDITOR
+    /// <summary>仅编辑器生效：打开后把 prefab 拖进场景时立即写地形，宣传片摆放用。</summary>
+    [SerializeField]
+    [InspectorName("编辑器摆放时直接应用")]
+    private bool _applyInEditor;
+
+    [SerializeField]
+    [HideInInspector]
+    private string _editorAppliedId;
+#endif
+
     private void Awake()
     {
+#if UNITY_EDITOR
+        if (!Application.isPlaying) return;
+#endif
         if(!StartModify) StartCoroutine(nameof(Modify));
     }
     private void Start()
     {
+#if UNITY_EDITOR
+        if (!Application.isPlaying) return;
+#endif
         if (StartModify) StartCoroutine(nameof(Modify));
     }
+
+#if UNITY_EDITOR
+    private void OnEnable()
+    {
+        if (Application.isPlaying) return;
+        ScheduleEditorApply();
+    }
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying || PrefabUtility.IsPartOfPrefabAsset(this)) return;
+        if (!_applyInEditor)
+        {
+            if (!string.IsNullOrEmpty(_editorAppliedId))
+            {
+                Undo.RecordObject(this, "清除编辑器地形应用标记");
+                _editorAppliedId = string.Empty;
+                EditorUtility.SetDirty(this);
+            }
+            return;
+        }
+        ScheduleEditorApply();
+    }
+
+    private void ScheduleEditorApply()
+    {
+        if (!_applyInEditor || PrefabUtility.IsPartOfPrefabAsset(this) || !gameObject.scene.IsValid()) return;
+        EditorApplication.delayCall -= ApplyInEditor;
+        EditorApplication.delayCall += ApplyInEditor;
+    }
+
+    private void ApplyInEditor()
+    {
+        if (this == null || Application.isPlaying || !_applyInEditor) return;
+        if (PrefabUtility.IsPartOfPrefabAsset(this) || !gameObject.scene.IsValid()) return;
+
+        string objectId = GlobalObjectId.GetGlobalObjectIdSlow(this).ToString();
+        if (!string.IsNullOrEmpty(objectId) && _editorAppliedId == objectId) return;
+        if (!ResolveEditorTerrain()) return;
+
+        TerrainData terrainData = TerrainUtils.Main.terrainData;
+        Undo.RecordObject(terrainData, "编辑器修改地形");
+        Undo.RecordObject(transform, "编辑器修改地形");
+
+        float y = TerrainUtils.WSToHeight(transform.position);
+        if (additionTerrain)
+        {
+            Undo.RecordObject(additionTerrain.transform, "编辑器放置附加地形");
+            var size = additionTerrain.terrainData.size.x * -0.5f;
+            additionTerrain.transform.position = transform.position +
+                                                 new Vector3(size, additionTerrain.transform.localPosition.y, size);
+        }
+        transform.position = new(transform.position.x, y, transform.position.z);
+
+        foreach (var data in datas)
+        {
+            Vector3 pos = transform.TransformPoint(data.localPos);
+            if (data.shape == ShapeType.Rectangle)
+            {
+                Vector2 outerHalfSize = data.GetOuterHalfSize();
+                Vector2 innerHalfSize = data.GetInnerHalfSize(outerHalfSize);
+                RunEditorCoroutine(TerrainUtils.ModifyHeightMapRect(pos, innerHalfSize, outerHalfSize, data.depth,
+                    transform.eulerAngles.y, true, false));
+                TerrainClearer.ClearInRectXZ(pos, outerHalfSize - Vector2.one * transitionDistance, TerrainClearTarget.All,
+                    Vector2Int.one * -1, Vector2Int.one * -1);
+            }
+            else
+            {
+                RunEditorCoroutine(TerrainUtils.ModifyHeightMap(pos, data.innerRadius, data.outerRadius, data.depth,
+                    data.shape, true, false));
+                TerrainClearer.ClearInRadius(pos, data.outerRadius - transitionDistance, TerrainClearTarget.All,
+                    Vector2Int.one * -1, Vector2Int.one * -1);
+            }
+        }
+
+        if (additionTerrain)
+        {
+            Vector3 addSize = additionTerrain.terrainData.size;
+            Vector3 addCenter = additionTerrain.transform.position +
+                                new Vector3(addSize.x * 0.5f, 0f, addSize.z * 0.5f);
+            Vector2 halfSize = new(addSize.x * 0.5f - transitionDistance, addSize.z * 0.5f - transitionDistance);
+            TerrainClearer.ClearInRectXZ(addCenter, halfSize, TerrainClearTarget.All,
+                Vector2Int.one * -1, Vector2Int.one * -1);
+            RunEditorCoroutine(TerrainUtils.AdditionTerrain(additionTerrain, transitionDistance,
+                360 - transform.eulerAngles.y, y, false));
+            // 只隐藏、不销毁：进 Play 后地形会重新生成，运行时还要用这份源地形再合并一次。
+            Undo.RecordObject(additionTerrain.gameObject, "隐藏附加地形");
+            additionTerrain.gameObject.SetActive(false);
+        }
+
+        foreach (var hard in hardnessDatas)
+        {
+            if (hard.innerHardness <= 0f && hard.outerHardness <= 0f) continue;
+            Vector3 pos = transform.TransformPoint(hard.localPos);
+            Vector2 outerHalfSize = ResolveOuterHalfSize(hard.rectHalfSize, hard.outerRadius);
+            Vector2 innerHalfSize = ResolveInnerHalfSize(hard.rectInnerHalfSize, hard.innerRadius, hard.outerRadius, outerHalfSize);
+            TerrainUtils.StampHardness(TerrainUtils.WSToUV(pos), innerHalfSize, outerHalfSize,
+                hard.shape, transform.eulerAngles.y, hard.innerHardness, hard.outerHardness);
+        }
+
+        TerrainClearer.Flush();
+        TerrainUtils.Main.Flush();
+        EditorUtility.SetDirty(terrainData);
+        EditorUtility.SetDirty(TerrainUtils.Main);
+
+        if (!string.IsNullOrEmpty(objectId))
+        {
+            Undo.RecordObject(this, "记录编辑器地形应用");
+            _editorAppliedId = objectId;
+            EditorUtility.SetDirty(this);
+        }
+        Debug.Log($"[ModifyTerrain] 编辑器地形已应用：{gameObject.name}", gameObject);
+    }
+
+    private bool ResolveEditorTerrain()
+    {
+        MapRoot mapRoot = FindObjectOfType<MapRoot>();
+        Terrain target = mapRoot ? mapRoot.terrain : Terrain.activeTerrain;
+        if (!target)
+        {
+            Debug.LogWarning("[ModifyTerrain] 场景里没有可用 Terrain；编辑器直接应用跳过。", gameObject);
+            return false;
+        }
+        if (TerrainUtils.Main != target) TerrainUtils.Main = target;
+        return true;
+    }
+
+    private static void RunEditorCoroutine(IEnumerator routine)
+    {
+        while (routine.MoveNext())
+        {
+            if (routine.Current is IEnumerator nested) RunEditorCoroutine(nested);
+        }
+    }
+#endif
+
     private IEnumerator Modify()
     {
+        TerrainUtils.BeginStamp();
+        try
+        {
+            yield return ModifyInternal();
+        }
+        finally
+        {
+            TerrainUtils.EndStamp();
+        }
+        Destroy(this);
+    }
+
+    private IEnumerator ModifyInternal()
+    {
+        // Instantiate 的 transform 位置在 Awake 之后才落到实例上，先等一帧再读位置。
+        yield return null;
+
+        // 手动摆在场景里的宣传片实例：等本局地形生成完再改，否则会被后续 SetHeights 覆盖。
+        if (_waitForTerrainReady)
+        {
+            while (!FPSGame.GameContract.BattleHub.Current.IsPresent ||
+                   !FPSGame.Data.BattleState.IsTerrainReady ||
+                   !TerrainUtils.Main)
+            {
+                yield return null;
+            }
+        }
+
         float y = TerrainUtils.WSToHeight(transform.position);
         if (additionTerrain)
         {
@@ -131,8 +321,6 @@ public class ModifyTerrain : MonoBehaviour
             TerrainClearer.MarkTerrainChanged();
             TerrainClearer.Flush();
         }
-
-        Destroy(this);
     }
 
 

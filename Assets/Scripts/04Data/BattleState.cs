@@ -58,6 +58,10 @@ namespace FPSGame.Data
         /// <summary>是否已开战（未就绪时 = false）。</summary>
         public static bool IsStartBattle { get; private set; }
 
+        /// <summary>本局地形是否已生成完（未就绪时 = false）。
+        /// <para>场景里静态摆放、又在 Awake/Start 改地形的组件必须等这一位，否则会改到生成前的地形。</para></summary>
+        public static bool IsTerrainReady { get; private set; }
+
         /// <summary>写入强化表并通知（**唯一写入点** = <c>BattleManager.ApplyTeamEnhance</c>）。</summary>
         internal static void ApplyTeamEnhance(BoosterType[] types)
         {
@@ -73,6 +77,9 @@ namespace FPSGame.Data
             IsStartBattle = true;
             OnBattleStart?.Invoke();
         }
+
+        /// <summary>置"地形已生成完"（写入方 = BattleManager 的初始化协程）。</summary>
+        internal static void MarkTerrainReady() => IsTerrainReady = true;
 
         /// <summary>【联机】本端是不是 **tick 伤害（破甲流血 / 异常状态跳伤）的权威端**。
         /// <para>▍为什么需要（2026-10-12）：tick 是从**已同步的状态**推导出来的（护甲破了 → 每拍流血；积蓄满 → 每拍跳伤），
@@ -115,6 +122,7 @@ namespace FPSGame.Data
             _activeTeamEnhance = System.Array.Empty<BoosterType>();
             TeamEnhanceApplied = false;   // 新一局还没写强化表 ⇒ 效果组件要重新等事件
             IsStartBattle = false;
+            IsTerrainReady = false;
             BattleRandom = NullRandom;
             IsTickDamageAuthority = true;   // 未就绪 = 中性（单机）⇒ 本端自己算 tick
             IsVehicleDamageAuthority = true;   // 同理：未就绪 = 中性（单机）⇒ 载具伤害本端自己算

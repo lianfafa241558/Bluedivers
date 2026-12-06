@@ -36,6 +36,10 @@ namespace FPSGame.AI
         private const float GroundRayLength = 100f;
         /// <summary>抵达目标点的判定距离</summary>
         private const float ArriveDistance = 1f;
+        /// <summary>救起玩家后的救人冷却(秒)</summary>
+        private const float HelpCool = 60f;
+        /// <summary>带"增加增援预算"强化时的救人冷却(秒)：增援更充裕，救人间隔缩短</summary>
+        private const float HelpCoolWithBudget = 40f;
 
         /// <summary>取出回收信标时触发(撤离任务据此播报提示)</summary>
         public event Action OnReturnBagShow;
@@ -368,7 +372,8 @@ namespace FPSGame.AI
             });
             if (have)
             {
-                helpCool = 60;
+                // 06 层不能直连 BattleManager(09Manager) ⇒ 读数据自持点 BattleState（写入方仍只有 BattleManager）
+                helpCool = new(BattleState.HaveBooster(BoosterType.ReinforcementBudget) ? HelpCoolWithBudget : HelpCool);
             }
         }
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using FPSGame.Core;
 
 using UnityEngine;
@@ -45,6 +46,11 @@ public class WndManager : Singleton<WndManager>
     [SerializeField]
     private WindowStateEnum windowState = WindowStateEnum.UI;
 
+    private readonly List<CameraCullDistance> _suspendedCameraCullers = new();
+    private readonly List<RenderChunkCuller> _suspendedChunkCullers = new();
+    private readonly List<UnitAnimatorCuller> _suspendedAnimatorCullers = new();
+    private bool _perfCullersSuspended;
+
     // ⚠ 2026-10-01 起，10 个**具体窗口字段**（operationWnd/tipWnd/noticeWnd/selectMapWnd/selectRoleWnd/
     //   guideWnd/vehicleWnd/airdropConfigWnd/settingWnd/countDownWnd）**已删除**：
     //   它们是 10UI 的类型，被本类（09Manager）持有 ⇒「管理器 → UI」反向依赖，`09_Managers`/`10_UI` 切不出来。
@@ -76,10 +82,14 @@ public class WndManager : Singleton<WndManager>
     protected void Start()
     {
         // 界面状态/游戏状态已迁移到 WndManager/GameStateManager
+        // 场景初始就是自由相机时没有切换事件，补一次暂停
+        if (windowState == WindowStateEnum.FreeCamera) SuspendPerfCullers();
     }
 
     void OnDestroy()
     {
+        if (_perfCullersSuspended) RestorePerfCullers();
+
         OnWindowStateChange -= OnWindowStateChangeHandler;
         GlobalEventBus.OnSettingCange -= OnSettingCange;
 
@@ -100,6 +110,10 @@ public class WndManager : Singleton<WndManager>
 
     private void OnWindowStateChangeHandler(WindowStateEnum oldState, WindowStateEnum state)
     {
+        // 自由相机要看到完整场景：暂停性能剔除；离开时还原到进入前的启用状态
+        if (state == WindowStateEnum.FreeCamera) SuspendPerfCullers();
+        else if (oldState == WindowStateEnum.FreeCamera) RestorePerfCullers();
+
         switch (state)
         {
             case WindowStateEnum.Game:
@@ -117,6 +131,62 @@ public class WndManager : Singleton<WndManager>
 
                 break;
         }
+    }
+
+    private void SuspendPerfCullers()
+    {
+        if (_perfCullersSuspended) return;
+        _perfCullersSuspended = true;
+
+        CameraCullDistance[] cameraCullers = FindObjectsOfType<CameraCullDistance>(true);
+        for (int i = 0; i < cameraCullers.Length; ++i)
+        {
+            if (!cameraCullers[i].enabled) continue;
+            _suspendedCameraCullers.Add(cameraCullers[i]);
+            cameraCullers[i].enabled = false;
+        }
+
+        RenderChunkCuller[] chunkCullers = FindObjectsOfType<RenderChunkCuller>(true);
+        for (int i = 0; i < chunkCullers.Length; ++i)
+        {
+            if (!chunkCullers[i].enabled) continue;
+            _suspendedChunkCullers.Add(chunkCullers[i]);
+            chunkCullers[i].enabled = false;
+        }
+
+        UnitAnimatorCuller[] animatorCullers = FindObjectsOfType<UnitAnimatorCuller>(true);
+        for (int i = 0; i < animatorCullers.Length; ++i)
+        {
+            if (!animatorCullers[i].enabled) continue;
+            _suspendedAnimatorCullers.Add(animatorCullers[i]);
+            animatorCullers[i].enabled = false;
+        }
+    }
+
+    private void RestorePerfCullers()
+    {
+        if (!_perfCullersSuspended) return;
+        _perfCullersSuspended = false;
+
+        for (int i = 0; i < _suspendedCameraCullers.Count; ++i)
+        {
+            CameraCullDistance culler = _suspendedCameraCullers[i];
+            if (culler != null) culler.enabled = true;
+        }
+        for (int i = 0; i < _suspendedChunkCullers.Count; ++i)
+        {
+            RenderChunkCuller culler = _suspendedChunkCullers[i];
+            if (culler != null) culler.enabled = true;
+        }
+        for (int i = 0; i < _suspendedAnimatorCullers.Count; ++i)
+        {
+            UnitAnimatorCuller culler = _suspendedAnimatorCullers[i];
+            if (culler != null) culler.enabled = true;
+        }
+
+        _suspendedCameraCullers.Clear();
+        _suspendedChunkCullers.Clear();
+        _suspendedAnimatorCullers.Clear();
     }
 
     private void OnSettingCange(string key, float value)

@@ -14,7 +14,7 @@ namespace FPSGame.Mission
     //第一步 SpecUnitKei调用一个方法显示ReturnBag（要写一个简单的furniture或者写进Furniture_AttachedGeneral或者Furniture_General），然后这边注册监听 播放语音
     //第二步 等待玩家和ReturnBag交互
     //第三步 创建运输机并落地等待登机，要在300秒内完成撤离√播放语音
-    //此时会在玩家和撤离点的中点刷一波小规模波次
+    //此时会在玩家周围先后刷出多个独立追击波次(第二波在第一波之后 15 秒)，每波清空后各自续刷、持续追咬玩家
     // SpecUnitKei会在触发BattleEventBus.Evacuate后尝试前往撤离点，并且每5米往地上放一根returnPoint
     //第四步 玩家全部登机或者时间到了就起飞
     /// <summary>
@@ -56,14 +56,36 @@ namespace FPSGame.Mission
 
         [SerializeField]
         [InspectorName("每名玩家波次倍率")]
-        [Tooltip("请求撤离后，为每名玩家在其位置刷出的追击增援波次倍率；波次结束后会自动续刷")]
+        [Tooltip("请求撤离后，为每名玩家在其位置刷出的追击增援**每一波**的倍率；波次结束后会自动续刷")]
         private float m_WaveScale = 0.35f;
+
+        [SerializeField]
+        [InspectorName("每名玩家追击波次数")]
+        [Tooltip("每名玩家同时存在的独立追击波次数量；每波各自续刷、互不等待")]
+        private int m_ChaseWaveCount = 2;
+
+        [SerializeField]
+        [InspectorName("追击波次间隔(秒)")]
+        [Tooltip("同一名玩家，第 N 波在前一波创建后经过该秒数才开波")]
+        private int m_ChaseWaveInterval = 15;
 
         /// <summary>是否持续为玩家续刷追击增援(波次结束后自动续刷，任务结束/超时后停止)</summary>
         private bool m_ChaseReinforce;
 
-        /// <summary>因阵亡(倒地)而暂停续刷、等待复活的追击玩家；复活后由 Tick 恢复</summary>
-        private readonly List<IActor> m_PausedChase = new();
+        /// <summary>还没开波的链：等间隔倒计时，或因玩家阵亡暂停等复活(每 Tick 推进)</summary>
+        private readonly List<ChaseLane> m_WaitLanes = new();
+
+        /// <summary>一条追击波次链：(玩家, 槽位)唯一确定，波次清空后自己续刷，与同玩家其他链互不影响</summary>
+        private sealed class ChaseLane
+        {
+            public IActor Player;
+            /// <summary>槽位(第几波)，续刷时原样保留</summary>
+            public int Index;
+            /// <summary>距离开波还有多少秒，每 Tick 减一，&lt;=0 立即开波</summary>
+            public int Delay;
+            /// <summary>玩家阵亡暂停中：复活后立即开波</summary>
+            public bool Paused;
+        }
 
         private EvacuateState stage = EvacuateState.Activation;
 
@@ -135,7 +157,7 @@ namespace FPSGame.Mission
                     break;
             }
 
-            ResumePausedChase();
+            TickWaitLanes();
 
             return true;
         }
@@ -253,14 +275,21 @@ namespace FPSGame.Mission
             return self.IsValidMono() ? self.Pos : areaPoint;
         }
 
-        /// <summary>为每名玩家刷出一波以其位置为目标的追击增援，波次结束后自动续刷(不会结束)</summary>
+        /// <summary>
+        /// 为每名玩家各起 N 条独立追击链：第 0 条立即开波，之后每条间隔 m_ChaseWaveInterval 秒再起，
+        /// 每条链自己续刷，互不等待(第一波还在打时第二波已经在路上)。
+        /// </summary>
         private void CreatReinforcement()
         {
             m_ChaseReinforce = true;
-            m_PausedChase.Clear();
+            m_WaitLanes.Clear();
+            int count = Mathf.Max(1, m_ChaseWaveCount);
             foreach (var player in ActorsManager.Players)
             {
-                CreatChaseWave(player);
+                for (int lane = 0; lane < count; ++lane)
+                {
+                    StartLaneLater(player, lane, lane * m_ChaseWaveInterval);
+                }
             }
         }
 
@@ -268,33 +297,40 @@ namespace FPSGame.Mission
         private void StopChaseReinforcement()
         {
             m_ChaseReinforce = false;
-            m_PausedChase.Clear();
+            m_WaitLanes.Clear();
+        }
+
+        /// <summary>延迟开波：delay &lt;= 0 立即开，否则挂进等待表由 TickWaitLanes 推进</summary>
+        private void StartLaneLater(IActor player, int lane, int delay)
+        {
+            if (!m_ChaseReinforce) return;
+            if (delay <= 0)
+            {
+                CreatChaseWave(player, lane);
+                return;
+            }
+            if (HasLane(player, lane)) return;
+            m_WaitLanes.Add(new ChaseLane { Player = player, Index = lane, Delay = delay });
         }
 
         /// <summary>
-        /// 为指定玩家刷出一波以其当前位置为目标的追击增援：
-        /// 波次 center 每 Tick 跟踪该玩家(玩家跑动时增援持续追来)，该波清空后自动续刷；
-        /// 若玩家已阵亡(倒地)则暂停本玩家的续刷，等其复活后由 ResumePausedChase 恢复。
+        /// 为指定玩家的指定槽位刷出一波以其当前位置为目标的追击增援：
+        /// 波次 center 每 Tick 跟踪该玩家(玩家跑动时增援持续追来)，该波清空后使用 onEnd 续刷同一槽位；
+        /// 若玩家已阵亡(倒地)则暂停这条链，等其复活后由 TickWaitLanes 恢复。
         /// </summary>
-        private void CreatChaseWave(IActor player)
+        private void CreatChaseWave(IActor player, int lane)
         {
             if (!m_ChaseReinforce) return;
 
-            //玩家对象已销毁：彻底退出，不再续刷
-            if (!player.IsValidMono())
-            {
-                m_PausedChase.Remove(player);
-                return;
-            }
+            //玩家对象已销毁：这条链彻底结束，不再续刷
+            if (!player.IsValidMono()) return;
 
-            //玩家阵亡(倒地)：暂停本玩家续刷，等复活后恢复
+            //玩家阵亡(倒地)：暂停这条链，等复活后恢复
             if (player.ActorState == ActorState.Dead)
             {
-                if (!m_PausedChase.Contains(player)) m_PausedChase.Add(player);
+                PauseLane(player, lane);
                 return;
             }
-
-            m_PausedChase.Remove(player);
 
             var param = WaveCreateParams.Evacuate.Set(player.Pos).Scale(m_WaveScale);
             // 波次中心持续跟踪"离当前中心最近的玩家"。
@@ -302,29 +338,52 @@ namespace FPSGame.Mission
             //   后者只有本机是真身 ⇒ 联机时两端会把同一波怪落到不同地方（2026-10-07 用户口径）。
             Vector3 last = player.Pos;
             param.centerGetter = () => last = ActorsManager.NearestPlayerPos(last);
-            param.onEnd = () => CreatChaseWave(player);
+            param.onEnd = () => CreatChaseWave(player, lane);
             FPSGame.GameContract.BattleHub.Current.CreatWave(param);
         }
 
-        /// <summary>每秒检查：阵亡的追击玩家复活后，恢复其续刷链</summary>
-        private void ResumePausedChase()
+        /// <summary>挂起一条链(玩家阵亡)：复活前不再刷，复活后由 TickWaitLanes 立即重开</summary>
+        private void PauseLane(IActor player, int lane)
         {
-            if (!m_ChaseReinforce || m_PausedChase.Count == 0) return;
+            if (HasLane(player, lane)) return;
+            m_WaitLanes.Add(new ChaseLane { Player = player, Index = lane, Paused = true });
+        }
 
-            for (int i = m_PausedChase.Count - 1; i >= 0; --i)
+        /// <summary>等待表里是否已有这条链(同一玩家同一槽位只允许一条)</summary>
+        private bool HasLane(IActor player, int lane)
+        {
+            for (int i = 0; i < m_WaitLanes.Count; ++i)
             {
-                var player = m_PausedChase[i];
-                //对象已销毁：彻底移除
-                if (!player.IsValidMono())
+                var item = m_WaitLanes[i];
+                if (item.Index == lane && item.Player == player) return true;
+            }
+            return false;
+        }
+
+        /// <summary>每秒推进等待中的链：倒计时到点就开波，阵亡的等复活后再开</summary>
+        private void TickWaitLanes()
+        {
+            if (!m_ChaseReinforce || m_WaitLanes.Count == 0) return;
+
+            for (int i = m_WaitLanes.Count - 1; i >= 0; --i)
+            {
+                var lane = m_WaitLanes[i];
+                //玩家对象已销毁：彻底移除
+                if (!lane.Player.IsValidMono())
                 {
-                    m_PausedChase.RemoveAt(i);
+                    m_WaitLanes.RemoveAt(i);
                     continue;
                 }
-                //还没复活，继续等
-                if (player.ActorState == ActorState.Dead) continue;
+                //阵亡暂停：还没复活就继续等
+                if (lane.Paused)
+                {
+                    if (lane.Player.ActorState == ActorState.Dead) continue;
+                    lane.Paused = false;
+                }
+                if (--lane.Delay > 0) continue;
 
-                m_PausedChase.RemoveAt(i);
-                CreatChaseWave(player);
+                m_WaitLanes.RemoveAt(i);
+                CreatChaseWave(lane.Player, lane.Index);
             }
         }
 

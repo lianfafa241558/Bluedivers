@@ -69,15 +69,26 @@ public class DeathUI : Window
     /// <summary>团灭判负倒计时：显示界面并按剩余秒数刷新文本</summary>
     void OnWipeFailCountdown(float remaining)
     {
-        _countingDown = true;
-        time = (int)remaining;
-        WndManager.Instance.CreatCountDown(() => (int)time,CountDownTypeEnum.Red,11);
-
+        time = remaining;
+        // 每轮团灭只启动一次：重复 StartDown 会复位窗口进出场状态并重播进入动画
+        if (!_countingDown)
+        {
+            _countingDown = true;
+            // 倒计时窗只在读数"变化"时刷新 ⇒ 取消后必须让它读到 0，否则读数冻在正数上，窗口永不收起
+            WndManager.Instance.CreatCountDown(() => _countingDown ? (int)time : 0, CountDownTypeEnum.Red, 11);
+        }
         SetWndState(true);
     }
     private void Update()
     {
-        if (_countingDown && time > 0) time -= Time.deltaTime;
+        if (!_countingDown) return;
+        if (time > 0)
+        {
+            time -= Time.deltaTime;
+            return;
+        }
+        // 归零：倒计时窗读到 0 后自行收起；这里只复位状态，便于下一轮团灭重新启动
+        _countingDown = false;
     }
 
     /// <summary>倒计时取消：被救起或判负条件不再满足</summary>
@@ -88,12 +99,10 @@ public class DeathUI : Window
         if (BattleManager.Instance && !BattleManager.Instance.IsTeamWiped) SetWndState(false);
     }
 
-    /// <summary>结束倒计时显示</summary>
+    /// <summary>结束倒计时显示（读数由 provider 返回 0 驱动倒计时窗收起）</summary>
     private void StopCountdown()
     {
-        if (!_countingDown) return;
         _countingDown = false;
-
     }
 
 

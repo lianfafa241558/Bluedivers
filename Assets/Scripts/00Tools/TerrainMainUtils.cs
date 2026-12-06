@@ -60,6 +60,7 @@ public static partial class TerrainUtils
         set
         {
             main = value;
+            navRefreshOperation = null;
             // 换地形 = 上一局的地表占地圆作废（新地形生成时会重新注入）
             areaCircles.Clear();
             // 同款生命周期：上一局登记的"已占圆"（任务点/兴趣点/轨道走廊）也一并作废
@@ -85,6 +86,21 @@ public static partial class TerrainUtils
         }
     }
 
+    /// <summary>是否有组件正在改地形（单位出生前要等它归零）。</summary>
+    public static bool IsStampingTerrain => stampingCount > 0;
+
+    /// <summary>NavMesh 是否还在异步重烘（单位出生前要等它完成）。</summary>
+    public static bool IsNavRefreshing => navRefreshOperation != null && !navRefreshOperation.isDone;
+
+    /// <summary>地形高度或 NavMesh 是否还没稳定。</summary>
+    public static bool IsTerrainBusy => IsStampingTerrain || IsNavRefreshing;
+
+    /// <summary>地形修改开始（与 <see cref="EndStamp"/> 成对使用）。</summary>
+    public static void BeginStamp() => stampingCount++;
+
+    /// <summary>地形修改结束。</summary>
+    public static void EndStamp() => stampingCount = Mathf.Max(0, stampingCount - 1);
+
     /// <summary>
     /// 每帧最长阻塞时 ?
     /// </summary>
@@ -96,6 +112,10 @@ public static partial class TerrainUtils
     private static Terrain main;
     private static TerrainData data;
     private static NavMeshSurface nav;
+    /// <summary>正在改地形的组件数（单位出生前要等它归零）</summary>
+    private static int stampingCount;
+    /// <summary>最近一次 NavMesh 异步重烘（单位出生前要等它完成）</summary>
+    private static AsyncOperation navRefreshOperation;
     /// <summary>高度贴图实际分辨 ?/summary>
     private static int heightmapRes;
     /// <summary>纹理贴图分辨 ?/summary>
@@ -847,8 +867,9 @@ public static partial class TerrainUtils
     public static AsyncOperation AsyncRefresh(bool refreshNav)
     {
         Main.Flush();
-        if (refreshNav) return nav.UpdateNavMesh(nav.navMeshData);
-        return null;
+        if (!refreshNav) return null;
+        navRefreshOperation = nav.UpdateNavMesh(nav.navMeshData);
+        return navRefreshOperation;
     }
 
     /// <summary>
