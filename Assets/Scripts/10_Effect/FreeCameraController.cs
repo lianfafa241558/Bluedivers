@@ -16,6 +16,9 @@ namespace FPSGame.Effect
 [AddComponentMenu("特效/自由相机控制")]
 public class FreeCameraController : MonoBehaviour
 {
+    public const float FovMin = 10f;
+    public const float FovMax = 90f;
+
     private const float _Min = 50,_Max=25;
 
     new private Camera camera;
@@ -43,6 +46,9 @@ public class FreeCameraController : MonoBehaviour
     /// <summary>本相机组件（导演取景/拾取共用）。</summary>
     public Camera Cam => camera;
 
+    /// <summary>导演视野滑块接管后锁定，避免 Update 把 FOV 拉回默认档。</summary>
+    public bool FovLocked { get; private set; }
+
     public float Fov => camera ? camera.fieldOfView : _Min;
 
     /// <summary>当前移动速度（1..35，`=`/`-` 调）。导演用它换算机位过渡时长：飞得快 ⇒ 跳得也快。</summary>
@@ -51,6 +57,7 @@ public class FreeCameraController : MonoBehaviour
     private void OnEnable()
     {
         if(!camera) camera = GetComponent<Camera>();
+        FovLocked = false;
         camera.fieldOfView = _Min;
         targetPoint = transform.position;
     }
@@ -66,8 +73,12 @@ public class FreeCameraController : MonoBehaviour
 
     public void SetFov(float fov)
     {
-        if (camera) camera.fieldOfView = fov;
+        if (!camera) return;
+        camera.fieldOfView = Mathf.Clamp(fov, FovMin, FovMax);
+        FovLocked = true;
     }
+
+    public void UnlockFov() => FovLocked = false;
 
     
     void Update()
@@ -79,13 +90,16 @@ public class FreeCameraController : MonoBehaviour
         if (InputManager.GetDown(InputState.Deceler)) speed = Mathf.Max(speed - 1f, 1);
 
         //缩放镜头
-        if (InputManager.Get(InputState.Aim))
+        if (!FovLocked)
         {
-            camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, _Max, Time.unscaledDeltaTime*4f);
-        }
-        else
-        {
-            camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, _Min, Time.unscaledDeltaTime*4f);
+            if (InputManager.Get(InputState.Aim))
+            {
+                camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, _Max, Time.unscaledDeltaTime * 4f);
+            }
+            else
+            {
+                camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, _Min, Time.unscaledDeltaTime * 4f);
+            }
         }
         //旋转视角（选点态关掉：鼠标解锁时转视角会跟着光标乱飘）
         if (AllowLook)

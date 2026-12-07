@@ -18,6 +18,7 @@ public partial class FreeCameraWnd
 {
     private const string DirectorUnitDataPath = "GameData/DirectorUnitData";
     private const float PanelRefreshInterval = 0.2f;
+    private const float ShotDoubleClickInterval = 0.3f;
 
     private DirectorMode _director;
     private TimeProgressionModule _timeProgression;
@@ -34,6 +35,8 @@ public partial class FreeCameraWnd
     private bool _directorActive;
     /// <summary>本次按住 Alt 已经用于"Alt+数字存档位"⇒ 不再抢去做相机微调（否则松手前一直接管相机）。</summary>
     private bool _altUsedForShot;
+    private int _lastShotKey = -1;
+    private float _lastShotKeyTime;
 
     /// <summary>首次开窗装配。挂在 <c>FirstShowWnd</c> 下执行，避开 <c>Awake</c> 禁令。</summary>
     private void InitDirector()
@@ -59,12 +62,15 @@ public partial class FreeCameraWnd
         }
 
         _panel.Bind(unitData != null ? unitData.groups : null, LoadAirdrops());
+        _panel.BindFov(_director.Fov);
         _panel.ShotClicked = index => _director.GotoShot(index);
+        _panel.ShotDoubleClicked = index => _director.JumpToShot(index);
         _panel.PauseClicked = () => _director.TogglePause();
         _panel.SlowerClicked = () => _director.CycleRate(-1);
         _panel.FasterClicked = () => _director.CycleRate(1);
         _panel.BlendChanged = seconds => _director.SetBlendBase(seconds);
         _panel.TimeChanged = OnTimeSliderChanged;
+        _panel.FovChanged = fov => _director.SetFov(fov);
 
         // 列表拖到场景放置（Unity 场景视图那种手感）：拖拽中实时跟落点，松手才生成
         _panel.RowDragBegan = (data, screenPos) => _director.BeginPlacement();
@@ -157,7 +163,7 @@ public partial class FreeCameraWnd
         bool altHeld = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
         if (Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt)) _altUsedForShot = false;
 
-        // 1..9 跳机位；Alt+1..9 把当前位姿存进去（Shift 与自由视角的「下降」冲突，已让位）
+        // 1..9 单击过渡、双击直达；Alt+1..9 把当前位姿存进去（Shift 与自由视角的「下降」冲突，已让位）
         for (int i = 0; i < 9; i++)
         {
             if (!Input.GetKeyDown(KeyCode.Alpha1 + i)) continue;
@@ -165,8 +171,21 @@ public partial class FreeCameraWnd
             {
                 _director.SaveShot(i);
                 _altUsedForShot = true;
+                _lastShotKey = -1;
+                continue;
             }
-            else _director.GotoShot(i);
+
+            float now = Time.unscaledTime;
+            if (_lastShotKey == i && now - _lastShotKeyTime <= ShotDoubleClickInterval)
+            {
+                _director.JumpToShot(i);
+                _lastShotKey = -1;
+                continue;
+            }
+
+            _director.GotoShot(i);
+            _lastShotKey = i;
+            _lastShotKeyTime = now;
         }
 
         // 按住中键或 Alt 临时接管相机：固定机位微调、选点态转视角（松开回到该状态常态）
@@ -203,6 +222,12 @@ public partial class FreeCameraWnd
         if (_director.State == DirectorState.Pointer && InputManager.GetDown(InputState.Fire))
         {
             if (!IsPointerOverUI()) _director.OnPointerLeftDown(Input.mousePosition);
+        }
+
+        // 右键：给当前选中单位下令，面板区域不响应
+        if (_director.State == DirectorState.Pointer && Input.GetMouseButtonDown(1))
+        {
+            if (!IsPointerOverUI()) _director.OnPointerRightDown(Input.mousePosition);
         }
     }
 
@@ -272,6 +297,7 @@ public partial class FreeCameraWnd
         _nextPanelRefresh = Time.unscaledTime + PanelRefreshInterval;
         _panel.Refresh(_director);
         SyncTimeSlider();
+        if (!_panel.FovDragging) _panel.SetFovValue(_director.Fov);
     }
 }
 }

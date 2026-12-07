@@ -20,6 +20,7 @@ public class DirectorPanel : MonoBehaviour
 {
     private const float RowHeight = 30f;
     private const float TabHeight = 22f;
+    private const float ShotDoubleClickInterval = 0.3f;
 
     private const float MinBlendSeconds = 0.05f;
     private const float MaxBlendSeconds = 1.5f;
@@ -33,6 +34,7 @@ public class DirectorPanel : MonoBehaviour
     private static readonly Color HintColor = new(0.62f, 0.7f, 0.76f, 1f);
 
     public Action<int> ShotClicked;
+    public Action<int> ShotDoubleClicked;
     public Action PauseClicked;
     public Action SlowerClicked;
     public Action FasterClicked;
@@ -43,6 +45,9 @@ public class DirectorPanel : MonoBehaviour
 
     /// <summary>时间滑动条改了当前昼夜相位（秒）。</summary>
     public Action<float> TimeChanged;
+
+    /// <summary>视野滑动条改了相机 FOV（度）。</summary>
+    public Action<float> FovChanged;
 
     /// <summary>列表行被拖出：参数 = (条目数据, 屏幕坐标)。由窗口接到 <c>DirectorMode</c> 的拖拽放置。</summary>
     public Action<object, Vector2> RowDragBegan;
@@ -57,6 +62,8 @@ public class DirectorPanel : MonoBehaviour
     [InspectorName("过渡时长数值")][SerializeField] private TextMeshProUGUI _blendLabel;
     [InspectorName("时间滑动条")][SerializeField] private Slider _timeSlider;
     [InspectorName("时间数值")][SerializeField] private TextMeshProUGUI _timeLabel;
+    [InspectorName("视野滑动条")][SerializeField] private Slider _fovSlider;
+    [InspectorName("视野数值")][SerializeField] private TextMeshProUGUI _fovLabel;
     [InspectorName("单位类型按钮区")][SerializeField] private RectTransform _unitTabs;
     [InspectorName("单位列表 Content")][SerializeField] private RectTransform _unitContent;
     [InspectorName("战备列表 Content")][SerializeField] private RectTransform _airdropContent;
@@ -74,6 +81,7 @@ public class DirectorPanel : MonoBehaviour
     private RectTransform _root;
     private float _timeMaxSeconds = 1800f;
     private bool _timeSliderBound;
+    private bool _fovSliderBound;
 
     private GameObject _selectedUnit;
     private AirdropData_SO _selectedAirdrop;
@@ -84,12 +92,38 @@ public class DirectorPanel : MonoBehaviour
     /// <summary>时间滑块正在被拖动时，外部不要回写它的值。</summary>
     public bool TimeDragging => _timeSlider != null && _timeSlider.IsActive();
 
+    /// <summary>视野滑块正在被拖动时，外部不要回写它的值。</summary>
+    public bool FovDragging => _fovSlider != null && _fovSlider.IsActive();
+
     private sealed class Row
     {
         public Image background;
         public object data;
         /// <summary>所属分组下标：切组时靠 SetActive 过滤，行本身不销毁重建。</summary>
         public int group;
+    }
+
+    /// <summary>Button.onClick 只报单击，额外挂这个组件识别同一机位的双击。</summary>
+    private sealed class ShotClickDetector : MonoBehaviour, IPointerClickHandler
+    {
+        public int Index;
+        public System.Action<int> DoubleClicked;
+
+        private float _lastClickTime;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button != PointerEventData.InputButton.Left) return;
+
+            float now = Time.unscaledTime;
+            if (now - _lastClickTime <= ShotDoubleClickInterval)
+            {
+                DoubleClicked?.Invoke(Index);
+                _lastClickTime = 0f;
+                return;
+            }
+            _lastClickTime = now;
+        }
     }
 
     #region 绑定
@@ -121,6 +155,12 @@ public class DirectorPanel : MonoBehaviour
             var btn = _shotButtons[i];
             if (btn == null) continue;
             btn.onClick.AddListener(() => ShotClicked?.Invoke(index));
+
+            var detector = btn.GetComponent<ShotClickDetector>();
+            if (detector == null) detector = btn.gameObject.AddComponent<ShotClickDetector>();
+            detector.Index = index;
+            detector.DoubleClicked = onIndex => ShotDoubleClicked?.Invoke(onIndex);
+
             _shotImages[i] = btn.targetGraphic as Image;
         }
 
@@ -158,6 +198,30 @@ public class DirectorPanel : MonoBehaviour
         float value = Mathf.Clamp(seconds, 0f, _timeMaxSeconds);
         if (_timeSlider != null) _timeSlider.SetValueWithoutNotify(value);
         if (_timeLabel != null) _timeLabel.text = $"{value:0.0}s";
+    }
+
+    /// <summary>视野滑块范围取自由相机常量；每次开窗由 FreeCameraWnd 调一次。</summary>
+    public void BindFov(float currentFov)
+    {
+        if (_fovSlider == null) return;
+
+        _fovSlider.minValue = FreeCameraController.FovMin;
+        _fovSlider.maxValue = FreeCameraController.FovMax;
+        if (!_fovSliderBound)
+        {
+            _fovSlider.onValueChanged.AddListener(OnFovSliderChanged);
+            EnsurePointerUpClearsSelection(_fovSlider);
+            _fovSliderBound = true;
+        }
+        SetFovValue(currentFov);
+    }
+
+    /// <summary>把外部视野同步到滑块显示，不触发变更事件。</summary>
+    public void SetFovValue(float fov)
+    {
+        float value = Mathf.Clamp(fov, FreeCameraController.FovMin, FreeCameraController.FovMax);
+        if (_fovSlider != null) _fovSlider.SetValueWithoutNotify(value);
+        if (_fovLabel != null) _fovLabel.text = $"{value:0}°";
     }
 
     /// <summary>顶部按"分组"生成切换按钮，列表行一次性全建好、靠 SetActive 切组（VLG 忽略 inactive，不留空档）。</summary>
@@ -407,6 +471,12 @@ public class DirectorPanel : MonoBehaviour
     {
         TimeChanged?.Invoke(value);
         if (_timeLabel != null) _timeLabel.text = $"{value:0.0}s";
+    }
+
+    private void OnFovSliderChanged(float value)
+    {
+        FovChanged?.Invoke(value);
+        if (_fovLabel != null) _fovLabel.text = $"{value:0}°";
     }
 
     /// <summary>滑条松手即清选中，避免它继续吃掉项目里的 A/D（Horizontal）轴。</summary>

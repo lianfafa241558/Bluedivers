@@ -94,6 +94,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
+    - _AlphaFloor: 0.92
+    - _AlphaPow: 1.2
     - _AlphaToMask: 0
     - _AmbientIntensity: 1
     - _BackLitStrength: 5
@@ -132,9 +134,10 @@ Material:
     - _DomeFlatten: 0.35
     - _DstBlend: 1
     - _DstBlendAlpha: 0
+    - _EdgeDarken: 0.15
     - _EdgeLitPower: 1
     - _EdgeLitStrength: 1
-    - _EdgeSoftness: 0.2
+    - _EdgeSoftness: 0.12
     - _EnvironmentReflections: 1
     - _FresnelDecay: 1
     - _FresnelScale: 0.5
@@ -155,6 +158,7 @@ Material:
     - _LitBoost: 1.15
     - _LitStrength: 5
     - _MY_FOG_ENABLE: 0
+    - _MaxOctaves: 4
     - _MaxOpaquePath: 8
     - _Metallic: 0
     - _MinRayY: 0.02
@@ -176,7 +180,8 @@ Material:
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _RenderRef: 0
-    - _ShadowStrength: 0.45
+    - _RimStrength: 0.35
+    - _ShadowStrength: 0.22
     - _ShowDebug: 0
     - _SkyboxInfluence: 0.7
     - _Smoothness: 0.5
@@ -186,10 +191,13 @@ Material:
     - _SrcBlendAlpha: 1
     - _SssPower: 4.5
     - _SssStrength: 0.22
+    - _Stretch: 1
     - _Surface: 0
     - _TaperPower: 1.26
     - _Tiling: 1
     - _TimeScale: 1
+    - _ToneSmooth: 0.06
+    - _ToneSteps: 3
     - _Transpose: 0
     - _UseFresnel: 0
     - _UseLight: 0
@@ -210,6 +218,7 @@ Material:
     - _CloudTintColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _DayCloudColor: {r: 1, g: 0.97999996, b: 0.95, a: 1}
+    - _EdgeDarkenColor: {r: 0.54999995, g: 0.6, b: 0.78, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _HitColor: {r: 0, g: 0, b: 0, a: 0}
     - _HorizonCloudTint: {r: 1, g: 0.9, b: 0.87, a: 1}
@@ -217,7 +226,8 @@ Material:
     - _LayerWind: {r: 0, g: 0, b: 0, a: 0}
     - _MainColor: {r: 1, g: 1, b: 1, a: 1}
     - _NightCloudColor: {r: 0.09999997, g: 0.11999995, b: 0.17999998, a: 1}
-    - _ShadowTint: {r: 0.62, g: 0.68, b: 0.85, a: 1}
+    - _RimColor: {r: 1, g: 0.93, b: 0.82, a: 1}
+    - _ShadowTint: {r: 0.86, g: 0.88, b: 1, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SunDirection: {r: 0, g: 1, b: 0, a: 0}
     - _TopColor: {r: 1, g: 1, b: 1, a: 1}

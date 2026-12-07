@@ -134,6 +134,7 @@ public class DirectorMode : MonoBehaviour
 
         _paused = false;
         GameRoot.SetTimeScale(1f, false);
+        if (_controller != null) _controller.UnlockFov();
         ClearMarker();
         ClearSelection();
         SetMarkerVisible(true);
@@ -270,6 +271,16 @@ public class DirectorMode : MonoBehaviour
 
     public void SetBlendBase(float seconds) => _blendBase = Mathf.Clamp(seconds, MinBlendBase, MaxBlendBase);
 
+    /// <summary>当前相机视野（度）。</summary>
+    public float Fov => _controller != null ? _controller.Fov : FreeCameraController.FovMin;
+
+    /// <summary>视野滑块改动当前相机 FOV；保存机位时会连同位姿一起记下来。</summary>
+    public void SetFov(float fov)
+    {
+        if (_controller == null) return;
+        _controller.SetFov(Mathf.Clamp(fov, FreeCameraController.FovMin, FreeCameraController.FovMax));
+    }
+
     /// <summary>把当前位姿存进槽位（1..9）。</summary>
     public void SaveShot(int index)
     {
@@ -283,7 +294,7 @@ public class DirectorMode : MonoBehaviour
             euler = t.eulerAngles,
             fov = _controller.Fov,
         };
-        Debug.Log($"[导演] 保存机位 {index + 1}：{t.position}");
+        Debug.Log($"[导演] 保存机位 {index + 1}：{t.position}  视野={_shots[index].fov:0.0}°");
     }
 
     /// <summary>跳到槽位；没存过就一条日志返回（不猜、不取当前位姿兜底）。</summary>
@@ -297,6 +308,26 @@ public class DirectorMode : MonoBehaviour
 
         if (_blendRoutine != null) StopCoroutine(_blendRoutine);
         _blendRoutine = StartCoroutine(BlendTo(_shots[index]));
+        EnterShotFrozen();
+    }
+
+    /// <summary>双击机位：取消进行中的过渡，立即落到该机位（位姿与 FOV 一起还原）。</summary>
+    public void JumpToShot(int index)
+    {
+        if (!HasShot(index))
+        {
+            Debug.LogWarning($"[导演] 机位 {index + 1} 还没保存（Alt+{index + 1} 存当前位姿）");
+            return;
+        }
+
+        if (_blendRoutine != null)
+        {
+            StopCoroutine(_blendRoutine);
+            _blendRoutine = null;
+        }
+
+        CameraShot shot = _shots[index];
+        _controller.SnapTo(shot.position, Quaternion.Euler(shot.euler), shot.fov);
         EnterShotFrozen();
     }
 
@@ -436,6 +467,56 @@ public class DirectorMode : MonoBehaviour
         Debug.Log("[导演] 左键没打中地面：机位可能朝天或超过 2000m");
     }
 
+    /// <summary>
+    /// 选点态右键：把当前选中单位的目标点设为点击的地面点，落点圆环同步显示该点。
+    /// </summary>
+    public void OnPointerRightDown(Vector2 screenPos)
+    {
+        if (_gizmo != null && _gizmo.IsDragging) return;
+
+        Transform unit = Selected;
+        if (unit == null)
+        {
+            Debug.LogWarning("[导演] 还没选中场上单位：左键点单位后再右键下令");
+            return;
+        }
+
+        if (!TryPickScreenPoint(screenPos, out var point))
+        {
+            Debug.LogWarning("[导演] 右键没打中地面：机位可能朝天或超过 2000m");
+            return;
+        }
+
+        SetMarker(point);
+        Vector3 target = MarkerPoint;
+
+        var enemy = unit.GetComponentInParent<EnemyController>();
+        if (enemy != null)
+        {
+            enemy.SetNavDestination(target);
+        }
+        else
+        {
+            var npc = unit.GetComponentInParent<NPCWalk>();
+            if (npc != null)
+            {
+                npc.SetDirectorDestination(target);
+            }
+            else
+            {
+                var spec = unit.GetComponentInParent<SpecUnitController>();
+                if (spec == null)
+                {
+                    Debug.LogWarning($"[导演] {unit.name} 没有可设置目标点的移动组件");
+                    return;
+                }
+                spec.SetNavDestination(target);
+            }
+        }
+
+        Debug.Log($"[导演] {unit.name} 目标点 → {target:F2}");
+    }
+
     /// <summary>屏幕点 → 场景物体。地面层不参与选中（那是落点），只点到空地返回 false。</summary>
     public bool TrySelect(Vector2 screenPos)
     {
@@ -539,6 +620,7 @@ public class DirectorMode : MonoBehaviour
         if (actor != null) actor.IsFixed = true;
 
         Debug.Log($"[导演] 生成 {go.name} @ {pos}");
+        SelectObject(go.transform);
         return go;
     }
 

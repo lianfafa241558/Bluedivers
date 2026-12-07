@@ -2323,7 +2323,7 @@ MonoBehaviour:
   _domeMeshOverride: {fileID: 0}
   _domeSegments: 48
   _domeRings: 24
-  _windSpeed: 8
+  _windSpeed: 6
   _windDirection: {x: 1, y: 0.6}
   _sunLight: {fileID: 0}
   _moonLight: {fileID: 0}
@@ -2372,6 +2372,10 @@ MonoBehaviour:
     m_RotationOrder: 4
   _skyTintInfluence: 0.6
   _sunColorInfluence: 0.75
+  _nightSkyLuma: 0.1
+  _daySkyLuma: 0.32
+  _castCloudShadow: 1
+  _cloudShadowLayerIndex: -1
   _useWeatherLink: 1
   _useHazeLink: 1
   _useFogColorAsHaze: 1
@@ -3389,37 +3393,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6f26e6d86fb3a9240b1feb188f2e3fd0, type: 3}
---- !u!1 &992826501
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 992826502}
-  m_Layer: 3
-  m_Name: GameObject
-  m_TagString: StartPoint
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &992826502
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 992826501}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 64, y: 1, z: 64}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1011724537
 GameObject:
   m_ObjectHideFlags: 0
@@ -5139,5 +5112,4 @@ SceneRoots:
   - {fileID: 1549294672}
   - {fileID: 927573319}
   - {fileID: 1414633630}
-  - {fileID: 992826502}
   - {fileID: 653117689}

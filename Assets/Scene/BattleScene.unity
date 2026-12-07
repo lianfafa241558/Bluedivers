@@ -2334,6 +2334,15 @@ MonoBehaviour:
     m_RotationOrder: 4
   _skyTintInfluence: 0.6
   _sunColorInfluence: 0.75
+  _nightSkyLuma: 0.1
+  _daySkyLuma: 0.32
+  _castCloudShadow: 1
+  _cloudShadowLayerIndex: -1
+  _cloudShadowStrength: 0.55
+  _cloudShadowColor: {r: 0.58, g: 0.64, b: 0.86, a: 1}
+  _cloudShadowFadeStart: 3000
+  _cloudShadowFadeEnd: 12000
+  _cloudShadowSteps: 2
   _useWeatherLink: 1
   _useHazeLink: 1
   _useFogColorAsHaze: 1
@@ -26194,6 +26203,74 @@ Transform:
   m_Children: []
   m_Father: {fileID: 433277007}
   m_LocalEulerAnglesHint: {x: -90, y: 0, z: 0}
+--- !u!1001 &2961186141469892386
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7023779697197341166, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_Name
+      value: Utnapishitim_Show
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 288.4878
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 466.24
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7652366489919161172, guid: 6a39298f95853944298d8a1c477e9409,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6a39298f95853944298d8a1c477e9409, type: 3}
 --- !u!1 &3060104827187157543
 GameObject:
   m_ObjectHideFlags: 0
@@ -36356,3 +36433,4 @@ SceneRoots:
   - {fileID: 117845398}
   - {fileID: 101261689}
   - {fileID: 433277007}
+  - {fileID: 2961186141469892386}

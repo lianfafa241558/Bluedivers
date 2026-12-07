@@ -181,6 +181,21 @@ public class NPCWalk : MonoBehaviour
         PublishMove(transform.position, true);
     }
 
+    /// <summary>【导演】设置目标点并停止默认游荡，避免下一步随机点位覆盖导演指令。</summary>
+    public void SetDirectorDestination(Vector3 destination)
+    {
+        if (RemoteDriven) return;
+
+        if (wanderCoroutine != null)
+        {
+            StopCoroutine(wanderCoroutine);
+            wanderCoroutine = null;
+        }
+
+        Mover.SetDestination(destination);
+        PublishMove(destination, false);
+    }
+
     private IEnumerator WanderRoutine()
     {
         while (true)   

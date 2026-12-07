@@ -12696,6 +12696,18 @@ Transform:
   - {fileID: 1482934033}
   m_Father: {fileID: 1645924265}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &590533940 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -7653579433521601859, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+    type: 3}
+  m_PrefabInstance: {fileID: 923562627}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &590533941 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -7275597765277005459, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+    type: 3}
+  m_PrefabInstance: {fileID: 923562627}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &597490405
 GameObject:
   m_ObjectHideFlags: 0
@@ -14771,6 +14783,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1063766369}
+    - targetCorrespondingSourceObject: {fileID: -7275597765277005459, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 923562649}
     - targetCorrespondingSourceObject: {fileID: 5201617484546981887, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
         type: 3}
       insertIndex: -1
@@ -14791,10 +14807,18 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 194424453}
+    - targetCorrespondingSourceObject: {fileID: 8042275409720694268, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1071056860}
     - targetCorrespondingSourceObject: {fileID: 1665878169302670358, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1875096396}
+    - targetCorrespondingSourceObject: {fileID: -7653579433521601859, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1272628846}
   m_SourcePrefab: {fileID: 100100000, guid: 56e353399cadebd4ab1dbcbc49bac3ac, type: 3}
 --- !u!4 &923562628 stripped
 Transform:
@@ -14953,6 +14977,29 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 625845135098221407, guid: 56e353399cadebd4ab1dbcbc49bac3ac, type: 3}
+--- !u!114 &923562649
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 590533941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 0.2
+        emittScale: 1
 --- !u!4 &946629771 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 867381350714360971, guid: db19afdf0a671e24eb6c4b9128f9b327,
@@ -17188,6 +17235,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1645924265}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1071056860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 646546031}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 0.2
+        emittScale: 1
 --- !u!1 &1094920319
 GameObject:
   m_ObjectHideFlags: 0
@@ -18224,6 +18294,29 @@ MeshRenderer:
     type: 3}
   m_PrefabInstance: {fileID: 1259343553}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1272628846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 590533940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 0.2
+        emittScale: 1
 --- !u!1001 &1275099202
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -46807,6 +46900,15 @@ MonoBehaviour:
     m_RotationOrder: 4
   _skyTintInfluence: 0.6
   _sunColorInfluence: 0.75
+  _nightSkyLuma: 0.1
+  _daySkyLuma: 0.32
+  _castCloudShadow: 1
+  _cloudShadowLayerIndex: -1
+  _cloudShadowStrength: 0.55
+  _cloudShadowColor: {r: 0.58, g: 0.64, b: 0.86, a: 1}
+  _cloudShadowFadeStart: 3000
+  _cloudShadowFadeEnd: 12000
+  _cloudShadowSteps: 2
   _useWeatherLink: 1
   _useHazeLink: 1
   _useFogColorAsHaze: 1
@@ -46838,7 +46940,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!1001 &7710138831542369323
 PrefabInstance:
   m_ObjectHideFlags: 0

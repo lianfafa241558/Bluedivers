@@ -54,6 +54,17 @@ public class DrawVolumetricCloud : MonoBehaviour
     private static readonly int HazeStartId = Shader.PropertyToID("_CloudHazeStart");
     private static readonly int HazeEndId = Shader.PropertyToID("_CloudHazeEnd");
     private static readonly int HazeStrengthId = Shader.PropertyToID("_CloudHazeStrength");
+    private static readonly int CloudShadowSunDirId = Shader.PropertyToID("_CloudShadowSunDir");
+    private static readonly int CloudShadowAltitudeId = Shader.PropertyToID("_CloudShadowAltitude");
+    private static readonly int CloudShadowWindId = Shader.PropertyToID("_CloudShadowWind");
+    private static readonly int CloudShadowScaleId = Shader.PropertyToID("_CloudShadowScale");
+    private static readonly int CloudShadowCoverageId = Shader.PropertyToID("_CloudShadowCoverage");
+    private static readonly int CloudShadowDetailId = Shader.PropertyToID("_CloudShadowDetail");
+    private static readonly int CloudShadowClusterId = Shader.PropertyToID("_CloudShadowCluster");
+    private static readonly int CloudShadowWarpId = Shader.PropertyToID("_CloudShadowWarp");
+    private static readonly int CloudShadowNoiseRotId = Shader.PropertyToID("_CloudShadowNoiseRot");
+    private static readonly int CloudShadowStretchId = Shader.PropertyToID("_CloudShadowStretch");
+    private static readonly int CloudShadowEnvScaleId = Shader.PropertyToID("_CloudShadowEnvScale");
 
     [Header("云层（按数组顺序绘制，请从高到低排列，先远后近）")]
     [SerializeField] private CloudLayer[] _layers = new CloudLayer[]
@@ -104,6 +115,22 @@ public class DrawVolumetricCloud : MonoBehaviour
 
     [InspectorName("天空色调染色强度")] [Range(0f, 1f)] [SerializeField] private float _skyTintInfluence = 0.6f;
     [InspectorName("主光源色染色强度")] [Range(0f, 1f)] [SerializeField] private float _sunColorInfluence = 0.75f;
+    [InspectorName("天顶色亮度→完全夜色")] [Range(0f, 0.5f)]
+    [Tooltip("天空盒 _SkyColor 的亮度低于该值就完全按夜晚处理云色。" +
+             "昼夜系统只驱动天空色/环境光，方向光常保持白天朝向，只靠太阳高度角判断会让夜晚的云白得刺眼")]
+    [SerializeField] private float _nightSkyLuma = 0.10f;
+    [InspectorName("天顶色亮度→完全白昼")] [Range(0f, 1f)]
+    [Tooltip("天空盒 _SkyColor 的亮度达到该值就不再做夜间压暗")]
+    [SerializeField] private float _daySkyLuma = 0.32f;
+
+    [Header("云影（投射到地面）")]
+    [InspectorName("输出云影参数")]
+    [Tooltip("关闭后不再写 _CloudShadow* 全局参数，云影渲染特性会自动跳过")]
+    [SerializeField] private bool _castCloudShadow = true;
+    [InspectorName("云影来源层下标")]
+    [Tooltip("-1 = 自动取云量最大的启用层；否则取 _layers 里该下标的层")]
+    [SerializeField] private int _cloudShadowLayerIndex = -1;
+    // 云影的强度/颜色/距离衰减/边缘色阶已移到 CloudShadowRendererFeature 的 Settings 里统一调
 
     [Header("天气联动")]
     [InspectorName("启用天气联动")] [SerializeField] private bool _useWeatherLink = true;
@@ -167,6 +194,7 @@ public class DrawVolumetricCloud : MonoBehaviour
         // 天气氛围平滑（帧保护：一帧内多个消费方调用时只驱动一次）
         WeatherAtmosphereController.Smooth(Time.deltaTime);
         RefreshEnvironment();
+        UpdateCloudShadow();
 
         int layerCount = _layers != null ? _layers.Length : 0;
         if (_layerBlocks == null || _layerBlocks.Length != layerCount)
@@ -203,7 +231,8 @@ public class DrawVolumetricCloud : MonoBehaviour
         _sunTint = GetSunTint(activeLight);
 
         // 昼夜插值取"太阳"（不是当前主光源）的高度角：月亮升起不代表白天
-        Vector3 dayRefDir = _sunLight != null ? -_sunLight.transform.forward : _sunDirection;
+        Light dayLight = _sunLight != null ? _sunLight : RenderSettings.sun;
+        Vector3 dayRefDir = dayLight != null ? -dayLight.transform.forward : _sunDirection;
         _cloudLerp = Mathf.Clamp01(_dayNightBySunHeight.Evaluate(dayRefDir.y));
 
         _weatherCoverage = _useWeatherLink ? WeatherAtmosphereController.CloudCoverageMultiplier : 1f;
@@ -215,17 +244,96 @@ public class DrawVolumetricCloud : MonoBehaviour
         if (autoSampleSkyColor && RenderSettings.skybox != null)
         {
             Material skyMat = RenderSettings.skybox;
+
+            // 夜晚兜底：昼夜系统只驱动天空色/环境光，方向光常保持白天朝向，
+            // 只按太阳高度角判断会让夜里的云白得刺眼。用天顶色亮度把 _cloudLerp 拉回夜色
+            if (skyMat.HasProperty("_SkyColor"))
+            {
+                float skyLuma = skyMat.GetColor("_SkyColor").grayscale;
+                _cloudLerp *= Mathf.InverseLerp(_nightSkyLuma, _daySkyLuma, skyLuma);
+            }
+
             Color skyTint = skyMat.HasProperty("_SkyTint") ? skyMat.GetColor("_SkyTint")
                 : skyMat.HasProperty("_TintColor") ? skyMat.GetColor("_TintColor")
                 : Color.white;
-            // 天空色调只用于染色：先按最大通道归一化，避免 _SkyTint 自身偏暗把云整体压黑
-            _skyTint = Color.Lerp(Color.white, NormalizeColor(skyTint), _skyTintInfluence);
+            // 天空色调只用于染色：先按最大通道归一化，避免 _SkyTint 自身偏暗把云整体压黑。
+            // 夜晚天空本身很蓝，同强度染色会把云拉成高饱和蓝，所以按昼夜插值减弱
+            float tintInfluence = Mathf.Lerp(_skyTintInfluence * 0.35f, _skyTintInfluence, Mathf.Clamp01(_cloudLerp));
+            _skyTint = Color.Lerp(Color.white, NormalizeColor(skyTint), tintInfluence);
             _hasSkyTint = true;
             if (skyMat.HasProperty("_Exposure"))
                 exposure = Mathf.Max(skyMat.GetFloat("_Exposure"), 0f);
         }
         // 天空的昼夜与天气压暗由 EnvironmentLightingModule 写进天空盒 _Exposure，这里读它即已一并带进来
         _cloudExposure = exposure * brightness;
+    }
+
+    /// <summary>把云影来源层的参数写成全局变量，供云影渲染特性使用</summary>
+    private void UpdateCloudShadow()
+    {
+        CloudLayer source = PickShadowLayer();
+        if (!_castCloudShadow || source == null)
+        {
+            Shader.SetGlobalFloat(CloudShadowEnvScaleId, 0f);
+            return;
+        }
+
+        // 只输出"环境系数"（0~1）：夜晚无影、云多影实、太阳贴近地平线时投影被拉长而变淡。
+        // 最终强度由 CloudShadowRendererFeature 的 Settings 乘上来
+        float envScale = Mathf.Clamp01(_cloudLerp)
+            * Mathf.Clamp01(_weatherCoverage)
+            * Mathf.Clamp01(_sunDirection.y * 4f);
+        Shader.SetGlobalFloat(CloudShadowEnvScaleId, envScale);
+
+        Vector2 windOffset = CalcWindOffset(source);
+
+        Shader.SetGlobalVector(CloudShadowSunDirId, _sunDirection);
+        Shader.SetGlobalFloat(CloudShadowAltitudeId, source.altitude);
+        Shader.SetGlobalVector(CloudShadowWindId, new Vector4(windOffset.x, windOffset.y, 0f, 0f));
+        Shader.SetGlobalFloat(CloudShadowScaleId, Mathf.Max(source.scale, 0.0001f));
+        Shader.SetGlobalFloat(CloudShadowCoverageId, Mathf.Clamp01(source.coverage * _weatherCoverage));
+        Shader.SetGlobalFloat(CloudShadowDetailId, source.detail);
+        // 云团聚/扭曲/旋转是材质手调参数，从材质读回来才能与天空云保持一致
+        Shader.SetGlobalFloat(CloudShadowClusterId, ReadMaterialFloat("_ClusterStrength", 0.3f));
+        Shader.SetGlobalFloat(CloudShadowWarpId, ReadMaterialFloat("_CloudWarp", 0.5f));
+        Shader.SetGlobalFloat(CloudShadowNoiseRotId, ReadMaterialFloat("_NoiseRotation", 25f));
+        Shader.SetGlobalFloat(CloudShadowStretchId, ReadMaterialFloat("_Stretch", 1f));
+    }
+
+    /// <summary>从云材质读取一个手调参数，属性不存在时返回默认值</summary>
+    private float ReadMaterialFloat(string propertyName, float defaultValue)
+    {
+        if (cloudMaterial == null || !cloudMaterial.HasProperty(propertyName))
+            return defaultValue;
+        return cloudMaterial.GetFloat(propertyName);
+    }
+
+    /// <summary>云影来源层：指定下标优先，否则取云量最大的启用层</summary>
+    private CloudLayer PickShadowLayer()
+    {
+        if (_layers == null || _layers.Length == 0)
+            return null;
+
+        if (_cloudShadowLayerIndex >= 0 && _cloudShadowLayerIndex < _layers.Length)
+        {
+            CloudLayer picked = _layers[_cloudShadowLayerIndex];
+            return picked != null && picked.enabled ? picked : null;
+        }
+
+        CloudLayer best = null;
+        float bestCoverage = -1f;
+        for (int i = 0; i < _layers.Length; i++)
+        {
+            CloudLayer layer = _layers[i];
+            if (layer == null || !layer.enabled)
+                continue;
+            if (layer.coverage > bestCoverage)
+            {
+                bestCoverage = layer.coverage;
+                best = layer;
+            }
+        }
+        return best;
     }
 
     /// <summary>填充与具体云层无关的参数</summary>
@@ -259,11 +367,17 @@ public class DrawVolumetricCloud : MonoBehaviour
         }
     }
 
+    /// <summary>该层当前的风位移（米），与云层采样共用同一套计算</summary>
+    private Vector2 CalcWindOffset(CloudLayer layer)
+    {
+        Vector2 windDir = _windDirection.sqrMagnitude > 0.0001f ? _windDirection.normalized : Vector2.right;
+        return windDir * (_windSpeed * Mathf.Max(layer.windScale, 0f)) * Time.time;
+    }
+
     /// <summary>填充单层云参数（含该层的风位移）</summary>
     private void FillLayer(MaterialPropertyBlock block, CloudLayer layer)
     {
-        Vector2 windDir = _windDirection.sqrMagnitude > 0.0001f ? _windDirection.normalized : Vector2.right;
-        Vector2 windOffset = windDir * (_windSpeed * Mathf.Max(layer.windScale, 0f)) * Time.time;
+        Vector2 windOffset = CalcWindOffset(layer);
 
         block.SetFloat(LayerAltitudeId, layer.altitude);
         block.SetFloat(LayerCoverageId, layer.coverage);
@@ -355,6 +469,8 @@ public class DrawVolumetricCloud : MonoBehaviour
     /// <summary>
     /// 取当前主光源：优先太阳，太阳落下（强度归零）时用月亮；两者都亮时取强度更高的一盏。
     /// 与程序化天空盒的太阳盘取光规则一致，保证云的光照方向与天空太阳位置对齐。
+    /// 场景没显式指定太阳/月亮时退回环境主光（RenderSettings.sun），
+    /// 否则方向退化为"正上方打光"，云的明暗色阶会变成随机斑块。
     /// </summary>
     private Light PickMainLight()
     {
@@ -364,7 +480,7 @@ public class DrawVolumetricCloud : MonoBehaviour
             return _sunLight.intensity >= _moonLight.intensity ? _sunLight : _moonLight;
         if (sunOn) return _sunLight;
         if (moonOn) return _moonLight;
-        return null;
+        return RenderSettings.sun;
     }
 
     /// <summary>
@@ -398,8 +514,15 @@ public class DrawVolumetricCloud : MonoBehaviour
             Debug.LogWarning("[体积云] 至少需要配置一层云", this);
     }
 
+    private void OnDisable()
+    {
+        // 组件停用后不能再残留地面云影
+        Shader.SetGlobalFloat(CloudShadowEnvScaleId, 0f);
+    }
+
     private void OnDestroy()
     {
+        Shader.SetGlobalFloat(CloudShadowEnvScaleId, 0f);
         ReleaseDomeMesh();
     }
 }

@@ -1,5 +1,28 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-4830943336523253863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a43a62fda8511b47a35a920e6fc1807, type: 3}
+  m_Name: CloudShadow
+  m_EditorClassIdentifier: 
+  m_Active: 1
+  settings:
+    enabled: 1
+    cloudShadowShader: {fileID: 4800000, guid: a00d2db1ef4d869439b40a54b5edf9bb, type: 3}
+    downsample: 2
+    renderCamera: 3
+    strength: 0.55
+    shadowColor: {r: 0.58, g: 0.64, b: 0.86, a: 1}
+    fadeStart: 3000
+    fadeEnd: 12000
+    steps: 2
 --- !u!114 &-4561154854406934667
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10,7 +33,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67750599215035f4185d3a38668cd6b5, type: 3}
-  m_Name: SnowRendererFeature
+  m_Name: 
   m_EditorClassIdentifier: 
   m_Active: 1
   snowEntries:
@@ -45,7 +68,9 @@ MonoBehaviour:
   - {fileID: 4219955689728072436}
   - {fileID: 1053869222489277427}
   - {fileID: 6298545402421566318}
-  m_RendererFeatureMap: 68d77486d1a82a2f75af8671d385b3c0f45a216e574b903af3c330667918a00e6edb0121aced6857
+  - {fileID: -4830943336523253863}
+  - {fileID: 3819136931581010783}
+  m_RendererFeatureMap: 68d77486d1a82a2f75af8671d385b3c0f45a216e574b903af3c330667918a00e6edb0121aced685799b77d80a10af5bc5f2376fbcd4c0035
   m_UseNativeRenderPass: 0
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   xrSystemData: {fileID: 11400000, guid: 60e1133243b97e347b653163a8c01b64, type: 2}
@@ -104,7 +129,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 03db30bb512897f459a4618a4e38300d, type: 3}
-  m_Name: WarpingBeforeFogRendererFeature
+  m_Name: 
   m_EditorClassIdentifier: 
   m_Active: 1
   settings:
@@ -123,7 +148,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 613da26a56988894dbdc18ff3609c108, type: 3}
-  m_Name: OutlineRendererFeature
+  m_Name: 
   m_EditorClassIdentifier: 
   m_Active: 1
   settings:
@@ -135,6 +160,32 @@ MonoBehaviour:
     maxDistance: 0
     minScreenPixels: 0
     skipCamerasWithoutOutlineLayers: 1
+--- !u!114 &3819136931581010783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20a3e997edf6e9343815dbb3a99304f9, type: 3}
+  m_Name: AnamorphicStreak
+  m_EditorClassIdentifier: 
+  m_Active: 0
+  settings:
+    Shader: {fileID: 4800000, guid: 11e92de1911081e4389ec62e428219b7, type: 3}
+    RenderPassEvent: 550
+    Threshold: 8
+    Knee: 0.5
+    StretchUV: 0.02
+    Falloff: 0.94
+    Intensity: 0.5
+    Tint: {r: 1, g: 1, b: 1, a: 1}
+    Iterations: 3
+    KeepThreshold: 2
+    VerticalPinch: 0.6
+    Downscale: 4
 --- !u!114 &4219955689728072436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -145,7 +196,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7a8a626e4a363604d8b1a959cc4ab28f, type: 3}
-  m_Name: FullScreenFogRendererFeature
+  m_Name: 
   m_EditorClassIdentifier: 
   m_Active: 1
   _injectionPoint: 450
@@ -162,12 +213,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d6e3aa44b08abc04a9d92f67f75e05ac, type: 3}
-  m_Name: SkyboxLayerBeforeFogRendererFeature
+  m_Name: 
   m_EditorClassIdentifier: 
   m_Active: 1
   settings:
     layerMask:
       serializedVersion: 2
-      m_Bits: 4294967295
+      m_Bits: 5465
     shaderTag: SkyboxLayerBeforeFog
     renderCamera: 3
