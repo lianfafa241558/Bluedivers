@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
 
@@ -20,6 +20,7 @@ public class ToonLitMainShaderGUI : ShaderGUI
     private bool showLighting = false;
     private bool showShadow = false;
     private bool showOutline = false;
+
 
     // 需要同步关键字的Toggle属性名与对应的关键字
     private Dictionary<string, string> toggleKeywordMap = new Dictionary<string, string>()
@@ -363,7 +364,7 @@ public class ToonLitMainShaderGUI : ShaderGUI
             materialEditor.ShaderProperty(receiveShadowMappingPosOffset, "_灯光阴影图偏移");
 
             MaterialProperty shadowMapColor = FindProperty("_ShadowMapColor", properties);
-            materialEditor.ShaderProperty(shadowMapColor, "阴影颜色");
+            materialEditor.ShaderProperty(shadowMapColor, "背面光源系数");
             EditorGUI.indentLevel--;
         }
         EditorGUILayout.EndFoldoutHeaderGroup();

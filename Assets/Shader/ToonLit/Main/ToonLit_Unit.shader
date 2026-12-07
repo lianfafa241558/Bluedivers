@@ -127,7 +127,7 @@ Shader "ToonLit/ToonLit_Unit"
         //[Header(Shadow mapping)]
         _ReceiveShadowMappingAmount("_ReceiveShadowMappingAmount", Range(0,1)) = 0.65
         _ReceiveShadowMappingPosOffset("_ReceiveShadowMappingPosOffset", Float) = 0
-        _ShadowMapColor("阴影颜色", Color) = (0.8,0.8,0.8)
+        _ShadowMapColor("阴影颜色", Color) = (0.1,0.1,0.1)
         _FogMaxValue("雾气系数", Range(0,1)) = 1
 
 

@@ -123,7 +123,7 @@ Shader "ToonLit/ToonLit"
         //[Header(Shadow mapping)]
         _ReceiveShadowMappingAmount("_ReceiveShadowMappingAmount", Range(0,1)) = 0.65
         _ReceiveShadowMappingPosOffset("_ReceiveShadowMappingPosOffset", Float) = 0
-        _ShadowMapColor("阴影颜色", Color) = (0.8,0.8,0.8)
+        _ShadowMapColor("背面光源系数", Color) = (0.1,0.1,0.1)
         _FogMaxValue("雾气系数", Range(0,1)) = 1
 
 
@@ -138,6 +138,8 @@ Shader "ToonLit/ToonLit"
         //_OutlineZOffsetMaskRemapStart("_OutlineZOffsetMaskRemapStart", Range(0,1)) = 0
         //_OutlineZOffsetMaskRemapEnd("_OutlineZOffsetMaskRemapEnd", Range(0,1)) = 1
 
+   
+
         // ===== SRP Batcher 对齐：本 shader 未使用，仅为满足 UnityPerMaterial 一一对应（自动生成）=====
         [HideInInspector] _MouthMap("_MouthMap", 2D) = "black" {}
         [HideInInspector] _Expression("_Expression", Float) = 0
@@ -148,6 +150,8 @@ Shader "ToonLit/ToonLit"
         [HideInInspector] _ColourMaskTex("_ColourMaskTex", 2D) = "black" {}
         [HideInInspector] _ColourScale("_ColourScale", Float) = 0
         [HideInInspector] _ColourColor("_ColourColor", Color) = (0,0,0,0)
+
+
     }
     SubShader
     {       
