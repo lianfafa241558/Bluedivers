@@ -276,6 +276,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 4
   BirthDuration: 0
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -309,6 +310,7 @@ MonoBehaviour:
   type: 4
   team: 2
   threat: 1
+  pops: 0
   aimPoint: {fileID: 4588995237919250263}
   UseHpBar: 1
   HpHeight: 1
@@ -361,6 +363,8 @@ MonoBehaviour:
   - Key: {fileID: 8738192330104770624, guid: 01c5358e24f99bf4ca27805fe067a85e, type: 3}
     Value: 18
   - Key: {fileID: 6277666507159990902, guid: 844641f625245964799c5ddfb4e5e253, type: 3}
+    Value: 18
+  - Key: {fileID: 9037048694824819341, guid: 747f4fdf80a38b040829cea8d4fd45c3, type: 3}
     Value: 18
   damagedTime: 20
   lastDamagedTime: -Infinity
@@ -458,6 +462,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: cc017163238a70b41b9bf6bf1b6dedd4, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
   UseAttack: 0
 --- !u!1 &7205964680151303498
 GameObject:
@@ -702,6 +707,7 @@ MonoBehaviour:
   DetectionRange: 30
   HearingRange: 10
   AttackRange: 35
+  MinAttackRange: 0
   AlertRange: 10
   Lazy: 0
   RespondWarning: 1

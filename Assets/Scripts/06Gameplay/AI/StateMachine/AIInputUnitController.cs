@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.Attributes;
 using FPSGame.Game;
+using FPSGame.Weapon;
 using UnityEngine;
 
 namespace FPSGame.AI
@@ -18,19 +19,52 @@ namespace FPSGame.AI
         [SerializeField]
         protected List<Turret> turrets = new();
 
+        /// <summary>共CD剩余秒数（炮台列表共用）</summary>
+        private float _sharedCooldownRemain;
+        /// <summary>共CD发起者：只有它自己不受共CD限制</summary>
+        private WeaponEnemyController _sharedCooldownSource;
+
         protected override void Start()
         {
             base.Start();
             for (int i = 0; i < turrets.Count; i++)
             {
                 turrets[i].Init(transform);
+                //把本单位的共CD闸门注入给炮台武器
+                WeaponEnemyController weapon = turrets[i].weapon;
+                if (weapon) weapon.BindSharedCooldown(IsSharedCooldownBlocked, AddSharedCooldown);
             }
         }
 
 
         void LateUpdate()
         {
+            TickSharedCooldown();
             UpdateTurretAiming();
+        }
+
+        /// <summary>逐帧扣减共CD</summary>
+        private void TickSharedCooldown()
+        {
+            if (_sharedCooldownRemain <= 0f) return;
+            _sharedCooldownRemain -= Time.deltaTime;
+            if (_sharedCooldownRemain > 0f) return;
+            _sharedCooldownRemain = 0f;
+            _sharedCooldownSource = null;
+        }
+
+        /// <summary>共CD闸门：共CD中且发起者不是本武器 ⇒ 挡下</summary>
+        private bool IsSharedCooldownBlocked(WeaponEnemyController weapon)
+        {
+            return _sharedCooldownRemain > 0f && _sharedCooldownSource != weapon;
+        }
+
+        /// <summary>计入共CD：取较大值不累加（否则小口径连射会把大炮CD刷上天）</summary>
+        private void AddSharedCooldown(float seconds, WeaponEnemyController weapon)
+        {
+            if (seconds <= 0f) return;
+            if (seconds > _sharedCooldownRemain) _sharedCooldownRemain = seconds;
+            _sharedCooldownSource = weapon;
         }
 
 

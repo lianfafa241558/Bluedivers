@@ -1,4 +1,5 @@
 ﻿
+using System;
 using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.Attributes;
@@ -17,6 +18,29 @@ namespace FPSGame.Weapon
         [InspectorName("常驻显示射线")]
         [SerializeField]
         private bool allowShowGizmos;
+
+        [InspectorName("共CD(秒)")]
+        [Tooltip("本武器开火后，同一 AI 单位内其他武器要等待的秒数；0=不产生共CD")]
+        [SerializeField]
+        private float sharedCooldown;
+
+        /// <summary>共CD是否在生效中（由所属 AI 单位注入；发起开火的武器自己不算被挡）</summary>
+        private Func<WeaponEnemyController, bool> _isSharedCooldownBlocked;
+
+        /// <summary>写入共CD（由所属 AI 单位注入；本武器开火成功时调用）</summary>
+        private Action<float, WeaponEnemyController> _addSharedCooldown;
+
+        /// <summary>
+        /// 注入共CD的查询/写入接口。不注入即无共CD（武器自己不去找 AI 单位，避免多一条取路径）。
+        /// </summary>
+        public void BindSharedCooldown(Func<WeaponEnemyController, bool> isBlocked, Action<float, WeaponEnemyController> addSharedCooldown)
+        {
+            _isSharedCooldownBlocked = isBlocked;
+            _addSharedCooldown = addSharedCooldown;
+        }
+
+        /// <summary>本单位其他武器正在共CD中</summary>
+        public bool InSharedCooldown => _isSharedCooldownBlocked != null && _isSharedCooldownBlocked(this);
 
 
 
@@ -62,6 +86,8 @@ namespace FPSGame.Weapon
         /// </summary>
         public override bool HandleShootInputs(bool inputDown, bool inputHeld, bool inputUp)
         {
+            // 共CD：同单位其他武器刚开过火，共CD内不接开火输入（松手照常放行，否则连射停不下来）
+            if (!inputUp && InSharedCooldown) return false;
             if (!AllowShoot && !inputUp) return false;
             var muzzle = GetMuzzle(0);
             if ((!muzzle || !muzzle.gameObject.activeInHierarchy) && !inputUp) return false;
@@ -79,29 +105,42 @@ namespace FPSGame.Weapon
 
         protected override bool TryShoot()
         {
-            if (AllowShoot)
+            // 共CD：凡走 TryShoot 的开火路径（含锁定射击）都在这里挡一道
+            if (InSharedCooldown) return false;
+            if (!AllowShoot) return false;
+
+            if (InfiniteMagazine)
             {
-                //Debug.LogError("射击开始 "+Magazine.CurrValue,gameObject);
-                //Debug.LogWarning("上次射击时间"+ m_LastTimeShot+"间隔" + DelayBetweenShots+"当前时间"+ Time.time);
-                if (InfiniteMagazine)
-                {
-                    HandleShoot();
-                    ResetInterval();
-                    //Debug.LogError("射击结束" + Magazine.CurrValue, gameObject);
-                    return true;
-                }
-                else if (Magazine.CurrValue >= ShootCost)
-                {
-                    HandleShoot();
-                    UseMagazine(ShootCost);
-                    ResetInterval();
-                    //Debug.LogError("射击结束" + Magazine.CurrValue, gameObject);
-                    return true;
-                }
-                
+                HandleShoot();
+                ResetInterval();
+            }
+            else if (Magazine.CurrValue >= ShootCost)
+            {
+                HandleShoot();
+                UseMagazine(ShootCost);
+                ResetInterval();
+            }
+            else
+            {
+                return false;
             }
 
-            return false;
+            return true;
+        }
+
+        /// <summary>蓄力起手就计入共CD（放枪时 HandleShoot 还会再计一次）</summary>
+        protected override bool TryBeginCharge()
+        {
+            if (!base.TryBeginCharge()) return false;
+            _addSharedCooldown?.Invoke(sharedCooldown, this);
+            return true;
+        }
+
+        /// <summary>真实开火（含蓄力释放/激光起手都汇到这里）：把本武器的共CD计入所属 AI 单位</summary>
+        protected override void HandleShoot()
+        {
+            base.HandleShoot();
+            _addSharedCooldown?.Invoke(sharedCooldown, this);
         }
 
 

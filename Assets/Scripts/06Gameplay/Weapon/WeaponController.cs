@@ -432,7 +432,7 @@ namespace FPSGame.Weapon
         /// <summary>
         /// 尝试开始蓄力武器蓄力
         /// </summary>
-        bool TryBeginCharge()
+        protected virtual bool TryBeginCharge()
         {
             // 消耗门槛由 ShootCost 属性按 ShootType 自己给（蓄力 = ChargeAmmoOnLowest），这里不再改值
             if (!InCharging && CanShoot && AllowShoot)
