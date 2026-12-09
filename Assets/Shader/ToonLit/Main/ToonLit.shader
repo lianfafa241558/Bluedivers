@@ -93,7 +93,7 @@ Shader "ToonLit/ToonLit"
 
         //[Header(Specular)]
         [Toggle]_UseSpecular("_UseSpecular", Float) = 0
-        [NoScaleOffset]_SpecularMap("_SpecularMap", 2D) = "white" {}
+        [NoScaleOffset]_SpecularMap("_SpecularMap", 2D) = "gray" {}
         [HDR] _SpecularColor("_SpecularColor", Color) = (0,0,0)
          _SpecularMulByBaseColor("_SpecularMulByBaseColor", Range(0,1)) = 0
         _Smoothness ("_Smoothness",Range(1, 32)) = 8//这是平滑度

@@ -22,9 +22,6 @@ public class DirectorPanel : MonoBehaviour
     private const float TabHeight = 22f;
     private const float ShotDoubleClickInterval = 0.3f;
 
-    private const float MinBlendSeconds = 0.05f;
-    private const float MaxBlendSeconds = 1.5f;
-    private const float DefaultBlendSeconds = 0.35f;
 
     private static readonly Color RowColor = new(0.13f, 0.15f, 0.2f, 0.95f);
     private static readonly Color RowSelectedColor = new(0.18f, 0.58f, 0.75f, 1f);
@@ -49,6 +46,9 @@ public class DirectorPanel : MonoBehaviour
     /// <summary>视野滑动条改了相机 FOV（度）。</summary>
     public Action<float> FovChanged;
 
+    /// <summary>战备延迟滑动条改了拖进场景后多久才释放（秒）。</summary>
+    public Action<float> AirdropDelayChanged;
+
     /// <summary>列表行被拖出：参数 = (条目数据, 屏幕坐标)。由窗口接到 <c>DirectorMode</c> 的拖拽放置。</summary>
     public Action<object, Vector2> RowDragBegan;
     public Action<object, Vector2> RowDragging;
@@ -64,6 +64,8 @@ public class DirectorPanel : MonoBehaviour
     [InspectorName("时间数值")][SerializeField] private TextMeshProUGUI _timeLabel;
     [InspectorName("视野滑动条")][SerializeField] private Slider _fovSlider;
     [InspectorName("视野数值")][SerializeField] private TextMeshProUGUI _fovLabel;
+    [InspectorName("战备延迟滑动条")][SerializeField] private Slider _delaySlider;
+    [InspectorName("战备延迟数值")][SerializeField] private TextMeshProUGUI _delayLabel;
     [InspectorName("单位类型按钮区")][SerializeField] private RectTransform _unitTabs;
     [InspectorName("单位列表 Content")][SerializeField] private RectTransform _unitContent;
     [InspectorName("战备列表 Content")][SerializeField] private RectTransform _airdropContent;
@@ -80,8 +82,10 @@ public class DirectorPanel : MonoBehaviour
     private TMP_FontAsset _font;
     private RectTransform _root;
     private float _timeMaxSeconds = 1800f;
+    private bool _blendSliderBound;
     private bool _timeSliderBound;
     private bool _fovSliderBound;
+    private bool _delaySliderBound;
 
     private GameObject _selectedUnit;
     private AirdropData_SO _selectedAirdrop;
@@ -164,15 +168,23 @@ public class DirectorPanel : MonoBehaviour
             _shotImages[i] = btn.targetGraphic as Image;
         }
 
-        if (_blendSlider != null)
+        if (_blendSlider != null && !_blendSliderBound)
         {
-            _blendSlider.SetValueWithoutNotify(SecondsToSlider(DefaultBlendSeconds));
             _blendSlider.onValueChanged.AddListener(OnBlendSliderChanged);
             EnsurePointerUpClearsSelection(_blendSlider);
+            _blendSliderBound = true;
         }
 
         BuildUnits(groups);
         FillAirdrops(airdrops);
+    }
+
+    /// <summary>把外部过渡时长同步到滑动条显示，不触发变更事件。</summary>
+    public void SetBlendValue(float seconds)
+    {
+        float value = Mathf.Clamp(seconds, DirectorMode.MinBlend, DirectorMode.MaxBlend);
+        if (_blendSlider != null) _blendSlider.SetValueWithoutNotify(SecondsToSlider(value));
+        if (_blendLabel != null) _blendLabel.text = $"{value:0.00}s";
     }
 
     /// <summary>时间滑块范围跟随当前昼夜周期；每次开窗由 FreeCameraWnd 调一次。</summary>
@@ -222,6 +234,30 @@ public class DirectorPanel : MonoBehaviour
         float value = Mathf.Clamp(fov, FreeCameraController.FovMin, FreeCameraController.FovMax);
         if (_fovSlider != null) _fovSlider.SetValueWithoutNotify(value);
         if (_fovLabel != null) _fovLabel.text = $"{value:0}°";
+    }
+
+    /// <summary>战备延迟滑块直接以秒为单位（0~10s）；每次开窗由 FreeCameraWnd 调一次。</summary>
+    public void BindAirdropDelay(float currentSeconds)
+    {
+        if (_delaySlider == null) return;
+
+        _delaySlider.minValue = DirectorMode.MinAirdropDelay;
+        _delaySlider.maxValue = DirectorMode.MaxAirdropDelay;
+        if (!_delaySliderBound)
+        {
+            _delaySlider.onValueChanged.AddListener(OnAirdropDelaySliderChanged);
+            EnsurePointerUpClearsSelection(_delaySlider);
+            _delaySliderBound = true;
+        }
+        SetAirdropDelayValue(currentSeconds);
+    }
+
+    /// <summary>把外部延迟同步到滑块显示，不触发变更事件。</summary>
+    public void SetAirdropDelayValue(float seconds)
+    {
+        float value = Mathf.Clamp(seconds, DirectorMode.MinAirdropDelay, DirectorMode.MaxAirdropDelay);
+        if (_delaySlider != null) _delaySlider.SetValueWithoutNotify(value);
+        if (_delayLabel != null) _delayLabel.text = $"{value:0.0}s";
     }
 
     /// <summary>顶部按"分组"生成切换按钮，列表行一次性全建好、靠 SetActive 切组（VLG 忽略 inactive，不留空档）。</summary>
@@ -330,7 +366,8 @@ public class DirectorPanel : MonoBehaviour
 
         foreach (var data in airdrops)
         {
-            if (data == null || data.isHide) continue;
+            if (data == null) continue;
+            // 导演面板列全部战备：isHide 只是"玩家端不出现在可选列表"，这里要能生成它来拍片
             string name = string.IsNullOrEmpty(data.showName) ? data.name : data.showName;
             _airdropRows.Add(CreateRow(_airdropContent, $"{data.ID}  {name}", data, OnAirdropRowClicked));
         }
@@ -359,8 +396,6 @@ public class DirectorPanel : MonoBehaviour
                        $"选中单位：{UnitName(_selectedUnit)}\n选中战备：{AirdropName(_selectedAirdrop)}";
 
         if (_pauseLabel != null) _pauseLabel.text = mode.Paused ? "继续 J" : "暂停 J";
-        // 显示"实际"过渡时长（已被移动速度缩放），拖滑动条时看到的就是最终生效值
-        if (_blendLabel != null) _blendLabel.text = $"{mode.BlendDuration:0.00}s";
 
         if (_shotImages == null) return;
         for (int i = 0; i < _shotImages.Length; i++)
@@ -456,13 +491,16 @@ public class DirectorPanel : MonoBehaviour
         return new Row { background = img, data = data };
     }
 
-    /// <summary>秒数 → 滑动条值（左端最慢、右端最快，符合"往右拖更快"的直觉）。</summary>
+    /// <summary>秒数 → 滑动条值（左端最长、右端最短，符合"往右拖更快"的直觉）。量程与 <see cref="DirectorMode"/> 共用。</summary>
     private static float SecondsToSlider(float seconds)
-        => (MaxBlendSeconds - seconds) / (MaxBlendSeconds - MinBlendSeconds);
+    {
+        float clamped = Mathf.Clamp(seconds, DirectorMode.MinBlend, DirectorMode.MaxBlend);
+        return (DirectorMode.MaxBlend - clamped) / (DirectorMode.MaxBlend - DirectorMode.MinBlend);
+    }
 
     private void OnBlendSliderChanged(float value)
     {
-        float seconds = Mathf.Lerp(MaxBlendSeconds, MinBlendSeconds, value);
+        float seconds = Mathf.Lerp(DirectorMode.MaxBlend, DirectorMode.MinBlend, value);
         BlendChanged?.Invoke(seconds);
         if (_blendLabel != null) _blendLabel.text = $"{seconds:0.00}s";
     }
@@ -477,6 +515,12 @@ public class DirectorPanel : MonoBehaviour
     {
         FovChanged?.Invoke(value);
         if (_fovLabel != null) _fovLabel.text = $"{value:0}°";
+    }
+
+    private void OnAirdropDelaySliderChanged(float value)
+    {
+        AirdropDelayChanged?.Invoke(value);
+        if (_delayLabel != null) _delayLabel.text = $"{value:0.0}s";
     }
 
     /// <summary>滑条松手即清选中，避免它继续吃掉项目里的 A/D（Horizontal）轴。</summary>

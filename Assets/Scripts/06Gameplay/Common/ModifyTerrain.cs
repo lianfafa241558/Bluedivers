@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.MapUtils;
@@ -16,7 +16,7 @@ namespace FPSGame.Gameplay
 /// 运行时挖坑与附加地形修改。
 /// </summary>
 [AddComponentMenu("特效/地形修改")]
-[ExecuteAlways]
+//[ExecuteAlways]
 public class ModifyTerrain : MonoBehaviour
 {
     /// <summary>[Gizmos] 判定"物体已落在自己的地面上"的最大高差（米）。

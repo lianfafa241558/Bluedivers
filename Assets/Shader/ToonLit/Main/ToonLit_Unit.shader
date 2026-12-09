@@ -34,9 +34,9 @@ Shader "ToonLit/ToonLit_Unit"
     Properties
     {
         //[Header(High Level Setting)]
-        [Toggle]_IsFace("Is Face? (请确定这是面部材质)", Float) = 0
+        //[Toggle]_IsFace("Is Face? (请确定这是面部材质)", Float) = 0
 
-        [Toggle(_MAIN_LIGHT_SHADOWS)]_MAIN_LIGHT_SHADOWS("_MAIN_LIGHT_SHADOWS", Float) = 1
+        [HideInInspector][Toggle(_MAIN_LIGHT_SHADOWS)]_MAIN_LIGHT_SHADOWS("_MAIN_LIGHT_SHADOWS", Float) = 1
         _RenderRef("_RenderRef",Int) = 0
        
 
@@ -97,7 +97,7 @@ Shader "ToonLit/ToonLit_Unit"
 
         //[Header(Specular)]
         [Toggle]_UseSpecular("_UseSpecular", Float) = 0
-        [NoScaleOffset]_SpecularMap("_SpecularMap", 2D) = "white" {}
+        [NoScaleOffset]_SpecularMap("_SpecularMap", 2D) = "gray" {}
         [HDR] _SpecularColor("_SpecularColor", Color) = (0,0,0)
          _SpecularMulByBaseColor("_SpecularMulByBaseColor", Range(0,1)) = 0
         _Smoothness ("_Smoothness",Range(1, 32)) = 8//这是平滑度
@@ -127,7 +127,7 @@ Shader "ToonLit/ToonLit_Unit"
         //[Header(Shadow mapping)]
         _ReceiveShadowMappingAmount("_ReceiveShadowMappingAmount", Range(0,1)) = 0.65
         _ReceiveShadowMappingPosOffset("_ReceiveShadowMappingPosOffset", Float) = 0
-        _ShadowMapColor("阴影颜色", Color) = (0.1,0.1,0.1)
+        _ShadowMapColor("背面光源系数", Color) = (0.1,0.1,0.1)
         _FogMaxValue("雾气系数", Range(0,1)) = 1
 
 

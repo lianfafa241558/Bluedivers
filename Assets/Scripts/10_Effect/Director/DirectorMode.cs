@@ -1,4 +1,6 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
 using FPSGame.AI;
@@ -29,13 +31,15 @@ public class DirectorMode : MonoBehaviour
 {
     private const int ShotCount = 9;
 
-    /// <summary>机位过渡的**基准**时长（秒）。实际时长还会按相机移动速度缩放，见 <see cref="BlendDuration"/>。</summary>
-    private const float DefaultBlendBase = 0.35f;
-    private const float MinBlendBase = 0.05f;
-    private const float MaxBlendBase = 1.5f;
+    /// <summary>机位过渡时长（秒）的可调范围与默认值。面板滑条与 <see cref="BlendBase"/> 共用这一段，改这里就够。</summary>
+    public const float MinBlend = 0.1f;
+    public const float MaxBlend = 5f;
+    public const float DefaultBlend = 2f;
 
-    /// <summary>相机默认移动速度：处在这个速度时，实际过渡时长 == 基准值。</summary>
-    private const float ReferenceSpeed = 4f;
+    /// <summary>战备延迟释放（秒）的可调范围与默认值，面板滑条与 <see cref="AirdropDelay"/> 共用这一段。</summary>
+    public const float MinAirdropDelay = 0f;
+    public const float MaxAirdropDelay = 10f;
+    public const float DefaultAirdropDelay = 0f;
 
     /// <summary>倍率档位。默认取 0.2：原来的 0.005 几乎静止，取景与布置都看不出变化。</summary>
     private static readonly float[] RateSteps = { 1f, 0.5f, 0.2f, 0.05f, 0.005f };
@@ -43,12 +47,29 @@ public class DirectorMode : MonoBehaviour
     private const int DefaultRateIndex = 2;
     private const float PickDistance = 2000f;
 
+    /// <summary>倒计时相对落点的抬高量与字号（世界单位）。</summary>
+    private const float CountdownHeight = 6f;
+    private const float CountdownFontSize = 6f;
+    private static readonly Color CountdownColor = new(1f, 0.85f, 0.35f, 1f);
+
     public struct CameraShot
     {
         public bool valid;
         public Vector3 position;
         public Vector3 euler;
         public float fov;
+    }
+
+    /// <summary>排队中的一次延迟释放。落点必须在排队时存下来：拖拽松手后 marker 会被清掉。</summary>
+    private sealed class PendingRelease
+    {
+        public AirdropData_SO data;
+        public Vector3 point;
+        public float remaining;
+        /// <summary>已显示的十分之一秒刻度，用来避免每帧重拼字符串。</summary>
+        public int shownTenth = -1;
+        public Coroutine routine;
+        public TextMeshPro label;
     }
 
     private readonly CameraShot[] _shots = new CameraShot[ShotCount];
@@ -62,10 +83,13 @@ public class DirectorMode : MonoBehaviour
     private bool _paused;
     private DirectorState _stateBeforePointer = DirectorState.Fly;
     private bool _markerVisible = true;
-    private float _blendBase = DefaultBlendBase;
+    private float _blendBase = DefaultBlend;
+    private float _airdropDelay = DefaultAirdropDelay;
 
     private Coroutine _blendRoutine;
     private Coroutine _stepRoutine;
+    /// <summary>排队中的延迟释放（各带一个世界空间倒计时）。</summary>
+    private readonly List<PendingRelease> _pendingReleases = new();
 
     public DirectorState State { get; private set; } = DirectorState.Fly;
 
@@ -102,6 +126,7 @@ public class DirectorMode : MonoBehaviour
     {
         if (_blendRoutine != null) StopCoroutine(_blendRoutine);
         if (_stepRoutine != null) StopCoroutine(_stepRoutine);
+        ClearPendingReleases();
         if (_marker != null) Destroy(_marker.gameObject);
         if (_gizmo != null) Destroy(_gizmo.gameObject);
     }
@@ -131,6 +156,7 @@ public class DirectorMode : MonoBehaviour
             StopCoroutine(_stepRoutine);
             _stepRoutine = null;
         }
+        ClearPendingReleases();   // 关窗/退出导演：还没到点的战备释放全部作废
 
         _paused = false;
         GameRoot.SetTimeScale(1f, false);
@@ -252,24 +278,18 @@ public class DirectorMode : MonoBehaviour
 
     public CameraShot GetShot(int index) => index >= 0 && index < ShotCount ? _shots[index] : default;
 
-    /// <summary>滑动条可调的基准过渡时长（秒）。</summary>
+    /// <summary>滑动条设定的过渡时长（秒）。</summary>
     public float BlendBase => _blendBase;
 
-    /// <summary>
-    /// 当前实际过渡时长：相机飞得越快，跳机位就越干脆（大范围跳转不该慢慢飘）。
-    /// <para>公式 = 基准 × (标准速度 / 当前速度)，钳到 [MinBlendBase, 2s]：速度 4 时等于基准。</para>
-    /// </summary>
-    public float BlendDuration
-    {
-        get
-        {
-            float speed = _controller != null ? _controller.Speed : ReferenceSpeed;
-            float factor = ReferenceSpeed / Mathf.Max(speed, 0.01f);
-            return Mathf.Clamp(_blendBase * factor, MinBlendBase, 2f);
-        }
-    }
+    /// <summary>当前实际过渡时长 = 滑条设定值，与相机飞行速度无关。</summary>
+    public float BlendDuration => _blendBase;
 
-    public void SetBlendBase(float seconds) => _blendBase = Mathf.Clamp(seconds, MinBlendBase, MaxBlendBase);
+    public void SetBlendBase(float seconds) => _blendBase = Mathf.Clamp(seconds, MinBlend, MaxBlend);
+
+    /// <summary>战备拖进场景后的延迟释放时间（秒），0 = 立即释放。</summary>
+    public float AirdropDelay => _airdropDelay;
+
+    public void SetAirdropDelay(float seconds) => _airdropDelay = Mathf.Clamp(seconds, MinAirdropDelay, MaxAirdropDelay);
 
     /// <summary>当前相机视野（度）。</summary>
     public float Fov => _controller != null ? _controller.Fov : FreeCameraController.FovMin;
@@ -428,11 +448,16 @@ public class DirectorMode : MonoBehaviour
         _marker.SetVisualVisible(_markerVisible);
     }
 
-    /// <summary>只切标记显隐、保留落点数据（H 隐藏 UI 面板时一起藏）。</summary>
+    /// <summary>只切标记显隐、保留落点数据（H 隐藏 UI 面板时一起藏）；战备倒计时跟同一开关。</summary>
     public void SetMarkerVisible(bool visible)
     {
         _markerVisible = visible;
         if (_marker != null) _marker.SetVisualVisible(visible);
+        for (int i = 0; i < _pendingReleases.Count; i++)
+        {
+            var label = _pendingReleases[i].label;
+            if (label != null) label.gameObject.SetActive(visible);
+        }
     }
 
     public void ClearMarker()
@@ -624,7 +649,10 @@ public class DirectorMode : MonoBehaviour
         return go;
     }
 
-    /// <summary>在落点释放一次战备（走契约层，不碰 <c>AirdropController</c> 的私有交互链）。</summary>
+    /// <summary>
+    /// 在落点释放一次战备（走契约层，不碰 <c>AirdropController</c> 的私有交互链）。
+    /// <para>▍设了 <see cref="AirdropDelay"/> 就先等再释放；落点拖拽松手后会被清掉，所以这里先把它存下来。</para>
+    /// </summary>
     public void ReleaseAirdrop(AirdropData_SO data)
     {
         if (data == null)
@@ -638,9 +666,105 @@ public class DirectorMode : MonoBehaviour
             return;
         }
 
-        BattleHub.Current.ReleaseAirdrop(MarkerPoint, data.ID);
-        Debug.Log($"[导演] 释放战备 {data.showName}({data.ID}) @ {MarkerPoint}");
+        Vector3 point = MarkerPoint;
+        if (_airdropDelay <= 0f)
+        {
+            ReleaseAirdropAt(point, data);
+            return;
+        }
+
+        Debug.Log($"[导演] 战备 {data.showName}({data.ID}) 将在 {_airdropDelay:0.0}s 后释放 @ {point:F2}");
+        var pending = new PendingRelease
+        {
+            data = data,
+            point = point,
+            remaining = _airdropDelay,
+            label = CreateCountdown(point),
+        };
+        _pendingReleases.Add(pending);
+        pending.routine = StartCoroutine(ReleaseAirdropDelayed(pending));
     }
+
+    /// <summary>倒计时按 <c>Time.deltaTime</c> 走，所以导演倍率会一起缩放、暂停会冻住。</summary>
+    private IEnumerator ReleaseAirdropDelayed(PendingRelease pending)
+    {
+        while (pending.remaining > 0f)
+        {
+            UpdateCountdown(pending);
+            yield return null;
+            pending.remaining -= Time.deltaTime;
+        }
+
+        _pendingReleases.Remove(pending);
+        DestroyCountdown(pending);
+        ReleaseAirdropAt(pending.point, pending.data);
+    }
+
+    private void ReleaseAirdropAt(Vector3 point, AirdropData_SO data)
+    {
+        BattleHub.Current.ReleaseAirdrop(point, data.ID);
+        Debug.Log($"[导演] 释放战备 {data.showName}({data.ID}) @ {point:F2}");
+    }
+
+    #region 战备倒计时
+
+    /// <summary>落点上方的世界空间倒计时（朝向相机），单条释放一个。</summary>
+    private TextMeshPro CreateCountdown(Vector3 point)
+    {
+        var go = new GameObject("DirectorAirdropCountdown", typeof(TextMeshPro));
+        var label = go.GetComponent<TextMeshPro>();
+        label.fontSize = CountdownFontSize;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = CountdownColor;
+        label.raycastTarget = false;
+
+        var t = go.transform;
+        t.position = point + Vector3.up * CountdownHeight;
+        FaceCamera(t);
+        go.SetActive(_markerVisible);
+        return label;
+    }
+
+    private void UpdateCountdown(PendingRelease pending)
+    {
+        if (pending.label == null) return;
+
+        // 只在显示值变化时重拼字符串：每帧拼一次会有 GC 压力
+        int tenth = Mathf.Max(0, Mathf.CeilToInt(pending.remaining * 10f));
+        if (tenth != pending.shownTenth)
+        {
+            pending.shownTenth = tenth;
+            pending.label.text = $"{tenth * 0.1f:0.0}s";
+        }
+        FaceCamera(pending.label.transform);
+    }
+
+    private void FaceCamera(Transform t)
+    {
+        if (_camera == null) return;
+        t.rotation = _camera.transform.rotation;
+    }
+
+    private static void DestroyCountdown(PendingRelease pending)
+    {
+        if (pending.label == null) return;
+        Destroy(pending.label.gameObject);
+        pending.label = null;
+    }
+
+    /// <summary>停止排队中的释放并收掉倒计时（退出导演 / 组件销毁时）。</summary>
+    private void ClearPendingReleases()
+    {
+        for (int i = 0; i < _pendingReleases.Count; i++)
+        {
+            var pending = _pendingReleases[i];
+            if (pending.routine != null) StopCoroutine(pending.routine);
+            DestroyCountdown(pending);
+        }
+        _pendingReleases.Clear();
+    }
+
+    #endregion
 
     #endregion
 }

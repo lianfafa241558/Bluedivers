@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Hercules_Main_ncl
-  m_Shader: {fileID: 4800000, guid: 242d39e501376824a90015d3ae2d01c9, type: 3}
+  m_Shader: {fileID: 4800000, guid: aaf09ecb8941dca4b9b24ee61023dd40, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -43,6 +43,14 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ColourMaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ColourTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -64,6 +72,10 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MouthMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -109,6 +121,8 @@ Material:
     - _CelShadeSoftness: 0.05
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
+    - _ColourScale: 0
+    - _Column: 0
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -121,6 +135,7 @@ Material:
     - _EmissionMulByBaseColor: 1.2
     - _EmissionScale: 1
     - _EnvironmentReflections: 1
+    - _Expression: 0
     - _FixOutlineColor: 0
     - _FogMaxValue: 1
     - _GlossMapScale: 1
@@ -152,12 +167,14 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _TerrainBlending: 0
     - _UVSec: 0
     - _UseAlphaClipping: 1
     - _UseAlphaUV: 1
     - _UseAverNormal: 0
     - _UseColour: 0
     - _UseEmission: 1
+    - _UseMouthMap: 0
     - _UseOcclusion: 0
     - _UseSpecular: 0
     - _UseUV1: 0
@@ -166,6 +183,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _ColourColor: {r: 0, g: 0, b: 0, a: 0}
     - _DissolveValue: {r: 0, g: 0, b: 0, a: 1}
     - _EdgeColor: {r: 32, g: 5.3333335, b: 0, a: 1}
     - _EmissionColor: {r: 4, g: 4, b: 4, a: 1}

@@ -41,25 +41,31 @@ public class CreatEnemy : MonoBehaviour, INetSpawner
     [InspectorName("类别")]
     UnitTier tier;
 
+    private bool _isDuplicate;
+
     private void Awake()
     {
-        var info = new CreateInfo() {
-            tier = tier,
-            range = range,
-            probability = probability,
-            vector = transform.position,
-        };
-
         if (!instance)
         {
             instance = this;
             // 静态队列懒初始化，避免 instance 存在但 queue 未建导致空引用
             queue = new();
         }
+        _isDuplicate = instance != this;
+    }
 
-        // 无论是否首个，都入队到静态队列；非单例对象自身销毁即可
-        queue.Enqueue(info);
-        if (instance != this)
+    private void Start()
+    {
+        // Instantiate 的坐标在 Awake 之后才落到实例上：位置必须放到 Start 再读，
+        // 否则整座巢穴的刷怪点会全部落在 prefab 作者的坐标上。
+        queue.Enqueue(new CreateInfo()
+        {
+            tier = tier,
+            range = range,
+            probability = probability,
+            vector = transform.position,
+        });
+        if (_isDuplicate)
         {
             Destroy(gameObject);
         }

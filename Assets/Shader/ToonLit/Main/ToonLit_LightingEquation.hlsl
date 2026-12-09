@@ -142,10 +142,14 @@ half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half
     
         //高光反射部分
         Light mainLight = GetMainLight();
+        //构造颜色*主光颜色*高光遮罩*高光颜色
         half3 specularResult = lerp(1, surfaceData.albedo, _SpecularMulByBaseColor) * mainLightResult.rgb * surfaceData.tangentAndSpecular.a * _SpecularColor.rgb;
 
         // 猜测1:双通道方向偏移 + 法线强度
         // 构建 TBN 矩阵（切线空间 → 世界空间）
+        //顶点在世界空间的切线、副切线、法线
+        //这里用的是列向量构造（每行是一个基向量）
+        //所以后面用 mul(tangentNormal, TBN)（行向量左乘）而不是 mul(TBN, tangentNormal)
         
         half3x3 TBN = half3x3(
         lightingData.tangentWS,
@@ -156,18 +160,22 @@ half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half
         half3 tangentNormal;
         tangentNormal.xy = (surfaceData.tangentAndSpecular.rg - 0.5) * 2;
         tangentNormal.z = sqrt(1 - saturate(dot(tangentNormal.xy, tangentNormal.xy)));
+
         // 转换到世界空间
         half3 finalNormal = normalize(mul(tangentNormal, TBN));
-
-        float3 R = reflect(-mainLight.direction, finalNormal + _SpecularOffest * lightingData.tangentWS);
+        //return half4(finalNormal, 1);
+        float3 R = reflect(-mainLight.direction, normalize(finalNormal + _SpecularOffest * lightingData.tangentWS));
         float3 V = lightingData.viewDirectionWS;
         //float3 R = reflect(-mainLight.direction, lightingData.normalWS + _SpecularOffest * lightingData.tangentWS);
         //float3 V = lightingData.viewDirectionWS;
         R = normalize(R);
         V = normalize(V);
+        
         specular = specularResult * (smoothstep(0.5 - _SpecularSoftness, 0.5 + _SpecularSoftness, pow(saturate(dot(R, V)), _Smoothness)));
+
         //return half4(finalNormal - lightingData.normalWS + 0.5, 1);
     }
+    //return half4(lightingData.normalWS, 1);
     //return surfaceData.colourMask;
     return ((1 - surfaceData.colourMask) * surfaceData.albedo + (surfaceData.colourMask*colourResult)) * ((_ColourScale)+rawLightSum*(1-_ColourScale)) /**lightingData.shadowCoord*/ + emissionResult + specular;
 

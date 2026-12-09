@@ -69,8 +69,11 @@ public partial class FreeCameraWnd
         _panel.SlowerClicked = () => _director.CycleRate(-1);
         _panel.FasterClicked = () => _director.CycleRate(1);
         _panel.BlendChanged = seconds => _director.SetBlendBase(seconds);
+        _panel.SetBlendValue(_director.BlendBase);
         _panel.TimeChanged = OnTimeSliderChanged;
         _panel.FovChanged = fov => _director.SetFov(fov);
+        _panel.AirdropDelayChanged = seconds => _director.SetAirdropDelay(seconds);
+        _panel.BindAirdropDelay(_director.AirdropDelay);
 
         // 列表拖到场景放置（Unity 场景视图那种手感）：拖拽中实时跟落点，松手才生成
         _panel.RowDragBegan = (data, screenPos) => _director.BeginPlacement();
