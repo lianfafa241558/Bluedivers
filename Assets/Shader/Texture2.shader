@@ -8,6 +8,9 @@ Shader "LX/Texture2"
         [Toggle(_Transpose)]_Transpose("_Transpose", Int) = 0
         [HDR] _BaseColor("_BaseColor", Color) = (1,1,1,1)
 
+        _EmissTex("_EmissTex", 2D) = "black" {}
+        [HDR] _EmissColor("_EmissColor", Color) = (0,0,0,1)
+
         [HDR] _HitColor("_HitColor", Color) = (0,0,0,0)
         _RenderRef("_RenderRef",Int) = 0
         [Enum(UnityEngine.Rendering.CompareFunction)]_ZTestMode("ZTestMode", Float) = 4
@@ -64,6 +67,8 @@ Shader "LX/Texture2"
         CBUFFER_START(UnityPerMaterial)//基础共享参数
             sampler2D _MainTex;
             float4 _MainTex_ST;
+            sampler2D _EmissTex;
+            float4 _EmissTex_ST;
             sampler2D _AlphaMap;
             float4 _AlphaMap_ST;
             float _FresnelScale;
@@ -84,8 +89,9 @@ Shader "LX/Texture2"
             half3 _EdgeColor;
         CBUFFER_END
         UNITY_INSTANCING_BUFFER_START(Props)//变化实例参数
-                UNITY_DEFINE_INSTANCED_PROP(float4, _BaseColor)
-                UNITY_DEFINE_INSTANCED_PROP(float4, _HitColor)
+        UNITY_DEFINE_INSTANCED_PROP(float4, _BaseColor)
+        UNITY_DEFINE_INSTANCED_PROP(float4, _EmissColor)
+        UNITY_DEFINE_INSTANCED_PROP(float4, _HitColor)
         UNITY_INSTANCING_BUFFER_END(Props)
 
 
@@ -200,6 +206,9 @@ Shader "LX/Texture2"
         half4 frag(v2f i) : SV_Target
         { 
             UNITY_SETUP_INSTANCE_ID(i);
+
+            half4 emissCol = tex2D(_EmissTex, i.uv/_MainTex_ST.xy*_EmissTex_ST.xy+_EmissTex_ST.zw);
+
             #if _UseMoveST
                 if(_MoveX){
                     i.uv.x+=(_Time.x * _MoveSpeed*_MainTex_ST.x/_TimeScale);
@@ -215,6 +224,7 @@ Shader "LX/Texture2"
             // 小于 threshold 置 0，大于等于 threshold 保持原值
             //col *= step(0.01, col); 
             col*= (UNITY_ACCESS_INSTANCED_PROP(Props, _BaseColor)+UNITY_ACCESS_INSTANCED_PROP(Props, _HitColor))*i.color; 
+            col+= UNITY_ACCESS_INSTANCED_PROP(Props, _EmissColor)*emissCol; 
 
         #if _UseAlphaClipping
             // 与 ToonLit 完全一致的溶解：遮罩值小于 dissolve 的区域被裁掉，交界处叠 _EdgeColor

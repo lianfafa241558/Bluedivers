@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace FPSGame.AI
@@ -11,8 +11,7 @@ namespace FPSGame.AI
     [CreateAssetMenu(fileName = "EFX_", menuName = "Data/敌人特效")]
     public class EnemyFxData_SO : ScriptableObject
     {
-        [Header("MPB 颜色闪变")]
-        [Tooltip("与旧 prefab 内联 rendererSet 对应；条目材质留空时使用组件 fxMaterial，运行时逐实例构建私有状态")]
+        [InspectorName("MPB 颜色闪变")]
         public List<RendererSetConfig> rendererSet = new();
     }
 }

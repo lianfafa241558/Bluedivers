@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace FPSGame.AI
@@ -20,7 +20,6 @@ namespace FPSGame.AI
     public class RendererSetConfig
     {
         /// <summary>目标材质：Init 时按 sharedMaterials[i] == material 匹配渲染器槽位</summary>
-        [InspectorName("目标材质")]
         public Material material;
         /// <summary>MPB 变化类型</summary>
         [InspectorName("变化类型")]

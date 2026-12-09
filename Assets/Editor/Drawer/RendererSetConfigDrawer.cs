@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace FPSGame.AI
@@ -57,10 +57,10 @@ namespace FPSGame.AI
 
         private void DrawSwitchProperties(Rect position, SerializedProperty property, ref float y)
         {
-            EditorGUI.PropertyField(
-                new Rect(position.x, y, position.width, lineHeight),
-                property.FindPropertyRelative("material"));
-            y += lineHeight * 1.1f;
+            //EditorGUI.PropertyField(
+            //    new Rect(position.x, y, position.width, lineHeight),
+            //    property.FindPropertyRelative("material"));
+            //y += lineHeight * 1.1f;
             EditorGUI.PropertyField(
                 new Rect(position.x, y, position.width, lineHeight),
                 property.FindPropertyRelative("colorName"));
@@ -91,10 +91,10 @@ namespace FPSGame.AI
                 property.FindPropertyRelative("occasion"));
             y += lineHeight;
 
-            EditorGUI.PropertyField(
-                new Rect(position.x, y, position.width, lineHeight),
-                property.FindPropertyRelative("material"));
-            y += lineHeight;
+            //EditorGUI.PropertyField(
+            //    new Rect(position.x, y, position.width, lineHeight),
+            //    property.FindPropertyRelative("material"));
+            //y += lineHeight;
 
             EditorGUI.PropertyField(
                 new Rect(position.x, y, position.width, lineHeight),

@@ -48,6 +48,7 @@ MonoBehaviour:
   DetectionRange: 50
   HearingRange: 25
   AttackRange: 20
+  MinAttackRange: 0
   AlertRange: 30
   Lazy: 0
   RespondWarning: 1
@@ -298,7 +299,7 @@ MonoBehaviour:
     - Key: 54
       Value: 0.5
     - Key: 10
-      Value: 1
+      Value: 1.5
   BulletFlag: 8
   Damages:
   - BulletPrefab: {fileID: 5073166806115291562, guid: ea318fa2bbe1cd645bb5dcb5aeddbeae,
@@ -323,7 +324,7 @@ MonoBehaviour:
     ExplosionRange: 0.6
     DestructeRadius: 0
     ShockwaveRadius: 1
-    ShockwaveForce: 10
+    ShockwaveForce: 6
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -378,6 +379,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 1
   allowShowGizmos: 0
+  sharedCooldown: 1
 --- !u!1 &8720613748018467399
 GameObject:
   m_ObjectHideFlags: 0
@@ -434,6 +436,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 5
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -457,11 +460,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   turrets:
+  - type: 1
+    chassis: {fileID: 3492469988191374216}
+    barrel: {fileID: 5537252160421092500}
+    weapon: {fileID: 5851339958090843281}
+    aimSharpness: 180
+    autoRotateSpeed: 0
+    detectionFireDelay: 0.5
+    minAttackRange: 0
+    limitRotation: 0
+    limitFollow: {fileID: 0}
+    verticalLimitRotation: 0
+    allowDeviation: 0.1
+    barrelSetOffset: {x: 0, y: 0, z: 0, w: 1}
+    dot: 1
+    meleeRangeThreshold: 5
   - type: 0
-    chassis: {fileID: 3629215092102331176}
+    chassis: {fileID: 8156912297280783977}
     barrel: {fileID: 8156912297280783977}
     weapon: {fileID: 5106873524519412193}
-    aimSharpness: 90
+    aimSharpness: 180
     autoRotateSpeed: 0
     detectionFireDelay: 0.5
     minAttackRange: 3
@@ -563,7 +581,7 @@ NavMeshAgent:
   m_Speed: 4
   m_Acceleration: 8
   avoidancePriority: 50
-  m_AngularSpeed: 90
+  m_AngularSpeed: 180
   m_StoppingDistance: 0.2
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
@@ -620,7 +638,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Animator: {fileID: 4156679109492260059}
   fxData: {fileID: 11400000, guid: 9f20c69355625ba4f8d7590b6b34988a, type: 2}
-  fxEvent: {fileID: 11400000, guid: 97fb14bbb459ba34e9445874ed6cbc7f, type: 2}
+  fxEvent: {fileID: 11400000, guid: c0fa1f6cff57cc84a8dc071c26028902, type: 2}
   fxMaterial: {fileID: 2100000, guid: 1123bd18e9fd0004da85402c95d1add5, type: 2}
   events: []
   BirthMaterial: {fileID: 0}

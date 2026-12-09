@@ -257,7 +257,9 @@ public class ToonLitMainShaderGUI : ShaderGUI
 
             MaterialProperty specMap = FindProperty("_SpecularMap", properties);
             MaterialProperty specColor = FindProperty("_SpecularColor", properties);
-            materialEditor.TexturePropertySingleLine(new GUIContent("高光贴图", "高光贴图"), specMap, specColor);
+            materialEditor.TexturePropertySingleLine(new GUIContent("高光切线和强度贴图", "高光贴图"), specMap, specColor);
+
+            EditorGUILayout.HelpBox("RG为切线xy强度，a为遮罩", MessageType.Info);
 
             MaterialProperty _Smoothness = FindProperty("_Smoothness", properties);
             materialEditor.ShaderProperty(_Smoothness, "平滑度");

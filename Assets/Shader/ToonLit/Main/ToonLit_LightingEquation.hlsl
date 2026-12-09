@@ -154,7 +154,7 @@ half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half
         );
         // 从贴图获取切线空间法线
         half3 tangentNormal;
-        tangentNormal.xy = (surfaceData.tangentAndSpecular.rg - 0.5) * 1;
+        tangentNormal.xy = (surfaceData.tangentAndSpecular.rg - 0.5) * 2;
         tangentNormal.z = sqrt(1 - saturate(dot(tangentNormal.xy, tangentNormal.xy)));
         // 转换到世界空间
         half3 finalNormal = normalize(mul(tangentNormal, TBN));
@@ -165,9 +165,8 @@ half3 CompositeAllLightResults(half3 indirectResult, half3 mainLightResult, half
         //float3 V = lightingData.viewDirectionWS;
         R = normalize(R);
         V = normalize(V);
-        
         specular = specularResult * (smoothstep(0.5 - _SpecularSoftness, 0.5 + _SpecularSoftness, pow(saturate(dot(R, V)), _Smoothness)));
-  
+        //return half4(finalNormal - lightingData.normalWS + 0.5, 1);
     }
     //return surfaceData.colourMask;
     return ((1 - surfaceData.colourMask) * surfaceData.albedo + (surfaceData.colourMask*colourResult)) * ((_ColourScale)+rawLightSum*(1-_ColourScale)) /**lightingData.shadowCoord*/ + emissionResult + specular;

@@ -24,6 +24,7 @@ Shader "ToonLit/ToonLit_Hair"
         
         //[Header(Specular)]
         [Toggle]_UseSpecular("_UseSpecular", Float) = 0
+        //RG是切线空间法线，a是遮罩
         [NoScaleOffset]_SpecularMap("_SpecularMap", 2D) = "white" {}
         [HDR] _SpecularColor("_SpecularColor", Color) = (0,0,0)
          _SpecularMulByBaseColor("_SpecularMulByBaseColor", Range(0,1)) = 0

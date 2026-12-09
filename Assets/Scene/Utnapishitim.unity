@@ -3882,6 +3882,29 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 14, y: 3, z: 0.5}
   m_Center: {x: -8.7, y: 0, z: 0}
+--- !u!114 &128854393
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 365993726}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 1
+        emittScale: 1
 --- !u!1 &130700905
 GameObject:
   m_ObjectHideFlags: 0
@@ -14791,10 +14814,18 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 923562647}
+    - targetCorrespondingSourceObject: {fileID: 5201617484546981887, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 923562651}
     - targetCorrespondingSourceObject: {fileID: 2856176047129400152, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 923562648}
+    - targetCorrespondingSourceObject: {fileID: 2856176047129400152, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 923562650}
     - targetCorrespondingSourceObject: {fileID: 1092179050124001086, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
         type: 3}
       insertIndex: -1
@@ -14803,6 +14834,10 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 341193267}
+    - targetCorrespondingSourceObject: {fileID: 8134837689134937748, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 128854393}
     - targetCorrespondingSourceObject: {fileID: 8042275409720694268, guid: 56e353399cadebd4ab1dbcbc49bac3ac,
         type: 3}
       insertIndex: -1
@@ -14999,6 +15034,52 @@ MonoBehaviour:
       data:
         fieldName: _EmissionScale
         speedScale: 0.2
+        emittScale: 1
+--- !u!114 &923562650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 268041781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 1
+        emittScale: 1
+--- !u!114 &923562651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 365993727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 1
         emittScale: 1
 --- !u!4 &946629771 stripped
 Transform:
@@ -20027,6 +20108,7 @@ GameObject:
   - component: {fileID: 1482934036}
   - component: {fileID: 1482934035}
   - component: {fileID: 1482934034}
+  - component: {fileID: 1482934037}
   m_Layer: 3
   m_Name: cabin1
   m_TagString: Untagged
@@ -20129,6 +20211,29 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1482934032}
   m_Mesh: {fileID: -4127317031692097821, guid: 56e353399cadebd4ab1dbcbc49bac3ac, type: 3}
+--- !u!114 &1482934037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1482934032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6948e7847167a014fbcf292ba2cafc23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  modifies:
+  - rid: 1259320267568316431
+  references:
+    version: 2
+    RefIds:
+    - rid: 1259320267568316431
+      type: {class: EmittController/ScaleModify, ns: FPSGame.EffectComp, asm: 05_EffectComp}
+      data:
+        fieldName: _EmissionScale
+        speedScale: 1
+        emittScale: 1
 --- !u!1 &1489109882
 GameObject:
   m_ObjectHideFlags: 0
@@ -46904,11 +47009,6 @@ MonoBehaviour:
   _daySkyLuma: 0.32
   _castCloudShadow: 1
   _cloudShadowLayerIndex: -1
-  _cloudShadowStrength: 0.55
-  _cloudShadowColor: {r: 0.58, g: 0.64, b: 0.86, a: 1}
-  _cloudShadowFadeStart: 3000
-  _cloudShadowFadeEnd: 12000
-  _cloudShadowSteps: 2
   _useWeatherLink: 1
   _useHazeLink: 1
   _useFogColorAsHaze: 1

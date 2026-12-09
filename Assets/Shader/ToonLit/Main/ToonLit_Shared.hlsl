@@ -520,10 +520,13 @@ void DoClipTestToTargetAlphaValue(half alpha) //进行Clip以确定Alpha值(透�
 ToonSurfaceData InitializeSurfaceData(Varyings input)
 {
     ToonSurfaceData output;
+
     // albedo & alpha
     float4 baseColorFinal;
     baseColorFinal = GetFinalBaseColor(input);
+ 
     output.albedo = baseColorFinal.rgb;
+
     output.alpha = baseColorFinal.a;
     output.tangentAndSpecular = GetFinalSpecular(input);
     //if (input.uv.x > _DissolveValue) output.alpha = 0;

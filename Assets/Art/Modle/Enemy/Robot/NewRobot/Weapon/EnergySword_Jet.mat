@@ -21,21 +21,21 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: EnergySword_Jet
-  m_Shader: {fileID: 4800000, guid: f257f2ec0c2167c48859a067ac00b592, type: 3}
+  m_Shader: {fileID: 4800000, guid: 66c4b52bd1e641148b0a113c6f0c8acb, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _UnityFogEnable
+  - _MY_FOG_ENABLE
   m_InvalidKeywords:
   - _MAIN_LIGHT_SHADOWS
-  - _MY_FOG_ENABLE
   - _REVERSEOCCLUSIONCOLOR_ON
   - _USEEMISSION_ON
+  - _UnityFogEnable
   - _UseUV1
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: 3000
+  m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -86,14 +86,18 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _EmissTex:
+        m_Texture: {fileID: 2800000, guid: 1db14d489aeca5945b132bdca520afd1, type: 3}
+        m_Scale: {x: 0.1, y: 0.5}
+        m_Offset: {x: 0.05, y: 0.5}
     - _EmissionMap:
         m_Texture: {fileID: 2800000, guid: afce8d7a41dae244f8d09ebb065c4549, type: 3}
         m_Scale: {x: 10, y: 10}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: a0fb0ddb62a807949a7a4f6185b9f7f2, type: 3}
-        m_Scale: {x: 0.5, y: 1}
-        m_Offset: {x: 0.5, y: 0}
+        m_Texture: {fileID: 2800000, guid: 1e384e30b7053f94dbfb75de4a5dd3f5, type: 3}
+        m_Scale: {x: 1.5, y: 1.5}
+        m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -161,7 +165,7 @@ Material:
     - _DetailNormalMapScale: 1
     - _DirectLightMultiplier: 1
     - _Discoloration: 0
-    - _DstBlend: 1
+    - _DstBlend: 0
     - _EdgeWidth: 0.05
     - _EmissionMaskAddite: 0
     - _EmissionMulByBaseColor: 1
@@ -239,15 +243,16 @@ Material:
     - _WorkflowMode: 1
     - _ZTestMode: 4
     - _ZWrite: 1
-    - _ZWriteMode: 0
+    - _ZWriteMode: 1
     m_Colors:
     - _Alpha1UVSpeed: {r: 0.1, g: 0.1, b: 0, a: 0}
     - _Alpha2UVSpeed: {r: 0.2, g: 0.2, b: 0, a: 0}
-    - _BaseColor: {r: 16, g: 16, b: 16, a: 1}
+    - _BaseColor: {r: 11.984314, g: 1.5979086, b: 0, a: 1}
     - _Color: {r: 47.937256, g: 6.3916345, b: 0, a: 1}
     - _ColourColor: {r: 0, g: 0, b: 0, a: 0}
     - _DissolveValue: {r: 0, g: 0, b: 0, a: 1}
     - _EdgeColor: {r: 16.948381, g: 7.1789536, b: 0.15988775, a: 1}
+    - _EmissColor: {r: 11.984314, g: 1.5979086, b: 0, a: 1}
     - _EmissionColor: {r: 2.9960787, g: 2.9960787, b: 2.9960787, a: 1}
     - _EmissionMapChannelMask: {r: 1, g: 0, b: 0, a: 0}
     - _HitColor: {r: 0, g: 0, b: 0, a: 1}
