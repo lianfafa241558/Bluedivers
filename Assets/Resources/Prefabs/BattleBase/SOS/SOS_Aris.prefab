@@ -499,8 +499,8 @@ MonoBehaviour:
     dot: 0
     meleeRangeThreshold: 0
   _followSpeed: 6
-  _stopDistance: 12
-  _resumeDistance: 15
+  _stopDistance: 1200
+  _resumeDistance: 1500
   _lookAtTargetInStay: 0
   _mountPoint: {fileID: 2869977105195576642}
   _switchInterval: 5
@@ -904,7 +904,7 @@ MonoBehaviour:
     - Key: 16
       Value: 2.5
     - Key: 1
-      Value: 750
+      Value: -1
   BulletFlag: 0
   Damages:
   - BulletPrefab: {fileID: 6427322605795972283, guid: 38aa19c9c455044469210cff8480ccb7,
@@ -1590,7 +1590,7 @@ MonoBehaviour:
   cfg:
     _fakeAttrs:
     - Key: 0
-      Value: 300
+      Value: -1
     - Key: 1
       Value: 50
     - Key: 2
