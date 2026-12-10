@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: grenade_Normal
-  m_Shader: {fileID: 4800000, guid: 242d39e501376824a90015d3ae2d01c9, type: 3}
+  m_Shader: {fileID: 4800000, guid: a7fbe553f0e1f9441ba4441d30077597, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -41,6 +41,14 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ColourMaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ColourTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -65,6 +73,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _MouthMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _OcclusionMap:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -78,7 +90,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SpecularMap:
-        m_Texture: {fileID: 2800000, guid: d194854d61472d744b8684ceab84264a, type: 3}
+        m_Texture: {fileID: 2800000, guid: f47007a30debf2d41b99a3ae44e7361a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
@@ -107,6 +119,8 @@ Material:
     - _CelShadeSoftness: 0.05
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
+    - _ColourScale: 0
+    - _Column: 0
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -119,6 +133,7 @@ Material:
     - _EmissionMulByBaseColor: 0
     - _EmissionScale: 1
     - _EnvironmentReflections: 1
+    - _Expression: 0
     - _FixOutlineColor: 0
     - _FogMaxValue: 1
     - _GlossMapScale: 1
@@ -133,7 +148,7 @@ Material:
     - _OcclusionRemapEnd: 1
     - _OcclusionRemapStart: 0
     - _OcclusionStrength: 1
-    - _OutlineWidth: 2.5
+    - _OutlineWidth: 4
     - _OutlineZOffset: 0.0001
     - _Parallax: 0.02
     - _QueueOffset: 0
@@ -141,21 +156,23 @@ Material:
     - _ReceiveShadowMappingPosOffset: 0
     - _ReceiveShadows: 1
     - _RenderRef: 0
-    - _Smoothness: 0.4472136
+    - _Smoothness: 2
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
-    - _SpecularMulByBaseColor: 0
+    - _SpecularMulByBaseColor: 0.5
     - _SpecularOffest: 0
     - _SpecularSoftness: 0.05
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _TerrainBlending: 0
     - _UVSec: 0
     - _UseAlphaClipping: 0
     - _UseAlphaUV: 0
     - _UseAverNormal: 1
     - _UseColour: 0
     - _UseEmission: 0
+    - _UseMouthMap: 0
     - _UseOcclusion: 0
     - _UseSpecular: 1
     - _UseUV1: 0
@@ -164,6 +181,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
     - _Color: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+    - _ColourColor: {r: 0, g: 0, b: 0, a: 0}
     - _DissolveValue: {r: 0, g: 0, b: 0, a: 1}
     - _EdgeColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
@@ -171,7 +189,7 @@ Material:
     - _HitColor: {r: 0, g: 0, b: 0, a: 1}
     - _IndirectLightMinColor: {r: 0.09999997, g: 0.09999997, b: 0.09999997, a: 1}
     - _OcclusionMapChannelMask: {r: 1, g: 0, b: 0, a: 0}
-    - _OutlineColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _OutlineColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
     - _ShadowMapColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
     - _SpecularColor: {r: 0.05, g: 0.05, b: 0.05, a: 1}

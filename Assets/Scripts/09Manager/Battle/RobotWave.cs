@@ -8,6 +8,8 @@ using UnityEngine;
 using FPSGame.Utils;
 using FPSGame.Audio;
 using FPSGame.Gameplay;
+using PEMaths;
+using UnityEngine.Events;
 using Random = System.Random;
 
 namespace FPSGame.Managers
@@ -19,10 +21,13 @@ namespace FPSGame.Managers
     public class RobotWave : WaveBase
     {
         /// <summary>鹰到达等待点后多久投放单位(秒)</summary>
-        const float DropDelay = 3f;
+        const float DropDelay = 4f;
 
         /// <summary>每船人口上限</summary>
         const int MaxPopulation = 16;
+
+        /// <summary>运输船在投放前已被击落 ⇒ 舱内每个单位受到的伤害(算在击落它的人头上)</summary>
+        const int LostShipDamage = 2000;
 
         class EagleGroupInfo
         {
@@ -30,6 +35,9 @@ namespace FPSGame.Managers
             public List<GameObject> unitObjects;
             public float waitStartTime; // -1表示尚未进入等待阶段
             public bool dropped;
+            public bool eagleDead;      // 运输船在投放前已死亡
+            public GameObject killer;   // 击落者(起源优先，缺省用直接来源)
+            public UnityAction<GameObject, GameObject> dieHandler;
         }
 
         List<EagleGroupInfo> groups;
@@ -61,10 +69,13 @@ namespace FPSGame.Managers
         {
             foreach (var g in groups)
             {
-                if (g.eagle && !g.dropped && g.eagle.TryGetComponent(out PhoenixEagleController ctrl))
+                if (!g.eagle) continue;
+
+                if (!g.dropped && g.eagle.TryGetComponent(out PhoenixEagleController ctrl))
                 {
                     ctrl.onWait.RemoveAllListeners();
                 }
+                UnhookEagleDeath(g);
             }
             groups.Clear();
             pending?.Clear();
@@ -208,6 +219,17 @@ namespace FPSGame.Managers
                 });
             }
 
+            // 运输船可能被提前击落：记下击落者，投放时让舱内单位吃这份伤害(见 DropGroupUnits)
+            if (eagle.TryGetComponent(out IHealth eagleHealth))
+            {
+                group.dieHandler = (caused, origin) =>
+                {
+                    group.eagleDead = true;
+                    group.killer = origin != null ? origin : caused;
+                };
+                eagleHealth.OnDie += group.dieHandler;
+            }
+
             SpawnSelectedUnits(selected, group);
         }
 
@@ -270,6 +292,10 @@ namespace FPSGame.Managers
         {
             if (!group.eagle) return;
 
+            // 运输船在投放前已被击落 ⇒ 舱内单位落地即吃一次伤害。
+            // ⚠ 只由权威端(房主/单机)结算：成员端这些单位是房主那份的镜像，本地再扣一次就是两份伤害。
+            bool shipLost = group.eagleDead && FPSGame.Data.BattleState.IsTickDamageAuthority;
+
             foreach (var unit in group.unitObjects)
             {
                 if (!unit) continue;
@@ -284,7 +310,32 @@ namespace FPSGame.Managers
 
                 // 设置长期落点：到达后不移除，途中被中断(回Idle)会继续走向该点
                 SetUnitHome(unit);
+
+                if (shipLost) DamageLostShipUnit(unit, group.killer);
             }
+
+            UnhookEagleDeath(group);
+        }
+
+        /// <summary>运输船被击落：舱内单位受到固定真实伤害，击杀归属记在击落运输船的人头上</summary>
+        static void DamageLostShipUnit(GameObject unit, GameObject killer)
+        {
+            if (!unit.TryGetComponent(out IHealth health)) return;
+
+            var groups = new List<SKVP<DamageTypeEnum, PEInt>>(1)
+            {
+                new SKVP<DamageTypeEnum, PEInt>(DamageTypeEnum.Real, (PEInt)LostShipDamage)
+            };
+            var args = DamageSettleArgs.Of(groups, killer == null, killer, null, unit.transform.position);
+            health.TakeDamage(in args);
+        }
+
+        /// <summary>解除运输船的死亡监听(投放完成 / 波次结束时调用，可重复调用)</summary>
+        static void UnhookEagleDeath(EagleGroupInfo group)
+        {
+            if (group.dieHandler == null) return;
+            if (group.eagle && group.eagle.TryGetComponent(out IHealth health)) health.OnDie -= group.dieHandler;
+            group.dieHandler = null;
         }
     }
 }

@@ -59,7 +59,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3659034459353997655}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -178,8 +178,8 @@ MonoBehaviour:
   MuzzleFlashPrefab: {fileID: 0}
   FlashSizeScale: 1
   UnparentMuzzleFlash: 0
-  SFXRange: 20
-  FireNoiseRadius: 20
+  SFXRange: 30
+  FireNoiseRadius: 2
   LastMuzzleIndex: 0
   ShootSfx: {fileID: 8300000, guid: 53d2238f4c4b2aa4f8e559c7af9e0126, type: 3}
   UseContinuousShootSound: 0
@@ -363,7 +363,7 @@ PrefabInstance:
     - target: {fileID: 3448371196853807671, guid: 9591172017230444d81599c10f9c6ed4,
         type: 3}
       propertyPath: _simulateAllSegments
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6755055175216188154, guid: 9591172017230444d81599c10f9c6ed4,
         type: 3}

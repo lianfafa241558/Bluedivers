@@ -29,6 +29,11 @@ namespace FPSGame.AI
         [SerializeField]
         GameObject go;
 
+        [InspectorName("爆炸中心点")]
+        [SerializeField]
+        Transform CenterPoint;
+
+
         [SerializeField]
         I_AIController controller => go.GetComponent<I_AIController>();
         [InspectorName("使用难度增幅")]
@@ -82,7 +87,7 @@ namespace FPSGame.AI
             //if(DamageData.ImpactSfx) AudioSvc.PlaySound(new(DamageData.ImpactSfx, transform.position, DamageData.SoundRadius, AudioGroups.Weapon));
             //if (DamageData.ImpactVfx) FPSGame.Core.VfxPool.Creat(DamageData.ImpactVfx, transform.position, transform.rotation, null);
             FpsHelper.Hit(new ProjectileHitData {
-                pos = controller.CenterPos+ DamageData.ImpactVfxSpawnOffset*Vector3.up,
+                pos = (CenterPoint?CenterPoint.position:controller.CenterPos)+ DamageData.ImpactVfxSpawnOffset*Vector3.up,
                 normal = Vector3.up,
                 collider = null,//不产生直击伤害，仅范围伤害
                 data = DamageData,
