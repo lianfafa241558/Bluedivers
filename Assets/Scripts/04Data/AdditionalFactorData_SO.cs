@@ -8,8 +8,9 @@ namespace FPSGame.Data
     /// <summary>
     /// 附加因素配置：一种"本局额外压到某个任务点上"的敌方阵营（喷射旅 / 焚化兵团 …）。
     ///
-    /// <para>▍谁派它：<c>TaskManager.CreatAllTask</c> —— 每张图从 <c>MapData_SO.additionalFactors</c>
-    /// 里取出枚举，随机摊到本图**已启用**的任务点上（不同枚举可叠同一点，同一枚举只派一次），
+    /// <para>▍谁派它：<c>TaskManager.CreatAllTask</c> —— 先照抄任务点自带的
+    /// <c>MapData_SO.MapItemInfo.additionalFactors</c>，再把 <c>MapData_SO.additionalFactors</c>
+    /// 随机摊到本图已启用的任务点上（跳过已满 <c>TaskManager.MaxFactorsPerPoint</c> 的点与同枚举重复），
     /// 结果落在 <c>TaskCfg.additionalFactors</c>，选图界面按它点亮任务标记上的附加图标。</para>
     ///
     /// <para>▍为什么按枚举建索引（与 <see cref="CampData_SO"/> 同口径）：地图只存轻量枚举，
@@ -47,5 +48,36 @@ namespace FPSGame.Data
         [Foldout("波次", true)]
         [InspectorName("波次模板")]
         public List<CampData_SO.TierCfg> template;
+
+        /// <summary>区域：占地百分比（占本图可玩矩形面积，0 = 本因素不生成区域）</summary>
+        [Foldout("区域", true)]
+        [InspectorName("占地面积百分比")]
+        [Range(0, 100)]
+        public int AreaPercent;
+
+        /// <summary>区域：街道宽度（米）</summary>
+        [InspectorName("街道宽度（米）")]
+        public int StreetWidth = 12;
+
+        /// <summary>区域：街区目标尺寸（米），用于自动推算纵横街道条数</summary>
+        [InspectorName("街区目标尺寸（米）")]
+        public int BlockSize = 40;
+
+        /// <summary>区域：入口数量（0 = 全封闭）</summary>
+        [InspectorName("入口数量")]
+        [Range(0, 4)]
+        public int EntranceCount = 1;
+
+        /// <summary>区域：建筑预制体（Value = 宽 × 深，米）</summary>
+        [InspectorName("建筑预制体")]
+        public List<SKVP<GameObject, Vector2>> BuildingPrefabs;
+
+        /// <summary>区域：入口预制体（Value = 沿墙长度 × 厚度，米）</summary>
+        [InspectorName("入口预制体")]
+        public List<SKVP<GameObject, Vector2>> EntrancePrefabs;
+
+        /// <summary>区域：围墙预制体（Value = 沿墙长度 × 厚度，米）</summary>
+        [InspectorName("围墙预制体")]
+        public List<SKVP<GameObject, Vector2>> WallPrefabs;
     }
 }

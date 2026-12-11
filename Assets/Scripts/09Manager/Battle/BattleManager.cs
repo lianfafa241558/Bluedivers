@@ -41,6 +41,7 @@ namespace FPSGame.Managers
         public BattleRoleManager BRCont;
         public WaveManager WaveCont;
         public MissionController MissionCont;
+        public RegionController RegionCont;
         public PatrolContriller PatrolCont;
         public PathRequestManager RequestManager;
         public WeatherSystem WeatherCont;
@@ -201,6 +202,11 @@ namespace FPSGame.Managers
 
             ACCont = new GameObject("ActorsManager").AddComponent<ActorsManager>();
             ACCont.transform.SetParent(transform);
+
+            RegionCont = new GameObject("RegionController").AddComponent<RegionController>();
+            RegionCont.transform.SetParent(transform);
+            RegionCont.Init(mapRoot);
+            yield return RegionCont.WaitForInitialization();
 
             MissionCont = new GameObject("MissionController").AddComponent<MissionController>();
             MissionCont.Init(MissionInitMode.GenerateFromData);

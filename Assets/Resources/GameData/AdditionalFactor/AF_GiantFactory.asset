@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c697c88c8f085b14da47ce54253eff3f, type: 3}
+  m_Name: AF_GiantFactory
+  m_EditorClassIdentifier: 
+  type: 6
+  ShowName: "\u5DE8\u578B\u673A\u5668\u4EBA\u5DE5\u5382"
+  Sprite: {fileID: 21300000, guid: 53a2928c2ab5c6b45916829efce4d350, type: 3}
+  Color: {r: 0.6, g: 0.48000002, b: 0.55999994, a: 1}
+  Desc: "\u51EF\u6492\u96C6\u56E2\u5728\u6B64\u5EFA\u7ACB\u4E86\u5DE8\u578B\u7684\u673A\u5668\u4EBA\u5DE5\u5382\uFF0C\u5E76\u6D3E\u9063\u4E86\u5927\u91CF\u90E8\u961F\u9A7B\u5B88\u3002"
+  template: []
+  AreaPercent: 0
+  StreetWidth: 12
+  BlockSize: 40
+  EntranceCount: 1
+  BuildingPrefabs: []
+  EntrancePrefabs: []
+  WallPrefabs:
+  - Key: {fileID: 4948693380395225597, guid: 5219ab37b554c0645af902a34303654f, type: 3}
+    Value: {x: 10, y: 5}

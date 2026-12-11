@@ -111,6 +111,7 @@ MonoBehaviour:
   DetectionRange: 50
   HearingRange: 25
   AttackRange: 50
+  MinAttackRange: 0
   AlertRange: 30
   Lazy: 0
   RespondWarning: 1
@@ -179,6 +180,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 5
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -253,6 +255,7 @@ MonoBehaviour:
   AttackStopDistanceRatio: 0.3
   MaintainMaxDis: 0
   EncircleDistance: 8
+  DetectNavDelay: 0
   PatrolSpeed: 2
   BewareSpeed: 3
   BewareReachRadius: 2
@@ -288,6 +291,7 @@ MonoBehaviour:
   team: 2
   threat: 1
   pops: 12
+  minSpawnDifficulty: 3
   aimPoint: {fileID: 1467628501345813065}
   UseHpBar: 1
   HpHeight: 1
@@ -387,6 +391,7 @@ MonoBehaviour:
   selfExplosionTime: 0
   weapon: {fileID: 0}
   go: {fileID: 5225712964640480476}
+  CenterPoint: {fileID: 0}
   UseDiffScale: 1
   DamageData:
     DamageExplosion: 50
@@ -699,6 +704,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1 &7873143358395369546
 GameObject:
   m_ObjectHideFlags: 0
@@ -846,6 +852,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1001 &4566976149671383197
 PrefabInstance:
   m_ObjectHideFlags: 0

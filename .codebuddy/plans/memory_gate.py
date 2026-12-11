@@ -2,7 +2,7 @@
 """记忆分层体检：报告各层字符数 vs 预算，并列出"该下沉"的候选段落。
 
 分层（见 .codebuddy/memory/MEMORY.md 头部规则）：
-    L0  .codebuddy/memory/MEMORY.md          热区 + 路由表     预算 5000 字符
+    L0  .codebuddy/memory/MEMORY.md          热区 + 路由表     预算 3000 字符
     L1  .codebuddy/memory/topics/*.md         按需加载主题       预算 8000 字符/篇
     L2  .codebuddy/memory/YYYY-MM-DD.md       过程流水（不注入）  仅统计，不设预算
     L3  30 天以上的 daily                     建议归档/删除
@@ -18,7 +18,7 @@ import os
 import re
 import sys
 
-BUDGET_L0 = 3500
+BUDGET_L0 = 3000
 BUDGET_L1 = 8000
 MEM_DEFAULT = 30
 

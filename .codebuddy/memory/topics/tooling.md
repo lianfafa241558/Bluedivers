@@ -68,3 +68,8 @@
   4. **常驻注入瘦身** —— rules/skills 精简、MCP 只激活要用的 tool group；
   5. **多文件探索丢给 `code-explorer` subagent** —— 结果不进主上下文。
 - 输出侧（回复长度 / 注释长度）是**小头**，别本末倒置。
+
+## 美化 SO Inspector
+
+- 用**专属 `[CustomEditor]`**（继承 `Editor/Drawer/DataSOEditorBase.cs`）。
+- **禁用**全局 `EditorOverride` 去美化 SO：它作用于所有 SO，改一处影响全部。

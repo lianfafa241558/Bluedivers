@@ -180,6 +180,7 @@ public enum MissionInitMode
             if (go is IResConsumer resConsumer) resConsumer.Inject(ResSvc.Instance);
             var size = RandomUtils.Range(random, go.mapEntitySize.x, go.mapEntitySize.y);
             // 任务点仍用全局战斗流（它的顺序在两端一致，实测任务实体 Id/位置都对得上）
+            // 任务点不限定在区域内（可落区域内也可落区域外）；落进区域时由该方法清掉压住的建筑。
             // ⚠ 找不到落点也**不跳过创建**：主线/撤离链少一个就会在下游空引用；方法内部已退到地图中心并记 error
             TryGenerateNewMissionPoint(size, random, out Vector3 point);
             go.Init(root, task, task.cfg.sprite, point, size, EntityRoot);
@@ -351,6 +352,8 @@ public enum MissionInitMode
         /// 任务实体被刷到世界原点（图外 + y=0 未取地表高度），主线于是永不发现、也不授权战备。</para>
         /// <para>▍放宽必须是确定性的：落点要进 <c>MissionAngle()</c> 与实体 Actor 的派生号，两端得走同一条分支，
         /// 所以放宽次序只由"半径减半"决定，不再额外掷骰。</para>
+        /// <para>▍清除区域建筑是零消息静态同步的（两端落位同种子一致 ⇒ 清掉的建筑一致）；
+        /// 任务点本身不限定在区域内，落进区域时清掉压住的建筑即可。</para>
         /// <para>返回 <c>false</c> = 用了中心兜底（本方法内已记 error），调用方据此决定还要不要继续摆物件。</para>
         /// </summary>
         bool TryGenerateNewMissionPoint(int newRange, System.Random rnd, out Vector3 pos)
@@ -370,6 +373,7 @@ public enum MissionInitMode
                 {
                     Debug.LogWarning($"地图中心 {center} 落在已占用范围内，该任务点可能与已有物体重叠");
                 }
+                RegionBuildingRegistry.ClearNear(center, Mathf.Max(newRange, 10) + 5f);
                 pos = center.ToVector3();
                 return true;
             }
@@ -385,6 +389,7 @@ public enum MissionInitMode
                     // 同步登记到共享"已占圆"：本类自己的列表只够自己避让，别的生产者（如铁轨路径规划）需要一份
                     // 不反向依赖 09_Managers 就能读到的薄数据（与 TerrainUtils.AreaCircles 同款）
                     TerrainUtils.AddReservedCircle(bestPoint, newRange);
+                    RegionBuildingRegistry.ClearNear(bestPoint, Mathf.Max(newRange, 10) + 5f);
                     pos = new Vector3(bestPoint.x, TerrainUtils.WSToHeight(bestPoint), bestPoint.y);
                     if (searchRange != newRange)
                     {
@@ -398,6 +403,7 @@ public enum MissionInitMode
 
             NetSyncLog.LoadLog("任务",$"任务点完全无解（半径 {newRange}，地图半径 {mapRadius}，已有任务点 {missionCreatPoints.Count} 个，"
                 + $"需避让的地表占地圆 {_areaCircles.Count} 个）⇒ 退到地图中心 {center}");
+            RegionBuildingRegistry.ClearNear(center, Mathf.Max(newRange, 10) + 5f);
             pos = center.ToVector3();
             return false;
         }
@@ -406,7 +412,8 @@ public enum MissionInitMode
         /// 在 <paramref name="searchRange"/> 这个半径要求下找一个可用点：网格采样 → 边界/占位校验 → 取最平坦。
         /// <para>半径只决定"这次要求多空"，不写任何全局状态 ⇒ 可被 <see cref="TryGenerateNewMissionPoint"/> 反复调用。</para>
         /// </summary>
-        bool TryFindPoint(Vector2 center, int mapRadius, Vector2 statrPoint, int searchRange, System.Random rnd, out Vector2 bestPoint)
+        bool TryFindPoint(Vector2 center, int mapRadius, Vector2 statrPoint, int searchRange, System.Random rnd,
+            out Vector2 bestPoint)
         {
             bestPoint = default;
             // 步骤1：将地图划分为网格，保证均匀分布（网格大小为"最小安全间距"）

@@ -48,6 +48,7 @@ MonoBehaviour:
   DetectionRange: 70
   HearingRange: 35
   AttackRange: 100
+  MinAttackRange: 0
   AlertRange: 50
   Lazy: 0
   RespondWarning: 1
@@ -340,6 +341,11 @@ PrefabInstance:
         type: 3}
       propertyPath: UseHpBar
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2724713284398844880, guid: 69f60d47b5ab83e4e86488b11ee1a7e4,
+        type: 3}
+      propertyPath: minSpawnDifficulty
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 2854113583894635828, guid: 69f60d47b5ab83e4e86488b11ee1a7e4,
         type: 3}

@@ -87,6 +87,25 @@ public static class InlineFieldDrawer
         ShowContextMenu = false, // 菜单在 ReorderableList 的 drawElementCallback 里统一处理
     };
 
+    /// <summary>嵌套数组折叠条里"箭头 + 行数输入框"的宽度。</summary>
+    private const float NestedChipWidth = 56f;
+
+    /// <summary>嵌套数组展开块相对父行的缩进。</summary>
+    private const float NestedIndent = 12f;
+
+    /// <summary>嵌套展开的最大层级（自引用类型防无限递归）。</summary>
+    private const int MaxNestedDepth = 3;
+
+    /// <summary>Rect 版嵌套数组的元素行样式（无头部/无底部按钮，逐行缩进绘制）。</summary>
+    private static readonly InlineListStyle NestedRowStyle = new InlineListStyle
+    {
+        ShowHeader = false,
+        ShowElementLabel = true,
+        ElementLabelExtraWidth = 2f,
+        ShowFooterButtons = false,
+        ShowContextMenu = true,
+    };
+
     //===============================//
     // 1. 类型判定
     //===============================//
@@ -242,7 +261,10 @@ public static class InlineFieldDrawer
     // 4. Layout 版（Editor / EditorWindow）
     //===============================//
 
-    /// <summary>绘制内联单行对象：字段名 + 所有子字段横向平铺（Layout 版）。</summary>
+    /// <summary>
+    /// 绘制内联单行对象：字段名 + 所有子字段横向平铺（Layout 版）。
+    /// 子字段是数组/List 时行内只留折叠条，展开后在行下方补画列表。
+    /// </summary>
     public static void DrawInlineObjectLayout(SerializedProperty prop, Object target = null, string label = null)
     {
         if (prop == null) return;
@@ -266,21 +288,48 @@ public static class InlineFieldDrawer
         foreach (var child in childProps)
         {
             string shortLabel = GetChildLabel(child);
+
+            // 数组/List：行内只画"标签 + 折叠箭头 + 行数"，展开内容放到行下方
+            if (IsNestedArray(child))
+            {
+                float chipWidth = CalcNestedChipWidth(shortLabel);
+                Rect chipRect = GUILayoutUtility.GetRect(chipWidth, EditorGUIUtility.singleLineHeight, GUILayout.Width(chipWidth));
+                DrawNestedArrayChip(chipRect, child, shortLabel);
+                continue;
+            }
+
             EditorGUIUtility.labelWidth = EditorStyles.miniLabel.CalcSize(new GUIContent(shortLabel)).x + 4;
             EditorGUILayout.PropertyField(child, new GUIContent(shortLabel), GUILayout.ExpandWidth(true));
         }
         EditorGUIUtility.labelWidth = originalLabelWidth;
 
         EditorGUILayout.EndHorizontal();
+
+        // 展开的嵌套数组在行下方只画列表体（标签与行数已在主行折叠条里，不再重复头部）
+        int oldIndent = EditorGUI.indentLevel;
+        EditorGUI.indentLevel = oldIndent + 1;
+        foreach (var child in childProps)
+        {
+            if (IsNestedArray(child) && child.isExpanded)
+                DrawInlineListLayout(child, target, null, false);
+        }
+        EditorGUI.indentLevel = oldIndent;
     }
 
     /// <summary>
     /// 绘制内联数组/List（Layout 版）：自绘头部（折叠 + 标签 + Size 输入框）+ ReorderableList
     /// （支持拖拽重排、元素单行内联、元素/头部右键菜单）。
+    /// <paramref name="showHeader"/> = false 时只画列表体（供"头部已并进父行折叠条"的嵌套数组复用）。
     /// </summary>
-    public static void DrawInlineListLayout(SerializedProperty prop, Object target = null, string label = null)
+    public static void DrawInlineListLayout(SerializedProperty prop, Object target = null, string label = null, bool showHeader = true)
     {
         if (prop == null) return;
+
+        if (!showHeader)
+        {
+            if (prop.isExpanded) DrawInlineListBody(prop);
+            return;
+        }
 
         string fieldLabel = label ?? GetFieldLabel(prop);
 
@@ -338,7 +387,12 @@ public static class InlineFieldDrawer
 
         if (!prop.isExpanded) return;
 
-        // ===== 列表体（ReorderableList，头部已自绘）=====
+        DrawInlineListBody(prop);
+    }
+
+    /// <summary>列表体（ReorderableList）：头部由调用方负责，这里只管元素行与底部 ±。</summary>
+    private static void DrawInlineListBody(SerializedProperty prop)
+    {
         string listKey = ListKey(prop);
         if (!ListCache.TryGetValue(listKey, out var list) || list == null
             || list.serializedProperty == null || list.serializedProperty.serializedObject != prop.serializedObject)
@@ -350,8 +404,9 @@ public static class InlineFieldDrawer
                 {
                     if (index >= prop.arraySize) return;
 
-                    // 元素右键上下文菜单
-                    if (Event.current.type == EventType.ContextClick && rect.Contains(Event.current.mousePosition))
+                    // 元素右键上下文菜单（只在主行内响应，避免与嵌套行的菜单重复弹两次）
+                    Rect mainRowRect = new Rect(rect.x, rect.y, rect.width, EditorGUIUtility.singleLineHeight);
+                    if (Event.current.type == EventType.ContextClick && mainRowRect.Contains(Event.current.mousePosition))
                     {
                         var menu = new GenericMenu();
                         menu.AddItem(new GUIContent("复制"), false, () =>
@@ -375,7 +430,10 @@ public static class InlineFieldDrawer
 
                     DrawElementRow(rect, prop, index, LayoutRowStyle);
                 },
-                elementHeight = EditorGUIUtility.singleLineHeight
+                // 元素里含展开的嵌套数组时高度会变，必须按行算而不是固定单行高
+                elementHeightCallback = index => index < prop.arraySize
+                    ? GetElementRowHeight(prop, index, LayoutRowStyle)
+                    : EditorGUIUtility.singleLineHeight,
             };
             ListCache[listKey] = list;
         }
@@ -471,7 +529,10 @@ public static class InlineFieldDrawer
 
         if (IsExpanded(listProp, style))
         {
-            height += listProp.arraySize * rowHeight;
+            // 元素高度按行算：元素里含展开的嵌套数组时会比单行高
+            for (int i = 0; i < listProp.arraySize; i++)
+                height += GetElementRowHeight(listProp, i, style);
+
             if (style.ShowFooterButtons) height += rowHeight;
             if (!string.IsNullOrEmpty(style.AddButtonText)) height += rowHeight;
         }
@@ -508,8 +569,9 @@ public static class InlineFieldDrawer
         // ===== 元素 =====
         for (int i = 0; i < listProp.arraySize; i++)
         {
-            DrawElementRow(new Rect(position.x, y, position.width, lineHeight), listProp, i, style);
-            y += rowHeight;
+            float elementHeight = GetElementRowHeight(listProp, i, style);
+            DrawElementRow(new Rect(position.x, y, position.width, elementHeight), listProp, i, style);
+            y += elementHeight;
         }
 
         // ===== 底部按钮 =====
@@ -525,9 +587,13 @@ public static class InlineFieldDrawer
 
     /// <summary>
     /// 绘制一行元素：可选"元素 i"前缀 + 各子字段等宽平铺内联。
+    /// 子字段是数组/List 时行内只留折叠条，展开的列表画在行下方（高度见 <see cref="GetElementRowHeight"/>）。
     /// 元素行的右键菜单由 style.ShowContextMenu 控制。
     /// </summary>
     public static void DrawElementRow(Rect rowRect, SerializedProperty listProp, int index, InlineListStyle style)
+        => DrawElementRow(rowRect, listProp, index, style, 0);
+
+    private static void DrawElementRow(Rect rowRect, SerializedProperty listProp, int index, InlineListStyle style, int depth)
     {
         if (listProp == null || index < 0 || index >= listProp.arraySize) return;
         style ??= new InlineListStyle();
@@ -535,25 +601,29 @@ public static class InlineFieldDrawer
         var element = listProp.GetArrayElementAtIndex(index);
         var children = GetVisibleChildren(element);
 
+        // 主行固定一行高，rowRect 多出来的部分是嵌套数组的展开区
+        float lineHeight = EditorGUIUtility.singleLineHeight;
+        var mainRect = new Rect(rowRect.x, rowRect.y, rowRect.width, lineHeight);
+
         int oldIndent = EditorGUI.indentLevel;
         float originalLabelWidth = EditorGUIUtility.labelWidth;
         EditorGUI.indentLevel = 0;
 
-        float x = rowRect.x;
-        float width = rowRect.width;
+        float x = mainRect.x;
+        float width = mainRect.width;
 
         if (style.ShowElementLabel && children.Count > 0)
         {
             var elemLabel = new GUIContent(string.Format(style.ElementLabelFormat, index));
             float labelWidth = EditorStyles.label.CalcSize(elemLabel).x + style.ElementLabelExtraWidth;
-            EditorGUI.LabelField(new Rect(x, rowRect.y, labelWidth, rowRect.height), elemLabel);
+            EditorGUI.LabelField(new Rect(x, mainRect.y, labelWidth, lineHeight), elemLabel);
             x += labelWidth;
             width -= labelWidth;
         }
 
         if (children.Count == 0)
         {
-            EditorGUI.PropertyField(new Rect(x, rowRect.y, width, rowRect.height), element, GUIContent.none);
+            EditorGUI.PropertyField(new Rect(x, mainRect.y, width, lineHeight), element, GUIContent.none);
         }
         else
         {
@@ -561,11 +631,16 @@ public static class InlineFieldDrawer
             for (int i = 0; i < children.Count; i++)
             {
                 var child = children[i];
-                var slot = new Rect(x, rowRect.y, fieldWidth, rowRect.height);
+                var slot = new Rect(x, mainRect.y, fieldWidth, lineHeight);
 
                 if (style.ChildDrawer != null)
                 {
                     style.ChildDrawer(slot, child);
+                }
+                else if (IsNestedArray(child))
+                {
+                    // 数组/List 不能塞进一行高：行内只画折叠条，展开内容在下方
+                    DrawNestedArrayChip(slot, child, GetChildLabel(child));
                 }
                 else
                 {
@@ -586,9 +661,26 @@ public static class InlineFieldDrawer
         EditorGUIUtility.labelWidth = originalLabelWidth;
         EditorGUI.indentLevel = oldIndent;
 
-        // 元素右键菜单
+        // 展开的嵌套数组：逐个画在主行下方（与 GetElementRowHeight 严格对应）
+        if (style.ChildDrawer == null && depth < MaxNestedDepth)
+        {
+            float y = mainRect.y + lineHeight + EditorGUIUtility.standardVerticalSpacing;
+            for (int i = 0; i < children.Count; i++)
+            {
+                var child = children[i];
+                if (!IsNestedArray(child) || !child.isExpanded) continue;
+
+                // 调用方按单行高传 rowRect（没有预留展开区）时直接跳过，避免画到别人的地盘上
+                float blockHeight = GetNestedArrayListHeight(child, depth + 1);
+                if (y + blockHeight > rowRect.yMax + 0.5f) continue;
+
+                y = DrawNestedArrayListRect(rowRect, y, child, depth + 1);
+            }
+        }
+
+        // 元素右键菜单（只响应主行，避免与嵌套行的菜单重复弹两次）
         if (style.ShowContextMenu && Event.current.type == EventType.ContextClick
-            && rowRect.Contains(Event.current.mousePosition))
+            && mainRect.Contains(Event.current.mousePosition))
         {
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("复制"), false, () =>
@@ -604,6 +696,111 @@ public static class InlineFieldDrawer
             menu.ShowAsContext();
             Event.current.Use();
         }
+    }
+
+    //===============================//
+    // 5.1 单行内联对象里的嵌套数组
+    //===============================//
+
+    /// <summary>是否为数组/List 型子字段（字符串不算）。</summary>
+    private static bool IsNestedArray(SerializedProperty prop)
+        => prop != null && prop.isArray && prop.propertyType == SerializedPropertyType.Generic;
+
+    /// <summary>嵌套数组折叠条的宽度（标签 + 箭头 + 行数框）。</summary>
+    private static float CalcNestedChipWidth(string label)
+    {
+        float labelWidth = string.IsNullOrEmpty(label)
+            ? 0f
+            : EditorStyles.miniLabel.CalcSize(new GUIContent(label)).x + 4f;
+        return Mathf.Max(labelWidth + NestedChipWidth, NestedChipWidth);
+    }
+
+    /// <summary>
+    /// 嵌套数组的单行折叠条：标签 + 折叠箭头 + 行数输入框。
+    /// 行数直接在主行改，展开块里就不再重复头部。
+    /// </summary>
+    private static void DrawNestedArrayChip(Rect rect, SerializedProperty arrayProp, string label)
+    {
+        float labelWidth = string.IsNullOrEmpty(label)
+            ? 0f
+            : Mathf.Min(EditorStyles.miniLabel.CalcSize(new GUIContent(label)).x + 4f, rect.width * 0.6f);
+
+        if (labelWidth > 0f)
+            EditorGUI.LabelField(new Rect(rect.x, rect.y, labelWidth, rect.height), label, EditorStyles.miniLabel);
+
+        float chipWidth = rect.width - labelWidth;
+        if (chipWidth <= 0f) return;
+
+        var chipRect = new Rect(rect.x + labelWidth, rect.y, chipWidth, rect.height);
+
+        // 折叠箭头（只画三角，后面留给行数框）
+        float foldWidth = Mathf.Min(14f, chipRect.width);
+        bool expanded = EditorGUI.Foldout(
+            new Rect(chipRect.x, chipRect.y, foldWidth, chipRect.height),
+            arrayProp.isExpanded, GUIContent.none, true);
+        if (expanded != arrayProp.isExpanded) arrayProp.isExpanded = expanded;
+
+        // 行数输入框（宽度不够就只留箭头）
+        float sizeWidth = chipRect.width - foldWidth;
+        if (sizeWidth < 18f) return;
+
+        int newSize = EditorGUI.IntField(new Rect(chipRect.x + foldWidth, chipRect.y, sizeWidth, chipRect.height), arrayProp.arraySize);
+        if (newSize != arrayProp.arraySize && newSize >= 0) arrayProp.arraySize = newSize;
+    }
+
+    /// <summary>
+    /// 单行元素的实际高度（含行下方展开的嵌套数组）；无嵌套数组时等于 一行 + 行距。
+    /// 与 <see cref="DrawElementRow"/> 严格对应。
+    /// </summary>
+    public static float GetElementRowHeight(SerializedProperty listProp, int index, InlineListStyle style)
+        => GetElementRowHeight(listProp, index, style, 0);
+
+    private static float GetElementRowHeight(SerializedProperty listProp, int index, InlineListStyle style, int depth)
+    {
+        float rowHeight = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+        if (listProp == null || index < 0 || index >= listProp.arraySize) return rowHeight;
+        if (depth >= MaxNestedDepth) return rowHeight;
+        if (style != null && style.ChildDrawer != null) return rowHeight;
+
+        var element = listProp.GetArrayElementAtIndex(index);
+        foreach (var child in GetVisibleChildren(element))
+        {
+            if (!IsNestedArray(child) || !child.isExpanded) continue;
+            rowHeight += GetNestedArrayListHeight(child, depth + 1);
+        }
+        return rowHeight;
+    }
+
+    /// <summary>展开的嵌套数组块高度：只有各元素行（头部已并进父行的折叠条）。</summary>
+    private static float GetNestedArrayListHeight(SerializedProperty arrayProp, int depth)
+    {
+        if (arrayProp == null || depth >= MaxNestedDepth) return 0f;
+
+        float height = 0f;
+        for (int i = 0; i < arrayProp.arraySize; i++)
+            height += GetElementRowHeight(arrayProp, i, NestedRowStyle, depth);
+        return height;
+    }
+
+    /// <summary>绘制一个展开的嵌套数组（只画元素行），返回绘制后的 y。</summary>
+    private static float DrawNestedArrayListRect(Rect area, float y, SerializedProperty arrayProp, int depth)
+    {
+        if (arrayProp == null || depth >= MaxNestedDepth) return y;
+
+        float indent = Mathf.Min(NestedIndent, area.width * 0.5f);
+        float contentWidth = area.width - indent;
+
+        int oldIndent = EditorGUI.indentLevel;
+        EditorGUI.indentLevel = 0;
+        for (int i = 0; i < arrayProp.arraySize; i++)
+        {
+            float elementHeight = GetElementRowHeight(arrayProp, i, NestedRowStyle, depth);
+            DrawElementRow(new Rect(area.x + indent, y, contentWidth, elementHeight), arrayProp, i, NestedRowStyle, depth);
+            y += elementHeight;
+        }
+        EditorGUI.indentLevel = oldIndent;
+
+        return y;
     }
 
     /// <summary>底部 - / + 按钮（贴近 Unity 原版 list），返回绘制后的 y。</summary>

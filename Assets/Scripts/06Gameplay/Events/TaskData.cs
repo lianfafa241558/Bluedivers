@@ -130,8 +130,8 @@ namespace FPSGame.Gameplay
         public TerrainType terrainType;
         public EnemyVarietyType enemyVarietyType;
 
-        /// <summary>本任务点被派到的附加因素（<c>TaskManager.CreatAllTask</c> 从
-        /// <c>MapData_SO.additionalFactors</c> 随机摊来；同一枚举不会重复。空数组 = 没有）。
+        /// <summary>本任务点的附加因素 ＝ 任务点自带的（<c>MapData_SO.MapItemInfo.additionalFactors</c>）
+        /// ＋ 本图随机派来的（<c>MapData_SO.additionalFactors</c> 轮转摊牌，同点不重复同枚举）。
         /// <para>▍随 <c>TaskCfgDto</c> 一起下发：成员不开选图面板也需要同一份派发结果。</para></summary>
         public AdditionalFactorType[] additionalFactors;
 

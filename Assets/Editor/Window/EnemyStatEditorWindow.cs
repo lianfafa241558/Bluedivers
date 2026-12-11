@@ -319,6 +319,9 @@ namespace FPSGame.EditorExt
 
                 EditorGUILayout.Space(6);
 
+                // 波次投放（人口 / 最低出现难度）
+                DrawWaveSpawn(actor);
+
                 // 特效组件
                 DrawEnemyFx(entry.prefab);
 
@@ -384,6 +387,38 @@ namespace FPSGame.EditorExt
 
                 // 武器
                 DrawWeapons(entry.prefab);
+            }
+        }
+
+        /// <summary>波次投放：人口 / 最低出现难度。两者都是 Actor 上的 private SerializeField ⇒ 走 SerializedObject 写入。
+        /// <para>只对敌人显示（非敌人身上这两个字段在 Inspector 里也被 [Compare] 隐藏）。</para></summary>
+        private static void DrawWaveSpawn(Actor actor)
+        {
+            if (actor.Type != FPSGame.Core.UnitTypeEnum.Enemy) return;
+
+            using (new EditorGUILayout.VerticalScope(GUI.skin.box))
+            {
+                EditorGUILayout.LabelField("波次投放", EditorStyles.boldLabel);
+                using (var so = new SerializedObject(actor))
+                {
+                    so.Update();
+                    SerializedProperty pops = so.FindProperty("pops");
+                    SerializedProperty minDiff = so.FindProperty("minSpawnDifficulty");
+                    if (pops == null || minDiff == null)
+                    {
+                        EditorGUILayout.HelpBox("找不到 pops / minSpawnDifficulty 字段（字段被改名了？）", MessageType.Error);
+                        return;
+                    }
+
+                    EditorGUI.BeginChangeCheck();
+                    EditorGUILayout.PropertyField(pops, new GUIContent("人口"));
+                    EditorGUILayout.PropertyField(minDiff, new GUIContent("最低出现难度"));
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        so.ApplyModifiedProperties();
+                        EditorUtility.SetDirty(actor);
+                    }
+                }
             }
         }
 

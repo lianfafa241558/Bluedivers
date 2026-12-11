@@ -113,6 +113,10 @@ namespace FPSGame.Game
 
         public int Pops => pops;
 
+        /// <summary>该单位最早在哪个难度开始进波次池（<see cref="WaveManager"/> 建池时按本局难度过滤）。
+        /// 默认 <c>Normal</c>（枚举首项 = 0）⇒ 不配就是所有难度都出现。</summary>
+        public DifficultyEnum MinSpawnDifficulty => minSpawnDifficulty;
+
         /// <summary>被 AI 视觉发现的距离倍率（1 = 站直）。玩家控制器按当前姿态写入（趴 0.4 / 蹲 0.7），
         /// 其它单位恒 1；<c>DetectionModule</c> 只读。口径见 <see cref="IActor.DetectRangeScale"/>。</summary>
         public float DetectRangeScale { get; set; } = 1f;
@@ -218,7 +222,16 @@ namespace FPSGame.Game
 
         [SerializeField]
         [InspectorName("人口")]
+        [Compare("type", (int)UnitTypeEnum.Enemy, CompareOperate.Contain)]
         private int pops;
+
+        /// <summary>最早出现的难度：低于该难度时 <c>WaveManager</c> 建池阶段就把它剔出波次池。
+        /// <para>▍为什么放 Actor 而不是 <c>CampData_SO.UnitWeightCfg</c>：它不随阵营 / 模板变化，
+        /// 放表里会和"人口"一样每处重复填写（见 memory/topics/wave-spawn-config.md）。</para></summary>
+        [SerializeField]
+        [InspectorName("最低出现难度")]
+        [Compare("type", (int)UnitTypeEnum.Enemy, CompareOperate.Contain)]
+        private DifficultyEnum minSpawnDifficulty;
 
         [SerializeField]
         [InspectorName("瞄准点")]

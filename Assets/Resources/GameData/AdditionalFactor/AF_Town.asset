@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c697c88c8f085b14da47ce54253eff3f, type: 3}
+  m_Name: AF_Town
+  m_EditorClassIdentifier: 
+  type: 8
+  ShowName: "\u6821\u533A"
+  Sprite: {fileID: 21300000, guid: 952cf3d6f4f27a049a4eb0edc9ac1cad, type: 3}
+  Color: {r: 0.58233744, g: 0.6, b: 0.47843137, a: 1}
+  Desc: "\u8BE5\u5730\u533A\u5B58\u5728\u4E00\u5EA7\u8352\u5E9F\u7684\u65E7\u6821\u533A\uFF0C\u6821\u533A\u5185\u5B58\u5728\u654C\u5BF9\u4FE1\u53F7\uFF0C\u8BF7\u63D0\u9AD8\u8B66\u60D5\u3002"
+  template: []
+  AreaPercent: 0
+  StreetWidth: 12
+  BlockSize: 40
+  EntranceCount: 1
+  BuildingPrefabs:
+  - Key: {fileID: 2717747318995962035, guid: 54b9d7fd99422c14d95b2f8a32f7cfc6, type: 3}
+    Value: {x: 10, y: 10}
+  - Key: {fileID: 5359265236168237213, guid: f4bdcd6c4305161498b0b97bbacaab0b, type: 3}
+    Value: {x: 20, y: 10}
+  - Key: {fileID: 9062363792146957499, guid: f995a0975dc8b3a4fbd85dbfd490b452, type: 3}
+    Value: {x: 20, y: 20}
+  - Key: {fileID: 5242988487643845429, guid: bbf97978cfdb3ff42b6e4a75b1727753, type: 3}
+    Value: {x: 20, y: 20}
+  EntrancePrefabs:
+  - Key: {fileID: 2200739365857357074, guid: 19be306161fda194f93608ffd8f79a28, type: 3}
+    Value: {x: 20, y: 10}
+  WallPrefabs:
+  - Key: {fileID: 8839383945998274138, guid: f0f71385a957e7944ab13a05366bed50, type: 3}
+    Value: {x: 10, y: 10}

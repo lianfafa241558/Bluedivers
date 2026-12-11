@@ -1013,6 +1013,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1 &4847995492296334155
 GameObject:
   m_ObjectHideFlags: 0
@@ -1161,6 +1162,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1 &5767977636220542985
 GameObject:
   m_ObjectHideFlags: 0
@@ -1375,6 +1377,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1 &7116943157928245084
 GameObject:
   m_ObjectHideFlags: 0
@@ -1557,6 +1560,7 @@ MonoBehaviour:
   team: 2
   threat: 1
   pops: 16
+  minSpawnDifficulty: 2
   aimPoint: {fileID: 3092370832766491868}
   UseHpBar: 1
   HpHeight: 1
@@ -1656,6 +1660,7 @@ MonoBehaviour:
   selfExplosionTime: 0
   weapon: {fileID: 0}
   go: {fileID: 7116943157928245084}
+  CenterPoint: {fileID: 0}
   UseDiffScale: 1
   DamageData:
     DamageExplosion: 50
@@ -1912,6 +1917,7 @@ MonoBehaviour:
   DetectionRange: 100
   HearingRange: 25
   AttackRange: 100
+  MinAttackRange: 0
   AlertRange: 30
   Lazy: 0
   RespondWarning: 1

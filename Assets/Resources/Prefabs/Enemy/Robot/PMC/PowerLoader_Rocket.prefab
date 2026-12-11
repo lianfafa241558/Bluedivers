@@ -79,6 +79,7 @@ MonoBehaviour:
   DetectionRange: 50
   HearingRange: 25
   AttackRange: 50
+  MinAttackRange: 0
   AlertRange: 0
   Lazy: 0
   RespondWarning: 1
@@ -5225,6 +5226,7 @@ MonoBehaviour:
   team: 2
   threat: 1
   pops: 8
+  minSpawnDifficulty: 2
   aimPoint: {fileID: 4203598142568453896}
   UseHpBar: 1
   HpHeight: 1
@@ -5350,6 +5352,7 @@ MonoBehaviour:
   selfExplosionTime: 0
   weapon: {fileID: 0}
   go: {fileID: 8017551943971902145}
+  CenterPoint: {fileID: 0}
   UseDiffScale: 1
   DamageData:
     DamageExplosion: 10

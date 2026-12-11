@@ -41,9 +41,7 @@ namespace FPSGame.Data
         public OOPartEnum[] otherProduct;
 
         [InspectorName("附加因素")]
-        [Tooltip("本图可出现的额外敌方阵营。刷新任务表时按**条目顺序轮转**摊到本图已启用的任务点上" +
-                 "（a→b→c→d→a…，每点数量最多差 1；每点最多 3 个，同一点不会重复同一枚举）。\n" +
-                 "可以重复填同一个枚举 —— 会落到不同任务点。名称/图标/波次见 AdditionalFactorData_SO。")]
+        [Tooltip("本图额外随机派到各任务点的附加因素（轮转摊牌，每点最多 3 个，且不与任务点自带的重复）")]
         public List<AdditionalFactorType> additionalFactors;
 
         [InspectorName("兴趣点")]
@@ -112,6 +110,10 @@ namespace FPSGame.Data
             public EnemyVarietyType enemyVarietyType;
             [InspectorName("地形")]
             public TerrainType terrainType;
+
+            [InspectorName("附加因素")]
+            [Tooltip("本任务点固定出现的附加因素；先占位，再由本图「附加因素」随机派发补满（每点合计上限 3 个：图标槽位只有 3 个）")]
+            public List<AdditionalFactorType> additionalFactors;
         }
 
 

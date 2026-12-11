@@ -306,8 +306,8 @@ namespace FPSGame.Managers
                         },
                         terrainType = values[i].mapItemInfos[u].terrainType,
                         enemyVarietyType = values[i].mapItemInfos[u].enemyVarietyType,
-                        // 先占空数组：AssignFactors 直接在它上面追加，省掉 UI 侧的判空
-                        additionalFactors = new AdditionalFactorType[0],
+                        // 任务点自带的固定因素先占位；本图的随机派发（AssignFactors）在其上继续追加
+                        additionalFactors = TakeFactors(values[i].mapItemInfos[u]),
                     };
                 }
 
@@ -324,22 +324,40 @@ namespace FPSGame.Managers
                 }
                 return re;
             }
+
+            // 任务点的附加因素是图资产里写死的，不掷随机 ⇒ 消费 TaskRandom 的次数不变，两端任务表照旧复现。
+            AdditionalFactorType[] TakeFactors(MapData_SO.MapItemInfo point)
+            {
+                var list = point.additionalFactors;
+                if (list == null || list.Count == 0) return new AdditionalFactorType[0];
+
+                int n = Mathf.Min(list.Count, MaxFactorsPerPoint);
+                if (list.Count > MaxFactorsPerPoint)
+                {
+                    Debug.LogWarning($"[TaskManager] {point.name} 配了 {list.Count} 个附加因素，" +
+                                     $"超过每点上限 {MaxFactorsPerPoint} ⇒ 只取前 {n} 个");
+                }
+
+                var re = new AdditionalFactorType[n];
+                for (int k = 0; k < n; ++k) re[k] = list[k];
+                return re;
+            }
         }
 
         /// <summary>一个任务点最多挂几个附加因素 —— 必须与选图标记的图标槽位数对齐
-        /// （<c>MapTaskButton.prefab</c> 的 <c>Layout</c>：槽 0 是任务图标，槽 1~3 才是附加因素）。</summary>
+        /// （<c>MapTaskButton.prefab</c> 的 <c>Layout</c>：槽 0 是任务图标，槽 1~3 才是附加因素）。
+        /// <para>▍任务点自带 + 本图随机派发**合计**受此上限约束。</para></summary>
         private const int MaxFactorsPerPoint = 3;
 
         /// <summary>
         /// 把一张图的附加因素**轮转发牌**到本图已启用的任务点上（<c>TaskCfg.additionalFactors</c>）。
         ///
-        /// <para>▍规则（2026-11-23 用户口径）：按 <c>additionalFactors</c> 的条目顺序逐个派，游标 a→b→c→d→a→b…
-        /// ⇒ 每个点的数量最多差 1（12 条 ÷ 4 点 = 每点 3 条）。派的时候跳过"已满
-        /// <see cref="MaxFactorsPerPoint"/> 个"或"已经有同一个枚举"的点 ⇒ 同一点不会出现重复阵营，
-        /// 也不会出现"某点堆满、另一个点空着"。</para>
+        /// <para>▍叠加口径：任务点自带的（<c>MapItemInfo.additionalFactors</c>）已先写进
+        /// <c>TaskCfg</c>，这里只在其上追加，且跳过"已满 <see cref="MaxFactorsPerPoint"/> 个"或
+        /// "已经有同一个枚举"的点 ⇒ 不会超出图标槽位、同一点也不出现重复阵营。</para>
         ///
-        /// <para>▍不再全局去重：以前按枚举去重（同枚举只派一次），配 12 条重复枚举等于白配；现在按**条目**派，
-        /// 重复的枚举会落到不同任务点。</para>
+        /// <para>▍规则：按 <c>additionalFactors</c> 的条目顺序逐个派，游标 a→b→c→d→a→b…
+        /// ⇒ 各点的数量最多差 1，不会出现"某点堆满、另一个点空着"。</para>
         ///
         /// <para>▍为什么用 <c>TaskRandom</c>：整张任务表靠「窗口 id」在各端复现，附加因素的派发
         /// 必须跟同一个随机序列走，否则两端同一任务点的阵营不一致。⚠ 因此**只能在

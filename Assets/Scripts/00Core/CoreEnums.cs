@@ -120,11 +120,9 @@ namespace FPSGame.Core
     }
 
     /// <summary>
-    /// 附加因素类型（本局额外派到某个任务点上的敌方阵营）。
-    /// <para>▍同一张图可配多个（按条目轮转摊到各任务点，每点最多 3 个且不重复同一枚举，
-    /// 见 <c>TaskManager.AssignFactors</c>）。</para>
-    /// <para>▍⚠ 只许在末尾追加：<c>MapData_SO.additionalFactors</c> 按序号落盘、联机 <c>TaskCfgDto.AdditionalFactors</c>
-    /// 也按序号传输，插队会让已配好的地图与两端的任务点派发错位。</para>
+    /// 附加因素类型（本局额外压到某个任务点上的敌方阵营）。
+    /// <para>▍两个来源叠加：任务点自带的（<c>MapItemInfo.additionalFactors</c> 写死）＋
+    /// 图级的（轮转随机派发，见 <c>TaskManager.AssignFactors</c>）；每点合计最多 3 个。</para>
     /// </summary>
     public enum AdditionalFactorType
     {
@@ -134,6 +132,24 @@ namespace FPSGame.Core
         [InspectorName("焚化兵团")] IncinerationCorps,
         /// <summary>凯撒矫正局</summary>
         [InspectorName("凯撒矫正局")] Cyborg,
+
+        /// <summary>占位符1</summary>
+        [InspectorName("占位符1")] placeholder1,
+        /// <summary>占位符2</summary>
+        [InspectorName("占位符2")] placeholder2,
+        /// <summary>占位符3</summary>
+        [InspectorName("占位符3")] placeholder3,
+
+
+        /// <summary>巨型机器人工厂</summary>
+        [InspectorName("巨型机器人工厂")] GiantRobotFactory,
+        /// <summary>城市</summary>
+        [InspectorName("城市")] City,
+        /// <summary>城镇</summary>
+        [InspectorName("城镇")] Town,
+
+
+
     }
 
     public enum DamageTypeEnum

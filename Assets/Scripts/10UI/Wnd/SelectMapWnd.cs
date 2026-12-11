@@ -90,6 +90,8 @@ namespace FPSGame.UI
 
         /// <summary>「附加因素详情」条目池（按需实例化后复用；条目数 0~3 浮动，见 <see cref="RefreshFactorRoot"/>）。</summary>
         private readonly List<Transform> _factorItems = new();
+        /// <summary>任务配置面板是否已展开（展开时附加因素的描述文本让位给难度面板，见 <see cref="SetFactorDescVisible"/>）。</summary>
+        private bool _cfgExpanded;
         private int SelectPlayMode = 2;
         private ArchivesData_SO arch => ArchivesData_SO.Current;
         public void Init()
@@ -250,6 +252,7 @@ namespace FPSGame.UI
             // 而旧下标还可能指向本图上不存在的任务点（越界）。
             SelectTaskIndex = -1;
             SetActive(areaInfoExtraDiffRoot.parent, false);   // 与下标一起收掉「任务配置」块（难度/准备），别留下"能点但没任务"的状态
+            SetFactorDescVisible(true);   // 配置块收起 ⇒ 附加因素的描述文本恢复显示
             infoRoot.Play("Exit", 0, 1);
             areaInfoRoot.GetComponent<Animator>().Play("Exit", 0, 1);
             InputManager.AddListenerCancel(Cancel);
@@ -725,6 +728,7 @@ namespace FPSGame.UI
             //mapInfoRoot.GetChild(0).RectTransform().anchoredPosition = primeIconPos * magnifc;
             SetActive(areaRoot.GetChild(0), true);
             SetActive(areaInfoExtraDiffRoot.parent, false);
+            SetFactorDescVisible(true);
             HideAreaWnd();
             for (int i = 0; i < areaRoot.GetChild(1).childCount; ++i)
             {
@@ -853,6 +857,7 @@ namespace FPSGame.UI
                     SetText(item.GetChild(1), cfg.ShowName);
                     SetColor(item.GetChild(1), cfg.Color);
                     SetText(item.GetChild(2), cfg.Desc);
+                    SetActive(item.GetChild(2), !_cfgExpanded);   // 新造的条目也要跟随当前展开状态
                 }
             }
 
@@ -974,6 +979,7 @@ namespace FPSGame.UI
             areaSelectLayout.GetComponent<Animator>().Play("Exit", 0, 0);
             SelectTaskIndex = -1;
             SetActive(areaInfoExtraDiffRoot.parent, false);
+            SetFactorDescVisible(true);
             HideAreaInfoWnd();
         }
         /// <summary>
@@ -1034,7 +1040,15 @@ namespace FPSGame.UI
         {
             SetActive(areaInfoExtraDiffRoot.parent, true);
             AccountReward(SelectTaskIndex);
+            SetFactorDescVisible(false);   // 展开后难度块顶上来，附加因素的描述文本让位（收起时再显示）
             areaInfoRoot.GetComponent<Animator>().Play("Expand", 1, 0);
+        }
+
+        /// <summary>展开 / 收起任务配置时同步附加因素条目的描述文本（子 2）显隐。</summary>
+        private void SetFactorDescVisible(bool visible)
+        {
+            _cfgExpanded = !visible;
+            for (int i = 0; i < _factorItems.Count; ++i) SetActive(_factorItems[i].GetChild(2), visible);
         }
 
 

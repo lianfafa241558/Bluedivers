@@ -80,26 +80,20 @@ namespace FPSGame.Managers
             //   刷怪器（CreatEnemy）是直接指定 tier 取 prefab 的，首领/警戒/特殊这类常配 weight=0
             //   ⇒ 原来按 `weight == 0` 整个跳过，这些 tier 就查不到、报"tier 'Boss' 不存在"再降级抽别的单位。
             //   所以这里收**所有配了单位的 tier**，weight 只在下面的 TierWeight（随机波次）里生效。
-            TierItemWeight = new Dictionary<UnitTier, List<KVP<int, UnitWeightCfg>>>();
+            // ★ 难度门槛过滤在**建池阶段**做，不能放到 InitWaveUnits 的抽签循环里 continue
+            //   （remain 不递减 ⇒ `while (remain > 0)` 直接挂死）。
+            //   被筛空的 tier 不会进 TierItemWeight ⇒ 下面的 TierWeight 自动把它排除，无需另外剔。
+            BuildTierTables(template, ignoreDifficulty: false);
 
-            foreach (var kvp in template)
+            // ★ 兜底：整张表可能被门槛筛空（模板里配的敌人全都高于本局难度）。
+            //   空 TierWeight 会让 InitWaveUnits 的 WeightTake 走到 `list[0]` 抛异常、每一波都中断
+            //   ⇒ 回落到"忽略门槛"并报错：宁可出强敌，也不能让波次开不出来。
+            if (TierWeight.Count == 0)
             {
-                if (kvp.unitWeights == null) continue;
-                // 单位权重取 cfg.weight（Inspector 里每只怪的"权重"），原先误用了 tier 的 weight ⇒ 同 tier 内配额全一样
-                var list = kvp.unitWeights
-                    .Where(uw => uw.unit != null)
-                    .Select(uw => new KVP<int, UnitWeightCfg>(uw.weight, uw))
-                    .ToList();
-                if (list.Count == 0) continue;
-
-                TierItemWeight[kvp.tier] = list;   // 同一 tier 配了多条 ⇒ 后者覆盖（保持原行为）
+                Debug.LogError($"[波次] 难度 {FPSGame.Data.TaskState.Difficulty} 下没有任何可用单位" +
+                               "（整张单位表被最低出现难度筛空）⇒ 已忽略门槛回落");
+                BuildTierTables(template, ignoreDifficulty: true);
             }
-
-            // 随机波次只从"tier 权重 > 0 且真的有单位"的 tier 里抽
-            TierWeight = template
-                .Where(item => item.weight > 0 && TierItemWeight.ContainsKey(item.tier))
-                .Select(item => new SKVP<int, UnitTier>(item.weight, item.tier))
-                .ToList();
 
             //Debug.LogError(cfg.ShowName + "选择" + tmp.name + "模板");
 
@@ -175,9 +169,9 @@ namespace FPSGame.Managers
         /// <para>▍为什么合进模板而不是另开一张表：<c>TierItemWeight</c> / <c>TierWeight</c>、刷怪器 / 巡逻队查表、
         /// 成员端按 <c>(tier, prefabId)</c> 复刻，全都从这一张表派生 —— 分开存就会出现"波次里有、复刻时找不到"。</para>
         ///
-        /// <para>▍⚠ 顺序即随机序列：先基础、后附加，附加内部按 <c>additionalFactors</c> 的数组顺序。那份数组随
-        /// <c>TaskCfgDto</c> 下发，两端一致；**别**改成读本地 <c>MapData_SO.additionalFactors</c> 重掷，
-        /// 否则房主与成员的整场敌人构成会分叉。</para>
+        /// <para>▍⚠ 顺序即随机序列：先基础、后附加，附加内部按 <c>additionalFactors</c> 的数组顺序
+        /// （任务点自带的在前、随机派来的在后）。那份数组随 <c>TaskCfgDto</c> 下发，两端一致；
+        /// **别**改成读本地 <c>MapData_SO</c> 重新拼一份（图资产可被改），否则房主与成员的整场敌人构成会分叉。</para>
         /// </summary>
         List<TierCfg> MergeFactorTemplate(List<TierCfg> baseTemplate)
         {
@@ -246,6 +240,48 @@ namespace FPSGame.Managers
             }
 
             return NormalizeTiers(re);
+        }
+
+        /// <summary>按阵营模板建「tier → 单位权重表」与「tier 随机权重表」。
+        /// <para>▍<paramref name="ignoreDifficulty"/> = true 时跳过最低出现难度过滤（整表被筛空后的回落路径）。</para>
+        ///
+        /// <para>▍⚠ tier 的 weight 只表示"进不进随机波次构成"，**不代表这个 tier 没有单位**：
+        /// 刷怪器（CreatEnemy）是直接指定 tier 取 prefab 的，首领/警戒/特殊这类常配 weight=0
+        /// ⇒ 若按 `weight == 0` 整个跳过，这些 tier 就查不到、报"tier 'Boss' 不存在"再降级抽别的单位。
+        /// 所以这里收**所有配了单位的 tier**，weight 只在 <see cref="TierWeight"/>（随机波次）里生效。</para>
+        /// </summary>
+        void BuildTierTables(List<TierCfg> template, bool ignoreDifficulty)
+        {
+            TierItemWeight = new Dictionary<UnitTier, List<KVP<int, UnitWeightCfg>>>();
+
+            foreach (var kvp in template)
+            {
+                if (kvp.unitWeights == null) continue;
+                // 单位权重取 cfg.weight（Inspector 里每只怪的"权重"），原先误用了 tier 的 weight ⇒ 同 tier 内配额全一样
+                var list = kvp.unitWeights
+                    .Where(uw => uw.unit != null && (ignoreDifficulty || MeetsDifficulty(uw.unit)))
+                    .Select(uw => new KVP<int, UnitWeightCfg>(uw.weight, uw))
+                    .ToList();
+                if (list.Count == 0) continue;
+
+                TierItemWeight[kvp.tier] = list;   // 同一 tier 配了多条 ⇒ 后者覆盖（保持原行为）
+            }
+
+            // 随机波次只从"tier 权重 > 0 且真的有单位"的 tier 里抽
+            TierWeight = template
+                .Where(item => item.weight > 0 && TierItemWeight.ContainsKey(item.tier))
+                .Select(item => new SKVP<int, UnitTier>(item.weight, item.tier))
+                .ToList();
+        }
+
+        /// <summary>该 prefab 的「最低出现难度」是否 ≤ 本局难度。
+        /// <para>⚠ 没有 Actor 时返回 true（保留）：让它走到 <see cref="GetUnitPops"/> 报"未配置人口"，
+        /// 不要在这里静默剔除 —— 那样这只怪会从波次里无声消失，比"报错按 1"难查得多。</para></summary>
+        static bool MeetsDifficulty(GameObject prefab)
+        {
+            var actor = prefab ? prefab.GetComponent<Actor>() : null;
+            if (actor == null) return true;
+            return (int)actor.MinSpawnDifficulty <= (int)FPSGame.Data.TaskState.Difficulty;
         }
 
         /// <summary>深拷贝一条 tier：<c>unitWeights</c> 是引用类型，不拷就会和 SO 资产共用同一份。</summary>
@@ -532,6 +568,15 @@ namespace FPSGame.Managers
 
         Stack<WaveBase.WaveUnitEntry> InitWaveUnits(float scale)
         {
+            Stack<WaveBase.WaveUnitEntry> re = new();
+            // ★ 空池守卫：模板一个单位都没配（或门槛回落也筛空了）时，WeightTake 会走到 list[0] 抛异常。
+            //   返回空栈 ⇒ 本波不刷怪但不崩；日志由 Awake 的建池处已经打过。
+            if (TierWeight.Count == 0)
+            {
+                Debug.LogError("InitWaveUnits: 没有任何可用 tier，本波不生成单位");
+                return re;
+            }
+
             // ⚠ 必须用**本波派生的流**，不能用 `manager.BattleRandom`：那是全局战斗流，两端被各自系统推进的程度
             //   不同（音效/掉落/散布…）⇒ 同一波抽到的"单位构成"会不一样（2026-10-07 波次不同步的元凶之一）。
             //   无权威种子（单机）时保持原样。
@@ -540,7 +585,6 @@ namespace FPSGame.Managers
                 ? new Random(SeedUtil.Derive(seed, (int)SeedStream.WaveUnits * 1000 + waveSeq))
                 : random;
 
-            Stack<WaveBase.WaveUnitEntry> re = new();
             var remain = waveValue * scale;
             bool hasBoss = false;
             int skipCount = 0;
