@@ -18,12 +18,16 @@ MonoBehaviour:
   Color: {r: 0.6, g: 0.48000002, b: 0.55999994, a: 1}
   Desc: "\u51EF\u6492\u96C6\u56E2\u5728\u6B64\u5EFA\u7ACB\u4E86\u5DE8\u578B\u7684\u673A\u5668\u4EBA\u5DE5\u5382\uFF0C\u5E76\u6D3E\u9063\u4E86\u5927\u91CF\u90E8\u961F\u9A7B\u5B88\u3002"
   template: []
-  AreaPercent: 0
-  StreetWidth: 12
-  BlockSize: 40
-  EntranceCount: 1
+  AreaPercent: 60
+  MinSize: 60
+  MaxInnerMissionSize: 100
+  StreetWidth: 15
+  BlockSize: 512
+  EntranceCount: 3
   BuildingPrefabs: []
   EntrancePrefabs: []
   WallPrefabs:
   - Key: {fileID: 4948693380395225597, guid: 5219ab37b554c0645af902a34303654f, type: 3}
     Value: {x: 10, y: 5}
+    Weight: 1
+    AllowNeighbor: 1

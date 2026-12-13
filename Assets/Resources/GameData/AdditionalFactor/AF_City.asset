@@ -18,12 +18,31 @@ MonoBehaviour:
   Color: {r: 0.47843137, g: 0.5792364, b: 0.6, a: 1}
   Desc: "\u300C\u66FE\u7ECF\u300D\u5C5E\u4E8E\u5B66\u751F\u4EEC\u7684\u5B66\u9662\u90FD\u5E02\uFF0C\u5982\u4ECA\u5DF2\u88AB\u5916\u6765\u52BF\u529B\u5360\u9886\u3002"
   template: []
-  AreaPercent: 0
-  StreetWidth: 12
-  BlockSize: 40
-  EntranceCount: 1
-  BuildingPrefabs: []
+  AreaPercent: 100
+  MinSize: 60
+  MaxInnerMissionSize: 100
+  StreetWidth: 14
+  BlockSize: 512
+  EntranceCount: 3
+  BuildingPrefabs:
+  - Key: {fileID: 2717747318995962035, guid: 54b9d7fd99422c14d95b2f8a32f7cfc6, type: 3}
+    Value: {x: 10, y: 10}
+    Weight: 1
+    AllowNeighbor: 1
+  - Key: {fileID: 5359265236168237213, guid: f4bdcd6c4305161498b0b97bbacaab0b, type: 3}
+    Value: {x: 20, y: 10}
+    Weight: 1
+    AllowNeighbor: 1
+  - Key: {fileID: 9062363792146957499, guid: f995a0975dc8b3a4fbd85dbfd490b452, type: 3}
+    Value: {x: 20, y: 20}
+    Weight: 1
+    AllowNeighbor: 1
+  - Key: {fileID: 5242988487643845429, guid: bbf97978cfdb3ff42b6e4a75b1727753, type: 3}
+    Value: {x: 20, y: 20}
+    Weight: 1
+    AllowNeighbor: 1
   EntrancePrefabs: []
-  WallPrefabs:
-  - Key: {fileID: 4948693380395225597, guid: 5219ab37b554c0645af902a34303654f, type: 3}
-    Value: {x: 10, y: 5}
+  WallPrefabs: []
+  CornerPrefabs: []
+  RoadPrefabs: []
+  CrossPrefabs: []

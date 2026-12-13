@@ -348,6 +348,13 @@ namespace FPSGame.Managers
             // 原型与地图级倍率都由 MapData_SO 提供：
             //   地形树原型 = 石块 + 树（石块在前）；细节（草）原型 = detailPrototypes
             //   倍率：树密度 / 悬崖数量（缺省 1，0 = 本图不长树 / 不放悬崖）
+            // 区域铺满整块地形时（占地 ≥100%），噪声地形与植被随后都会被压平覆盖 ⇒ 直接跳过生成
+            bool wholeTerrainRegion = RegionController.CoversWholeTerrain();
+            if (wholeTerrainRegion)
+            {
+                NetSyncLog.LoadLog("地形", "区域铺满整块地形 ⇒ 跳过噪声地形与植被生成");
+            }
+
             yield return mapRoot.GetComponent<GenerateNoiseTerrain>().ApplyFractalNoiseToTerrain(
                 cfg.taskCfg.terrainType,
                 cfg.mapCfg?.stonePrototypes,
@@ -357,7 +364,8 @@ namespace FPSGame.Managers
                 cfg.mapCfg?.TreeSpawnMultiplier ?? 1f,
                 cfg.mapCfg?.RockCoverMultiplier ?? 1f,
                 cfg.mapCfg?.DetailSpawnMultiplier ?? 1f,
-                ResolveBattleSeed()   // 本局权威种子 ⇒ 地形/装饰派生流（两端同种子即同地形）
+                ResolveBattleSeed(),   // 本局权威种子 ⇒ 地形/装饰派生流（两端同种子即同地形）
+                wholeTerrainRegion
             );
 
             var debugger = transMapRoot.GetComponent<UnitQueryGridDebugger>();

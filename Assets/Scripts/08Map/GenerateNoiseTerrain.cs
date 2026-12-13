@@ -859,11 +859,13 @@ namespace FPSGame.MapUtils
         /// <param name="detailsMultiplier">细节（草）密度地图级倍率</param>
         /// <param name="seed">本局**权威随机种子**（联机由房主下发；0 = 未指定 ⇒ 退回本地随机）。
         /// ⚠ 加在末尾并给默认值 ⇒ 不影响既有调用点。</param>
+        /// <param name="skipGeneration">true = 跳过噪声/植被生成（整块地形随后会被区域铺满压平），只保留破坏器与 NavMesh 收尾。
+        /// ⚠ 默认 false ⇒ 不影响既有调用点。</param>
         public IEnumerator ApplyFractalNoiseToTerrain(TerrainType terrainType,
             GameObject[] stonePrototypes = null, GameObject[] treePrototypes = null,
             GameObject[] detailPrototypes = null,
             float stoneMultiplier = 1f, float treeMultiplier = 1f, float rockCoverMultiplier = 1f,float detailsMultiplier=1f,
-            int seed = 0)
+            int seed = 0, bool skipGeneration = false)
         {
             // 地图级倍率（MapData_SO 传进来）：0 = 本图不长树 / 不放悬崖；负数一律按 0 处理
             _stoneMultiplier = Mathf.Max(0f, stoneMultiplier);
@@ -919,39 +921,49 @@ namespace FPSGame.MapUtils
 
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
 
-            // 生成基础地形（fBm 分形噪声）
-            yield return GenerateBaseTerrain(preset);
-            NetSyncLog.LoadLog("地形", $"生成基础地形时间: {sw.ElapsedMilliseconds} ms");
-            sw.Restart();
+            if (skipGeneration)
+            {
+                // 整块地形随后会被区域铺平铺满 ⇒ 不生成噪声与植被；树实例清空，
+                // 破坏器/树碰撞体/NavMesh 仍在下面照常收尾（区域压平/布点依赖它们）
+                terrainData.SetTreeInstances(System.Array.Empty<TreeInstance>(), true);
+            }
+            else
+            {
+                // 生成基础地形（fBm 分形噪声）
+                yield return GenerateBaseTerrain(preset);
+                NetSyncLog.LoadLog("地形", $"生成基础地形时间: {sw.ElapsedMilliseconds} ms");
+                sw.Restart();
 
-            // 地形后处理（根据类型执行不同策略）
-            yield return ApplyTerrainPostProcess(preset, terrainType);
-            NetSyncLog.LoadLog("地形", $"后处理时间: {sw.ElapsedMilliseconds} ms");
-            sw.Restart();
+                // 地形后处理（根据类型执行不同策略）
+                yield return ApplyTerrainPostProcess(preset, terrainType);
+                NetSyncLog.LoadLog("地形", $"后处理时间: {sw.ElapsedMilliseconds} ms");
+                sw.Restart();
 
-            // 材质
-            yield return ApplyTextures();
-            NetSyncLog.LoadLog("地形", $"生成材质时间: {sw.ElapsedMilliseconds} ms");
-            sw.Restart();
+                // 材质
+                yield return ApplyTextures();
+                NetSyncLog.LoadLog("地形", $"生成材质时间: {sw.ElapsedMilliseconds} ms");
+                sw.Restart();
 
-            // 应用高度图，分块提交，避免单帧卡顿
-            int chunkSize = 128;
-            yield return ApplyHeightsInChunks(chunkSize);
-            yield return null;
+                // 应用高度图，分块提交，避免单帧卡顿
+                int chunkSize = 128;
+                yield return ApplyHeightsInChunks(chunkSize);
+                yield return null;
 
-            yield return ApplyAlphamapsInChunks(chunkSize);
-            yield return null;
+                yield return ApplyAlphamapsInChunks(chunkSize);
+                yield return null;
 
-            // 巨型地形覆盖石（悬崖）：必须先于树与草放置——占地圆会作为它们的排除区，
-            // 也必须早于下面的 NavMesh 烘焙——石头被设成地面层后会被同一次烘焙算进寻路网格。
-            yield return PlaceRockCovers(preset);
+                // 巨型地形覆盖石（悬崖）：必须先于树与草放置——占地圆会作为它们的排除区，
+                // 也必须早于下面的 NavMesh 烘焙——石头被设成地面层后会被同一次烘焙算进寻路网格。
+                yield return PlaceRockCovers(preset);
 
-            // 设置植被：石块与树都是地形树实例，靠原型索引区间区分（区间由地图数据的原型数量推导），分别逐格概率生成
-            yield return SpawnVegetation(preset.rockSpawn, rockRange, "石块", _overridePreset ? _rockProbability : -1f, TerrainUtils.AreaCircles,_stoneMultiplier);
-            // 树吃地图级倍率（MapData_SO.TreeSpawnMultiplier），石块不吃
-            yield return SpawnVegetation(preset.treeSpawn, treeRange, "树", _overridePreset ? treeProbability : -1f, TerrainUtils.AreaCircles, _treeMultiplier);
-            yield return null;
-            terrainData.SetTreeInstances(trees.ToArray(), true);
+                // 设置植被：石块与树都是地形树实例，靠原型索引区间区分（区间由地图数据的原型数量推导），分别逐格概率生成
+                yield return SpawnVegetation(preset.rockSpawn, rockRange, "石块", _overridePreset ? _rockProbability : -1f, TerrainUtils.AreaCircles,_stoneMultiplier);
+                // 树吃地图级倍率（MapData_SO.TreeSpawnMultiplier），石块不吃
+                yield return SpawnVegetation(preset.treeSpawn, treeRange, "树", _overridePreset ? treeProbability : -1f, TerrainUtils.AreaCircles, _treeMultiplier);
+                yield return null;
+                terrainData.SetTreeInstances(trees.ToArray(), true);
+            }
+
             // 树实例写入后建立"索引 → 世界坐标"表，供 TreeDestructor 做命中判定与销毁（A 方案：
             // 树本身没有碰撞体，命中判定全靠这张表，销毁只改缩放不改索引）
             TreeDestructor.Rebuild(terrain, _destructibleTreePrototypes);
@@ -963,12 +975,15 @@ namespace FPSGame.MapUtils
             // 必须在这里强制重建一次，否则运行时表现为"能穿树 + 撞到看不见的旧树墙"
             TerrainUtils.RebuildTreeColliders(terrain);
 
-            // 设置草（细节）：被覆盖石压住的格子直接跳过（不用事后擦，省一次 SetDetailLayer）
-            yield return SpawnDetails(preset, TerrainUtils.AreaCircles,detailsMultiplier);
-            yield return null;
+            if (!skipGeneration)
+            {
+                // 设置草（细节）：被覆盖石压住的格子直接跳过（不用事后擦，省一次 SetDetailLayer）
+                yield return SpawnDetails(preset, TerrainUtils.AreaCircles,detailsMultiplier);
+                yield return null;
 
-            preHeight.Apply(false, false);
-            preTexture.Apply(false, false);
+                preHeight.Apply(false, false);
+                preTexture.Apply(false, false);
+            }
 
             // NavMesh 构建（首次同步构建填充数据，之后异步增量更新并等待完成）
             // ⚠ 联机要求：**必须等到烘焙真正完成**才算"这一步做完" —— 否则两端完成时刻不同，

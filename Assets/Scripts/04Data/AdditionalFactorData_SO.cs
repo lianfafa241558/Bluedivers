@@ -55,6 +55,14 @@ namespace FPSGame.Data
         [Range(0, 100)]
         public int AreaPercent;
 
+        /// <summary>区域：最小边长（米）——按面积算出的宽/深不足此值时按它保底</summary>
+        [InspectorName("最小边长（米）")]
+        public int MinSize = 60;
+
+        /// <summary>区域：区域内允许的最大任务点尺寸（半径，米）；超过该值的任务点只能刷到区域外</summary>
+        [InspectorName("区域内任务点最大尺寸（米）")]
+        public int MaxInnerMissionSize = 20;
+
         /// <summary>区域：街道宽度（米）</summary>
         [InspectorName("街道宽度（米）")]
         public int StreetWidth = 12;
@@ -63,21 +71,34 @@ namespace FPSGame.Data
         [InspectorName("街区目标尺寸（米）")]
         public int BlockSize = 40;
 
-        /// <summary>区域：入口数量（0 = 全封闭）</summary>
-        [InspectorName("入口数量")]
-        [Range(0, 4)]
-        public int EntranceCount = 1;
+        /// <summary>区域：入口数量，按四条边均摊（填 4 = 每边 1 个；填 6 = 每边 1 个、多出的 2 个随机再给两条边各 1 个；0 = 全封闭）</summary>
+        [InspectorName("入口数量（每边均摊）")]
+        [Range(0, 8)]
+        public int EntranceCount = 3;
 
-        /// <summary>区域：建筑预制体（Value = 宽 × 深，米）</summary>
+        /// <summary>区域：建筑预制体（占地 = 宽 × 深，米；带出现权重与"是否允许并排"）</summary>
         [InspectorName("建筑预制体")]
-        public List<SKVP<GameObject, Vector2>> BuildingPrefabs;
+        public List<RegionPrefabEntry> BuildingPrefabs;
 
-        /// <summary>区域：入口预制体（Value = 沿墙长度 × 厚度，米）</summary>
+        /// <summary>区域：入口预制体（占地 = 沿墙长度 × 厚度，米；按权重抽）</summary>
         [InspectorName("入口预制体")]
-        public List<SKVP<GameObject, Vector2>> EntrancePrefabs;
+        public List<RegionPrefabEntry> EntrancePrefabs;
 
-        /// <summary>区域：围墙预制体（Value = 沿墙长度 × 厚度，米）</summary>
+        /// <summary>区域：围墙预制体（占地 = 沿墙长度 × 厚度，米；按权重逐段抽）</summary>
         [InspectorName("围墙预制体")]
-        public List<SKVP<GameObject, Vector2>> WallPrefabs;
+        public List<RegionPrefabEntry> WallPrefabs;
+
+        /// <summary>区域：围墙拐角预制体（占地 = 厚 × 厚，米；填四个角，四边围墙会给它让出这段）。
+        /// <para>留空则四角由南北墙段包住（东西墙内缩一段）。</para></summary>
+        [InspectorName("围墙拐角预制体")]
+        public List<RegionPrefabEntry> CornerPrefabs;
+
+        /// <summary>区域：道路预制体（占地 = 段落长 × 路宽，米；沿街道中心线一段段铺）</summary>
+        [InspectorName("道路预制体")]
+        public List<RegionPrefabEntry> RoadPrefabs;
+
+        /// <summary>区域：十字路口预制体（占地 = 宽 × 深，米；放在纵横街道交叉点与环路四角）</summary>
+        [InspectorName("十字路口预制体")]
+        public List<RegionPrefabEntry> CrossPrefabs;
     }
 }

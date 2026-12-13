@@ -183,6 +183,8 @@ public enum MissionInitMode
             // 任务点不限定在区域内（可落区域内也可落区域外）；落进区域时由该方法清掉压住的建筑。
             // ⚠ 找不到落点也**不跳过创建**：主线/撤离链少一个就会在下游空引用；方法内部已退到地图中心并记 error
             TryGenerateNewMissionPoint(size, random, out Vector3 point);
+            // 只有**真正要生成的任务点**才清掉区域建筑：兴趣点/场景点即使被区域跳过也不该炸掉成片房屋
+            RegionBuildingRegistry.ClearNear(new Vector2(point.x, point.z), Mathf.Max(size, 8f));
             go.Init(root, task, task.cfg.sprite, point, size, EntityRoot);
             while (!go.IsInitialized) yield return null;
             // 联机稳定键：按创建顺序（本模式的顺序由本局配置 + 稳定排序决定 ⇒ 两端一致）
@@ -323,6 +325,8 @@ public enum MissionInitMode
             {
                 // 连中心兜底都摆不下（图被占满）⇒ 后面的也摆不下，直接收工；失败原因由方法内部记 error
                 if (!TryGenerateNewMissionPoint(8, rnd, out Vector3 pos)) break;
+                // 区域内部不摆兴趣点（建筑预制体已承担这类内容）；区域外照旧
+                if (RegionController.Contains(pos, 8f)) continue;
                 Instantiate(root.mapCfg.interestPoints.WeightTake(totleWeight, rnd), pos, Quaternion.Euler(0, RandomUtils.Range(rnd, 0, 360), 0), EntityRoot);
                 yield return null;
             }
@@ -341,6 +345,8 @@ public enum MissionInitMode
             {
                 // 同上：摆不下就收工，失败原因由方法内部记 error
                 if (!TryGenerateNewMissionPoint(6, rnd, out Vector3 pos)) break;
+                // 同上：区域内部不摆场景点
+                if (RegionController.Contains(pos, 6f)) continue;
                 Instantiate(root.mapCfg.scenePoints.WeightTake(totleWeight, rnd), pos, Quaternion.Euler(0, RandomUtils.Range(rnd, 0, 360), 0), EntityRoot);
                 yield return null;
             }
@@ -373,7 +379,6 @@ public enum MissionInitMode
                 {
                     Debug.LogWarning($"地图中心 {center} 落在已占用范围内，该任务点可能与已有物体重叠");
                 }
-                RegionBuildingRegistry.ClearNear(center, Mathf.Max(newRange, 10) + 5f);
                 pos = center.ToVector3();
                 return true;
             }
@@ -382,14 +387,13 @@ public enum MissionInitMode
             int searchRange = newRange;
             while (true)
             {
-                if (TryFindPoint(center, mapRadius, statrPoint, searchRange, rnd, out Vector2 bestPoint))
+                if (TryFindPoint(center, mapRadius, statrPoint, searchRange, newRange, rnd, out Vector2 bestPoint))
                 {
                     // 登记一律用**真实半径**：放宽只表示"这次能挤在多小的空位里"，下次别人仍得躲开实体真实大小
                     missionCreatPoints.Add((bestPoint, newRange));
                     // 同步登记到共享"已占圆"：本类自己的列表只够自己避让，别的生产者（如铁轨路径规划）需要一份
                     // 不反向依赖 09_Managers 就能读到的薄数据（与 TerrainUtils.AreaCircles 同款）
                     TerrainUtils.AddReservedCircle(bestPoint, newRange);
-                    RegionBuildingRegistry.ClearNear(bestPoint, Mathf.Max(newRange, 10) + 5f);
                     pos = new Vector3(bestPoint.x, TerrainUtils.WSToHeight(bestPoint), bestPoint.y);
                     if (searchRange != newRange)
                     {
@@ -403,7 +407,6 @@ public enum MissionInitMode
 
             NetSyncLog.LoadLog("任务",$"任务点完全无解（半径 {newRange}，地图半径 {mapRadius}，已有任务点 {missionCreatPoints.Count} 个，"
                 + $"需避让的地表占地圆 {_areaCircles.Count} 个）⇒ 退到地图中心 {center}");
-            RegionBuildingRegistry.ClearNear(center, Mathf.Max(newRange, 10) + 5f);
             pos = center.ToVector3();
             return false;
         }
@@ -412,8 +415,8 @@ public enum MissionInitMode
         /// 在 <paramref name="searchRange"/> 这个半径要求下找一个可用点：网格采样 → 边界/占位校验 → 取最平坦。
         /// <para>半径只决定"这次要求多空"，不写任何全局状态 ⇒ 可被 <see cref="TryGenerateNewMissionPoint"/> 反复调用。</para>
         /// </summary>
-        bool TryFindPoint(Vector2 center, int mapRadius, Vector2 statrPoint, int searchRange, System.Random rnd,
-            out Vector2 bestPoint)
+        bool TryFindPoint(Vector2 center, int mapRadius, Vector2 statrPoint, int searchRange, int missionSize,
+            System.Random rnd, out Vector2 bestPoint)
         {
             bestPoint = default;
             // 步骤1：将地图划分为网格，保证均匀分布（网格大小为"最小安全间距"）
@@ -432,7 +435,8 @@ public enum MissionInitMode
                 var candidatePos = statrPoint+ new Vector2(gridX, gridY);
 
                 if (Vector2.Distance(candidatePos, center)+ searchRange <= Mathf.Max( mapRadius - 5, searchRange) //没超出地图范围
-                    && !IsOverlapWithExistingPoints(candidatePos, (int)(searchRange*(100- attemptCount) /100f)))//没和其他占地点（任务/兴趣点/地表占地圆）相交
+                    && !IsOverlapWithExistingPoints(candidatePos, (int)(searchRange*(100- attemptCount) /100f))//没和其他占地点（任务/兴趣点/地表占地圆）相交
+                    && RegionController.AllowsMission(candidatePos, missionSize))//区域规则：过大只能落区域外，落区域内不得压围墙
                 {
                     candidates.Add(candidatePos);
                 }
