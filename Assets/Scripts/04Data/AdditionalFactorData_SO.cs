@@ -97,8 +97,23 @@ namespace FPSGame.Data
         [InspectorName("道路预制体")]
         public List<RegionPrefabEntry> RoadPrefabs;
 
-        /// <summary>区域：十字路口预制体（占地 = 宽 × 深，米；放在纵横街道交叉点与环路四角）</summary>
+        /// <summary>区域：十字路口预制体（占地 = 宽 × 深，米；只放纵横街道交叉的 4 道交口）</summary>
         [InspectorName("十字路口预制体")]
         public List<RegionPrefabEntry> CrossPrefabs;
+
+        /// <summary>区域：三交叉路口（T 型）预制体（占地 = 宽 × 深，米；铺满街宽 × 街宽）。
+        /// <para>▍只用在三条路相接的口子（内部街道顶到环路）；4 道口仍走 <see cref="CrossPrefabs"/>，
+        /// 两条路相接的 L 型拐角走 <see cref="RoadCornerPrefabs"/>。</para>
+        /// <para>▍朝向约定：贯通路沿本地 X（两臂朝 ±X）、断头路从本地 -Z 接入；代码按所在边补 yaw
+        /// （北边 0、南边 180、东边 90、西边 270）。留空则该口沿用十字路口预制体。</para></summary>
+        [InspectorName("三交叉路口预制体")]
+        public List<RegionPrefabEntry> TJunctionPrefabs;
+
+        /// <summary>区域：道路拐角预制体（占地 = 宽 × 深，米；铺满街宽 × 街宽）。
+        /// <para>▍只用于"两条垂直道路仅两向相接"的 L 型拐角（环路四角）；3/4 道交口仍走 <see cref="CrossPrefabs"/>。</para>
+        /// <para>▍朝向约定：预制体的两条路臂分别朝本地 +X 与 +Z（拐角实体占 -X/-Z 侧），代码按角位补 0/90/180/270。
+        /// 留空则环路四角沿用十字路口预制体。</para></summary>
+        [InspectorName("道路拐角预制体")]
+        public List<RegionPrefabEntry> RoadCornerPrefabs;
     }
 }

@@ -802,7 +802,8 @@ namespace FPSGame.Managers
             }
         }
 
-        /// <summary>沿环路与街道中心线逐段铺路面，并在纵横交叉点、环路四角压路口预制体。</summary>
+        /// <summary>沿环路与街道中心线逐段铺路面，并压路口件：三交叉路口放内部街道接环路的 T 型口、
+        /// 十字路口放纵横街交叉的 4 道口、道路拐角放环路四角（L 型）。</summary>
         private static IEnumerator FillRoads(RegionLayoutContext ctx, float hw, float hd,
             List<float> streetX, List<float> streetZ)
         {
@@ -829,13 +830,33 @@ namespace FPSGame.Managers
                 }
             }
 
+            List<RegionPrefabEntry> roadCorners = new();
+            if (cfg.RoadCornerPrefabs != null)
+            {
+                for (int i = 0; i < cfg.RoadCornerPrefabs.Count; i++)
+                {
+                    RegionPrefabEntry entry = cfg.RoadCornerPrefabs[i];
+                    if (entry != null && entry.Key != null && entry.Value.x > 0f && entry.Value.y > 0f) roadCorners.Add(entry);
+                }
+            }
+
+            List<RegionPrefabEntry> tJunctions = new();
+            if (cfg.TJunctionPrefabs != null)
+            {
+                for (int i = 0; i < cfg.TJunctionPrefabs.Count; i++)
+                {
+                    RegionPrefabEntry entry = cfg.TJunctionPrefabs[i];
+                    if (entry != null && entry.Key != null && entry.Value.x > 0f && entry.Value.y > 0f) tJunctions.Add(entry);
+                }
+            }
+
             float half = cfg.StreetWidth * 0.5f;
 
-            // 环路：四条边只铺到可建区边界，四角方块留给路口预制体
-            yield return LayRoad(ctx, roads, new Vector3(hw + half, 0f, -hd), new Vector3(hw + half, 0f, hd));
-            yield return LayRoad(ctx, roads, new Vector3(-(hw + half), 0f, -hd), new Vector3(-(hw + half), 0f, hd));
-            yield return LayRoad(ctx, roads, new Vector3(-hw, 0f, hd + half), new Vector3(hw, 0f, hd + half));
-            yield return LayRoad(ctx, roads, new Vector3(-hw, 0f, -(hd + half)), new Vector3(hw, 0f, -(hd + half)));
+            // 环路：四条边只铺到可建区边界（四角方块留给拐角预制体），并在内部街道接入处让出 T 型交口方块
+            yield return LayRingSide(ctx, roads, true, hw + half, streetZ, -hd, hd, half);
+            yield return LayRingSide(ctx, roads, true, -(hw + half), streetZ, -hd, hd, half);
+            yield return LayRingSide(ctx, roads, false, hd + half, streetX, -hw, hw, half);
+            yield return LayRingSide(ctx, roads, false, -(hd + half), streetX, -hw, hw, half);
 
             // 内部纵街：被每条横街的路口方块切开，逐段铺（streetX/streetZ 由生成时按升序填好）
             for (int i = 0; i < streetX.Count; i++)
@@ -879,12 +900,28 @@ namespace FPSGame.Managers
                 }
             }
 
-            // 路口：环路四角 + 纵横街交叉点，占地 = 街宽 × 街宽
+            // 路口：环路四角是"两条垂直道路仅两向相接"的 L 型拐角 ⇒ 道路拐角预制体；
+            // 内部街道接环路的 3 道口 ⇒ 三交叉路口预制体；纵横街交叉的 4 道口 ⇒ 十字路口预制体。占地都是 街宽 × 街宽
             int placed = 0;
-            PlaceCross(ctx, roads, crosses, new Vector3(hw + half, 0f, hd + half));
-            PlaceCross(ctx, roads, crosses, new Vector3(-(hw + half), 0f, hd + half));
-            PlaceCross(ctx, roads, crosses, new Vector3(hw + half, 0f, -(hd + half)));
-            PlaceCross(ctx, roads, crosses, new Vector3(-(hw + half), 0f, -(hd + half)));
+            PlaceRoadCorner(ctx, roads, crosses, roadCorners, new Vector3(hw + half, 0f, hd + half), 180f);
+            PlaceRoadCorner(ctx, roads, crosses, roadCorners, new Vector3(-(hw + half), 0f, hd + half), 90f);
+            PlaceRoadCorner(ctx, roads, crosses, roadCorners, new Vector3(hw + half, 0f, -(hd + half)), 270f);
+            PlaceRoadCorner(ctx, roads, crosses, roadCorners, new Vector3(-(hw + half), 0f, -(hd + half)), 0f);
+
+            // 内部街道接环路的三道口：路面已在 LayRingSide 里让开方块，这里补三交叉路口。
+            // 断头路朝向：北边朝 -Z(0)、南边朝 +Z(180)、东边朝 -X(90)、西边朝 +X(270)
+            for (int i = 0; i < streetX.Count; i++)
+            {
+                PlaceTJunction(ctx, roads, crosses, tJunctions, new Vector3(streetX[i], 0f, hd + half), 0f);
+                PlaceTJunction(ctx, roads, crosses, tJunctions, new Vector3(streetX[i], 0f, -(hd + half)), 180f);
+                if (++placed % YieldStep == 0) yield return null;
+            }
+            for (int k = 0; k < streetZ.Count; k++)
+            {
+                PlaceTJunction(ctx, roads, crosses, tJunctions, new Vector3(hw + half, 0f, streetZ[k]), 90f);
+                PlaceTJunction(ctx, roads, crosses, tJunctions, new Vector3(-(hw + half), 0f, streetZ[k]), 270f);
+                if (++placed % YieldStep == 0) yield return null;
+            }
             for (int i = 0; i < streetX.Count; i++)
             {
                 for (int k = 0; k < streetZ.Count; k++)
@@ -925,6 +962,31 @@ namespace FPSGame.Managers
             }
         }
 
+        /// <summary>铺一条环路边：遇到内部街道接入的位置让出 街宽 × 街宽 的方块（该方块由十字路口预制体填）。</summary>
+        private static IEnumerator LayRingSide(RegionLayoutContext ctx, List<RegionPrefabEntry> roads,
+            bool alongZ, float fixedCoord, List<float> crossings, float from, float to, float half)
+        {
+            float cursor = from;
+            for (int i = 0; i < crossings.Count; i++)
+            {
+                float stop = crossings[i] - half;
+                if (stop - cursor >= MinRoadPiece)
+                {
+                    yield return LayRoad(ctx, roads, Along(alongZ, fixedCoord, cursor), Along(alongZ, fixedCoord, stop));
+                }
+                cursor = Mathf.Max(cursor, crossings[i] + half);
+            }
+
+            if (to - cursor >= MinRoadPiece)
+            {
+                yield return LayRoad(ctx, roads, Along(alongZ, fixedCoord, cursor), Along(alongZ, fixedCoord, to));
+            }
+        }
+
+        /// <summary>按"沿 Z 还是沿 X"把一维坐标摊成区域本地坐标。</summary>
+        private static Vector3 Along(bool alongZ, float fixedCoord, float t)
+            => alongZ ? new Vector3(fixedCoord, 0f, t) : new Vector3(t, 0f, fixedCoord);
+
         /// <summary>放一块路口预制体：占地缩放到街宽 × 街宽；没配路口预制体时用路面预制体补这个方块。</summary>
         private static void PlaceCross(RegionLayoutContext ctx, List<RegionPrefabEntry> roads,
             List<RegionPrefabEntry> crosses, Vector3 localPos)
@@ -932,6 +994,40 @@ namespace FPSGame.Managers
             RegionPrefabEntry entry = crosses.Count > 0 ? PickWeighted(crosses, ctx.Rnd) : PickWeighted(roads, ctx.Rnd);
             float sw = ctx.Cfg.StreetWidth;
             InstantiatePart(ctx, entry.Key, localPos, 0f,
+                new Vector3(sw / entry.Value.x, 1f, sw / entry.Value.y));
+        }
+
+        /// <summary>放一块三交叉路口（T 型）预制体：占地缩放到街宽 × 街宽；没配三叉表时退回十字路口那套。</summary>
+        /// <param name="localYawDeg">按预制体"贯通路沿本地 X、断头路从本地 -Z 接入"的约定补的角度</param>
+        private static void PlaceTJunction(RegionLayoutContext ctx, List<RegionPrefabEntry> roads,
+            List<RegionPrefabEntry> crosses, List<RegionPrefabEntry> tJunctions, Vector3 localPos, float localYawDeg)
+        {
+            if (tJunctions.Count == 0)
+            {
+                PlaceCross(ctx, roads, crosses, localPos);
+                return;
+            }
+
+            RegionPrefabEntry entry = PickWeighted(tJunctions, ctx.Rnd);
+            float sw = ctx.Cfg.StreetWidth;
+            InstantiatePart(ctx, entry.Key, localPos, localYawDeg,
+                new Vector3(sw / entry.Value.x, 1f, sw / entry.Value.y));
+        }
+
+        /// <summary>放环路拐角（两条垂直道路的 L 型交口）：占地缩放到街宽 × 街宽；没配拐角预制体时沿用十字路口那套。</summary>
+        /// <param name="localYawDeg">按预制体"两条路臂分别朝本地 +X / +Z"的约定补的角度：(-X,-Z)=0、(-X,+Z)=90、(+X,+Z)=180、(+X,-Z)=270</param>
+        private static void PlaceRoadCorner(RegionLayoutContext ctx, List<RegionPrefabEntry> roads,
+            List<RegionPrefabEntry> crosses, List<RegionPrefabEntry> roadCorners, Vector3 localPos, float localYawDeg)
+        {
+            if (roadCorners.Count == 0)
+            {
+                PlaceCross(ctx, roads, crosses, localPos);
+                return;
+            }
+
+            RegionPrefabEntry entry = PickWeighted(roadCorners, ctx.Rnd);
+            float sw = ctx.Cfg.StreetWidth;
+            InstantiatePart(ctx, entry.Key, localPos, localYawDeg,
                 new Vector3(sw / entry.Value.x, 1f, sw / entry.Value.y));
         }
 
