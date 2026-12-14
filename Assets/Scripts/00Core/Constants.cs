@@ -102,6 +102,20 @@ namespace FPSGame.Core
         public const int EatExtra = 21;
 
 
+        /// <summary>弹坑层级</summary>
+        public const int CraterLayer = 0;
+        /// <summary>高地层级</summary>
+        public const int HighlandLayer = 1;
+        /// <summary>低地层级</summary>
+        public const int PlainLayer = 2;
+        /// <summary>巢穴层级</summary>
+        public const int NestLayer = 3;
+        /// <summary>陡坡层级</summary>
+        public const int SlopeLayer = 4;
+        /// <summary>城市地面</summary>
+        public const int CityGroundLayer = 5;
+        /// <summary>城市道路</summary>
+        public const int CityRoadLayer = 6;
 
     }
 }

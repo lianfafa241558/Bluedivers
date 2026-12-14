@@ -46,8 +46,29 @@ namespace FPSGame.Managers
         /// <summary>建筑落地回调（实例, 世界 XZ, 占地半尺寸）；运行时用它登记占地圆，预览传 null</summary>
         public Action<GameObject, Vector2, Vector2> OnBuildingPlaced;
 
+        /// <summary>1m 占用网格（<c>BuildOccCells</c> 建好：可建区外、每条街的街宽带一律标占），地标与建筑都只往空格里放</summary>
+        public bool[,] Occ;
+
+        /// <summary>占用网格宽（格数，沿 X）</summary>
+        public int OccW;
+
+        /// <summary>占用网格深（格数，沿 Z）</summary>
+        public int OccD;
+
         /// <summary>本次布局实际放置的建筑数（由布局过程写入）</summary>
         public int BuildingCount;
+
+        /// <summary>其中地标数（由布局过程写入）</summary>
+        public int LandmarkCount;
+
+        /// <summary>沿街件数（由布局过程写入）</summary>
+        public int StreetPropCount;
+
+        /// <summary>建筑（不含地标）实际占用的格子数（由布局过程写入，用来算实际填充率）</summary>
+        public int BuildingArea;
+
+        /// <summary>建筑开始排布时街区剩余的空闲格数（由布局过程写入）</summary>
+        public int BuildingCapacity;
 
         /// <summary>取地表高度；没注入采样器时按 0 处理。</summary>
         public float SampleHeightAt(Vector2 worldXZ)

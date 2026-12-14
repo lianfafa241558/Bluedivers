@@ -7,7 +7,7 @@ Shader "ToonLit/ToonLit_Scene"
         [Toggle]_IsFace("Is Face? (请确定这是面部材质)", Float) = 0
 
         [Toggle(_MAIN_LIGHT_SHADOWS)]_MAIN_LIGHT_SHADOWS("_MAIN_LIGHT_SHADOWS", Float) = 1
-        _RenderRef("_RenderRef",Int) = 0
+        //_RenderRef("_RenderRef",Int) = 0
        
 
         //所有属性都将尝试遵循URP光照着色器的命名约定

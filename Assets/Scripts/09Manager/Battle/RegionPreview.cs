@@ -90,8 +90,12 @@ namespace FPSGame.Managers
                 t.gameObject.hideFlags = HideFlags.DontSave;
             }
 
+            float fill = ctx.BuildingCapacity > 0 ? ctx.BuildingArea * 100f / ctx.BuildingCapacity : 0f;
             Debug.Log($"[区域预览] {_config.name} {_width}×{_depth}m、墙厚 {wallThickness:F1}、街宽 {_config.StreetWidth}、"
-                + $"可建区 {2f * hw:F0}×{2f * hd:F0}m、街 {streetX.Count}+{streetZ.Count} 条、建筑 {ctx.BuildingCount} 栋");
+                + $"可建区 {2f * hw:F0}×{2f * hd:F0}m、街 {streetX.Count}+{streetZ.Count} 条、"
+                + $"街区 {(streetX.Count + 1) * (streetZ.Count + 1)} 块、"
+                + $"建筑 {ctx.BuildingCount} 栋（地标 {ctx.LandmarkCount}、沿街件 {ctx.StreetPropCount}）、"
+                + $"填充 {fill:F0}%（{ctx.BuildingArea}/{ctx.BuildingCapacity} 格）");
         }
 
         [ContextMenu("清除预览")]

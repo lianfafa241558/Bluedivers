@@ -35,6 +35,15 @@ public class ModifyTerrain : MonoBehaviour
     [SerializeField]
     List<ModifyTerrainHardnessData> hardnessDatas = new();
 
+    /// <summary>
+    /// 只刷地表纹理（alphamap）的条目：把指定地形层在形状范围内刷到目标权重，高度与硬度都不动。
+    /// <para>与 <see cref="datas"/> / <see cref="hardnessDatas"/> 分开：纹理是"地表外观"（营地沙地、巢穴、弹坑黑土等），
+    /// 常常和整平/硬化各是一块范围。</para>
+    /// </summary>
+    [SerializeField]
+    [InspectorName("纹理修改(alphamap)")]
+    List<ModifyTerrainAlphaData> alphaDatas = new();
+
     [SerializeField]
     Terrain additionTerrain;
     [SerializeField]
@@ -172,6 +181,15 @@ public class ModifyTerrain : MonoBehaviour
             Vector2 innerHalfSize = ResolveInnerHalfSize(hard.rectInnerHalfSize, hard.innerRadius, hard.outerRadius, outerHalfSize);
             TerrainUtils.StampHardness(TerrainUtils.WSToUV(pos), innerHalfSize, outerHalfSize,
                 hard.shape, transform.eulerAngles.y, hard.innerHardness, hard.outerHardness);
+        }
+
+        //纹理放在高度/硬度之后：改高度会顺带按高度重算弹坑/陡坡那几层，这里再覆盖一遍才是策划要的最终外观
+        foreach (var alpha in alphaDatas)
+        {
+            if (!TryGetAlphaLayerIndex(alpha.layer, out int layerIndex)) continue;
+            var (innerHalfSize, outerHalfSize) = GetAlphaHalfSizes(alpha);
+            RunEditorCoroutine(TerrainUtils.ModifyAlphaMap(transform.TransformPoint(alpha.localPos),
+                innerHalfSize, outerHalfSize, layerIndex, alpha.weight, alpha.shape, transform.eulerAngles.y));
         }
 
         TerrainClearer.Flush();
@@ -316,6 +334,15 @@ public class ModifyTerrain : MonoBehaviour
                     hard.shape, transform.eulerAngles.y, hard.innerHardness, hard.outerHardness);
             }
 
+            //纹理放在高度/硬度之后：改高度会顺带按高度重算弹坑/陡坡那几层，这里再覆盖一遍才是策划要的最终外观
+            foreach (var alpha in alphaDatas)
+            {
+                if (!TryGetAlphaLayerIndex(alpha.layer, out int layerIndex)) continue;
+                var (innerHalfSize, outerHalfSize) = GetAlphaHalfSizes(alpha);
+                yield return TerrainUtils.ModifyAlphaMap(transform.TransformPoint(alpha.localPos),
+                    innerHalfSize, outerHalfSize, layerIndex, alpha.weight, alpha.shape, transform.eulerAngles.y);
+            }
+
             // 地形刚被改过：标脏 + 立刻兑现一次（跳过 4/s、8/s 限流与 RefreshInterval），
             // 一次性完成"树/草提交 + 树碰撞体重建 + NavMesh 重烘"，避免"地面已经变了、树和石块还悬在半空"
             TerrainClearer.MarkTerrainChanged();
@@ -378,6 +405,15 @@ public class ModifyTerrain : MonoBehaviour
             var pos = transform.TransformPoint(hard.localPos);
             if (hard.shape == ShapeType.Rectangle) DrawRect(pos, ResolveOuterHalfSize(hard.rectHalfSize, hard.outerRadius));
             else DrawCircle(pos, hard.outerRadius, Vector3.up);
+        }
+
+        //纹理圈（只刷 alphamap 那批）：品红外框，和整平（蓝/红）、硬度（绿）区分
+        Gizmos.color = Color.magenta;
+        foreach (var alpha in alphaDatas)
+        {
+            var pos = transform.TransformPoint(alpha.localPos);
+            if (alpha.shape == ShapeType.Rectangle) DrawRect(pos, GetAlphaHalfSizes(alpha).outerHalfSize);
+            else DrawCircle(pos, alpha.outerRadius, Vector3.up);
         }
 
 
@@ -482,6 +518,35 @@ public class ModifyTerrain : MonoBehaviour
         public float outerHardness;
     }
 
+    /// <summary>
+    /// 只刷纹理（alphamap）的条目：把 <see cref="layer"/> 这一层在形状范围内刷到 <see cref="weight"/>，
+    /// 其余层按原比例缩放，各层权重和保持 1（内框完全生效、内外框之间线性淡化回原值）。
+    /// <para>⚠ 层直接挂 <see cref="TerrainLayer"/> 引用而不是填下标：下标会随地形层顺序变动。</para>
+    /// </summary>
+    [System.Serializable]
+    struct ModifyTerrainAlphaData
+    {
+        public Vector3 localPos;
+        public ShapeType shape;
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        public int innerRadius;
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        public int outerRadius;
+
+        [InspectorName("矩形内半尺寸(X,Z)")]
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        public Vector2 rectInnerHalfSize;
+        [InspectorName("矩形外半尺寸(X,Z)")]
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        public Vector2 rectHalfSize;
+
+        [InspectorName("目标地形层")]
+        public TerrainLayer layer;
+        [InspectorName("纹理权重(0-1)")]
+        [Range(0f, 1f)]
+        public float weight;
+    }
+
     /// <summary>矩形外框半长：逐轴回落，某分量 &lt;= 0 时该轴用 <paramref name="outerRadius"/></summary>
     private static Vector2 ResolveOuterHalfSize(Vector2 rectHalfSize, float outerRadius)
         => new(rectHalfSize.x > 0f ? rectHalfSize.x : outerRadius,
@@ -493,6 +558,41 @@ public class ModifyTerrain : MonoBehaviour
         float scale = innerRadius / (outerRadius + 0f);
         return new(rectInnerHalfSize.x > 0f ? rectInnerHalfSize.x : outerHalfSize.x * scale,
                    rectInnerHalfSize.y > 0f ? rectInnerHalfSize.y : outerHalfSize.y * scale);
+    }
+
+    /// <summary>
+    /// 纹理条目的内外半长（米）：圆 / 椭圆直接用内外半径；矩形读各自半尺寸，某分量 &lt;= 0 时按半径回落。
+    /// </summary>
+    private static (Vector2 innerHalfSize, Vector2 outerHalfSize) GetAlphaHalfSizes(ModifyTerrainAlphaData data)
+    {
+        if (data.shape != ShapeType.Rectangle)
+            return (new Vector2(data.innerRadius, data.innerRadius), new Vector2(data.outerRadius, data.outerRadius));
+        Vector2 outerHalfSize = ResolveOuterHalfSize(data.rectHalfSize, data.outerRadius);
+        return (ResolveInnerHalfSize(data.rectInnerHalfSize, data.innerRadius, data.outerRadius, outerHalfSize), outerHalfSize);
+    }
+
+    /// <summary>
+    /// 地形层引用 → 当前地形的层下标（<c>TerrainData.terrainLayers</c> 顺序）。
+    /// </summary>
+    /// <returns>false = 这条条目不启用（没填层，静默跳过）或层不在当前地形上（已记日志）</returns>
+    private bool TryGetAlphaLayerIndex(TerrainLayer layer, out int layerIndex)
+    {
+        layerIndex = -1;
+        if (!layer) return false;
+        Terrain terrain = TerrainUtils.Main;
+        if (!terrain)
+        {
+            Debug.LogError("[ModifyTerrain] 还没有主地形，纹理条目无法解析地形层", this);
+            return false;
+        }
+        int index = System.Array.IndexOf(terrain.terrainData.terrainLayers, layer);
+        if (index < 0)
+        {
+            Debug.LogError($"[ModifyTerrain] 地形层「{layer.name}」不在当前地形的层列表里，纹理条目已跳过", this);
+            return false;
+        }
+        layerIndex = index;
+        return true;
     }
 }
 }

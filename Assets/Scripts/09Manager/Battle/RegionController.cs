@@ -26,8 +26,9 @@ namespace FPSGame.Managers
         private const int MaxEntrances = 8;
         private const int EntranceCornerGap = 2;
         private const int MinBuildings = 120;
-        private const int MaxBuildings = 900;
-        private const float AreaPerBuilding = 200f;
+        private const int MaxBuildings = 4000;
+        private const float AreaPerBuilding = 120f;
+        private const int MaxStreetProps = 600;
         private const int YieldStep = 16;
         private const int CandidateCount = 8;
         private const float CenterClearance = 40f;
@@ -349,9 +350,18 @@ namespace FPSGame.Managers
 
             if (ctx.WallPrefab != null && ctx.NW > 0 && ctx.ND > 0) yield return BuildBoundary(ctx);
 
+            // 顺序固定：先定道路（等距街网）→ 再放地标（写占位）→ 最后建筑把剩下的空格填满
             BuildStreetGrid(hw, hd, cfg, out List<float> streetX, out List<float> streetZ);
+            BuildOccCells(ctx, hw, hd, streetX, streetZ);
             yield return FillRoads(ctx, hw, hd, streetX, streetZ);
-            yield return FillBuildings(ctx, hw, hd, streetX, streetZ);
+            yield return FillLandmarks(ctx, hw, hd, streetX, streetZ);
+            yield return FillStreetProps(ctx, hw, hd, streetX, streetZ);
+            yield return FillBuildings(ctx, hw, hd);
+
+            float fill = ctx.BuildingCapacity > 0 ? ctx.BuildingArea * 100f / ctx.BuildingCapacity : 0f;
+            NetSyncLog.LoadLog("区域", $"布局：街 {streetX.Count}+{streetZ.Count} 条、"
+                + $"建筑 {ctx.BuildingCount} 栋（地标 {ctx.LandmarkCount}）、沿街件 {ctx.StreetPropCount} 件、"
+                + $"街区填充 {fill:F0}%（{ctx.BuildingArea}/{ctx.BuildingCapacity} 格）");
         }
 
         /// <summary>按街宽与最小建筑边长反推街道网格：街区净空永远放得下最小那栋楼，配得再大也至少切一条街。</summary>
@@ -363,6 +373,9 @@ namespace FPSGame.Managers
 
             int nSX = StreetCount(2f * hw, cfg.StreetWidth, minSpan, pitch);
             int nSZ = StreetCount(2f * hd, cfg.StreetWidth, minSpan, pitch);
+            // 在目标条数附近挑"街区净宽最贴合建筑单位整数倍"的那档：少剩一条放不下楼的窄带，才填得满
+            nSX = AlignStreetCount(2f * hw, cfg.StreetWidth, minSpan, nSX);
+            nSZ = AlignStreetCount(2f * hd, cfg.StreetWidth, minSpan, nSZ);
 
             streetX = new List<float>(nSX);
             streetZ = new List<float>(nSZ);
@@ -381,6 +394,28 @@ namespace FPSGame.Managers
             return Mathf.Clamp(byTarget, 0, Mathf.Max(0, byFit));
         }
 
+        /// <summary>在目标街数 ±1 内挑"街区净宽除最小建筑边长余量最小"的一档；
+        /// 街区净宽正好是建筑单位的整数倍时，逐格填满不会在每块街区留下半条窄带。</summary>
+        private static int AlignStreetCount(float length, float street, float minSpan, int target)
+        {
+            int best = target;
+            float bestWaste = float.MaxValue;
+            for (int n = Mathf.Max(0, target - 1); n <= target + 1; n++)
+            {
+                float block = length / (n + 1) - street;
+                if (block < minSpan) continue;
+
+                float waste = block - Mathf.Floor(block / minSpan) * minSpan;
+                if (waste < bestWaste - 0.01f)
+                {
+                    bestWaste = waste;
+                    best = n;
+                }
+            }
+
+            return best;
+        }
+
         /// <summary>建筑表里最小的占地边长（保证街区净空放得下楼）；没配建筑时按 MinBlockSize 的一半。</summary>
         private static float MinBuildingSpan(AdditionalFactorData_SO cfg)
         {
@@ -396,6 +431,114 @@ namespace FPSGame.Managers
             }
 
             return span >= float.MaxValue ? MinBlockSize * 0.5f : Mathf.Max(1f, span);
+        }
+
+        /// <summary>建 1m 占用网格：可建区外（墙带 + 外围环路）、每条街道的街宽带一律标占；
+        /// 后面的地标与建筑只往剩下的空格里放，谁也不会压到路面与墙上。</summary>
+        private static void BuildOccCells(RegionLayoutContext ctx, float hw, float hd,
+            List<float> streetX, List<float> streetZ)
+        {
+            float halfW = ctx.HalfW;
+            float halfD = ctx.HalfD;
+            int gw = Mathf.Max(1, Mathf.RoundToInt(2f * halfW));
+            int gd = Mathf.Max(1, Mathf.RoundToInt(2f * halfD));
+            bool[,] occ = new bool[gw, gd];
+            float streetHalf = ctx.Cfg.StreetWidth * 0.5f;
+
+            for (int i = 0; i < gw; i++)
+            {
+                float lx = -halfW + i + 0.5f;
+                for (int j = 0; j < gd; j++)
+                {
+                    float lz = -halfD + j + 0.5f;
+                    if (Mathf.Abs(lx) > hw || Mathf.Abs(lz) > hd)
+                    {
+                        occ[i, j] = true;
+                        continue;
+                    }
+
+                    for (int s = 0; s < streetX.Count; s++)
+                    {
+                        if (Mathf.Abs(lx - streetX[s]) <= streetHalf)
+                        {
+                            occ[i, j] = true;
+                            break;
+                        }
+                    }
+                    if (occ[i, j]) continue;
+
+                    for (int s = 0; s < streetZ.Count; s++)
+                    {
+                        if (Mathf.Abs(lz - streetZ[s]) <= streetHalf)
+                        {
+                            occ[i, j] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            ctx.Occ = occ;
+            ctx.OccW = gw;
+            ctx.OccD = gd;
+        }
+
+        /// <summary>把一块本地米制矩形标成占用（按 1m 格吸附，越界自动夹住）。</summary>
+        private static void MarkRect(RegionLayoutContext ctx, float x0, float x1, float z0, float z1)
+        {
+            float originX = -ctx.HalfW;
+            float originZ = -ctx.HalfD;
+            int gw = ctx.OccW;
+            int gd = ctx.OccD;
+            int i0 = Mathf.Max(0, Mathf.FloorToInt(x0 - originX));
+            int i1 = Mathf.Min(gw - 1, Mathf.CeilToInt(x1 - originX) - 1);
+            int j0 = Mathf.Max(0, Mathf.FloorToInt(z0 - originZ));
+            int j1 = Mathf.Min(gd - 1, Mathf.CeilToInt(z1 - originZ) - 1);
+
+            for (int i = i0; i <= i1; i++)
+            {
+                for (int j = j0; j <= j1; j++) ctx.Occ[i, j] = true;
+            }
+        }
+
+        /// <summary>矩形内是否全空闲：只取**完整落在矩形内**的格子（向内取整），
+        /// 贴到街区边的那种矩形才不会把隔壁街道路缘那一格算成占用。</summary>
+        private static bool IsRectFree(RegionLayoutContext ctx, float x0, float x1, float z0, float z1)
+        {
+            float originX = -ctx.HalfW;
+            float originZ = -ctx.HalfD;
+            int gw = ctx.OccW;
+            int gd = ctx.OccD;
+            int i0 = Mathf.Max(0, Mathf.CeilToInt(x0 - originX));
+            int i1 = Mathf.Min(gw - 1, Mathf.CeilToInt(x1 - originX) - 1);
+            int j0 = Mathf.Max(0, Mathf.CeilToInt(z0 - originZ));
+            int j1 = Mathf.Min(gd - 1, Mathf.CeilToInt(z1 - originZ) - 1);
+
+            for (int i = i0; i <= i1; i++)
+            {
+                for (int j = j0; j <= j1; j++)
+                {
+                    if (ctx.Occ[i, j]) return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>过滤出可用的预制体条目（有预制体、占地两项都为正）；表为空时返回空表。</summary>
+        private static List<RegionPrefabEntry> ValidEntries(List<RegionPrefabEntry> table)
+        {
+            List<RegionPrefabEntry> entries = new();
+            if (table == null) return entries;
+
+            for (int i = 0; i < table.Count; i++)
+            {
+                RegionPrefabEntry entry = table[i];
+                if (entry == null || entry.Key == null || entry.Value.x <= 0f || entry.Value.y <= 0f) continue;
+                entries.Add(entry);
+            }
+
+            return entries;
         }
 
         /// <summary>建筑落地回调：按本局区域朝向登记占地圆。</summary>
@@ -678,87 +821,399 @@ namespace FPSGame.Managers
         }
 
         /// <summary>按 1m 占用网格把街道网格切出的区块填满建筑，并登记建筑占地圆。</summary>
-        private static IEnumerator FillBuildings(RegionLayoutContext ctx, float hw, float hd,
+        /// <summary>街区切分：可建区边缘 + 每条街的两侧路缘；结果成对出现，一对就是一个街区在某一轴上的边界。</summary>
+        private static List<float> BlockCuts(float from, float to, List<float> streets, float streetHalf)
+        {
+            List<float> cuts = new();
+            float cursor = from;
+            for (int i = 0; i < streets.Count; i++)
+            {
+                float edge = streets[i] - streetHalf;
+                if (edge >= cursor)
+                {
+                    cuts.Add(cursor);
+                    cuts.Add(edge);
+                }
+
+                cursor = Mathf.Max(cursor, streets[i] + streetHalf);
+            }
+
+            if (to > cursor)
+            {
+                cuts.Add(cursor);
+                cuts.Add(to);
+            }
+
+            return cuts;
+        }
+
+        /// <summary>该边能否贴地标：沿边方向放得下，且贴过去后对侧仍留得下一圈建筑（否则地标与街道之间会是空地）。</summary>
+        private static bool CanAttachLandmark(int side, float x0, float x1, float z0, float z1,
+            float lw, float ld, float band)
+        {
+            float blockW = x1 - x0;
+            float blockD = z1 - z0;
+            return side switch
+            {
+                0 => blockW >= lw && blockD - ld >= band,
+                2 => blockW >= lw && blockD - ld >= band,
+                1 => blockD >= lw && blockW - ld >= band,
+                _ => blockD >= lw && blockW - ld >= band
+            };
+        }
+
+        /// <summary>地标：按街区尺寸分两种形态，绝不让"环路自己贴着外街"。
+        /// <para>▍① 居中环岛：街区放得下"地标 + 净空 + 全街宽环路 + 环路外一圈建筑"时，地标居中、四边铺环路、
+        /// 四角 L 角件、1~2 条接口接外街；环路外侧那一圈建筑由建筑填满。</para>
+        /// <para>▍② 贴街：放不下环岛的街区把地标直接贴到街道边上，临街那面借用城市街道当环路，
+        /// 对侧留给建筑（仍放不下一圈建筑就整块跳过地标）。</para>
+        /// <para>▍地标一律不旋转（世界轴摆放）：两套地标都是方形件，贴哪条边朝向都一样。</para></summary>
+        private static IEnumerator FillLandmarks(RegionLayoutContext ctx, float hw, float hd,
             List<float> streetX, List<float> streetZ)
         {
             AdditionalFactorData_SO cfg = ctx.Cfg;
-            // 没配建筑预制体 ⇒ 区域只留围墙与街道
-            if (cfg.BuildingPrefabs == null || cfg.BuildingPrefabs.Count == 0) yield break;
+            if (ctx.Occ == null) yield break;
+
+            List<RegionPrefabEntry> landmarks = ValidEntries(cfg.LandmarkPrefabs);
+            if (landmarks.Count == 0)
+            {
+                Debug.Log("[区域] 未配地标预制体，跳过地标");
+                yield break;
+            }
+
+            if (cfg.LandmarkChance <= 0) yield break;
+
+            List<RegionPrefabEntry> roads = ValidEntries(cfg.RoadPrefabs);
+            List<RegionPrefabEntry> crosses = ValidEntries(cfg.CrossPrefabs);
+            List<RegionPrefabEntry> tJunctions = ValidEntries(cfg.TJunctionPrefabs);
+            List<RegionPrefabEntry> corners = ValidEntries(cfg.RoadCornerPrefabs);
+
+            float street = Mathf.Max(1f, cfg.StreetWidth);
+            float ringHalf = street * 0.5f;
+            float gap = Mathf.Max(0f, cfg.LandmarkGap);
+            // 一圈建筑的最小进深：环路外侧留不够这个深度就会被判成"路旁边是路"
+            float band = Mathf.Max(1f, MinBuildingSpan(cfg));
+
+            List<float> cutsX = BlockCuts(-hw, hw, streetX, ringHalf);
+            List<float> cutsZ = BlockCuts(-hd, hd, streetZ, ringHalf);
+
+            int blocks = 0;
+            for (int a = 0; a + 1 < cutsX.Count; a += 2)
+            {
+                for (int b = 0; b + 1 < cutsZ.Count; b += 2)
+                {
+                    if (++blocks % 8 == 0) yield return null;
+
+                    float x0 = cutsX[a], x1 = cutsX[a + 1];
+                    float z0 = cutsZ[b], z1 = cutsZ[b + 1];
+                    float blockW = x1 - x0;
+                    float blockD = z1 - z0;
+                    if (blockW < 2f * band || blockD < 2f * band) continue;
+                    if (ctx.Rnd.Next(100) >= cfg.LandmarkChance) continue;
+
+                    RegionPrefabEntry entry = PickWeighted(landmarks, ctx.Rnd);
+                    float lw = Mathf.Max(1f, entry.Value.x);
+                    float ld = Mathf.Max(1f, entry.Value.y);
+
+                    // ① 居中环岛：四边环路外各留一圈建筑，环路才不会直接贴外街
+                    if (cfg.LandmarkRing && roads.Count > 0
+                        && blockW >= lw + 2f * gap + 2f * street + 2f * band
+                        && blockD >= ld + 2f * gap + 2f * street + 2f * band)
+                    {
+                        float cx = (x0 + x1) * 0.5f;
+                        float cz = (z0 + z1) * 0.5f;
+                        float hx = lw * 0.5f + gap;
+                        float hz = ld * 0.5f + gap;
+                        float northZ = cz + hz + ringHalf;
+                        float southZ = cz - hz - ringHalf;
+                        float eastX = cx + hx + ringHalf;
+                        float westX = cx - hx - ringHalf;
+
+                        bool free = IsRectFree(ctx, cx - hx, cx + hx, cz - hz, cz + hz)
+                            && IsRectFree(ctx, cx + hx, cx + hx + street, cz - hz - ringHalf, cz + hz + ringHalf)
+                            && IsRectFree(ctx, cx - hx - street, cx - hx, cz - hz - ringHalf, cz + hz + ringHalf)
+                            && IsRectFree(ctx, cx - hx - ringHalf, cx + hx + ringHalf, cz + hz, cz + hz + street)
+                            && IsRectFree(ctx, cx - hx - ringHalf, cx + hx + ringHalf, cz - hz - street, cz - hz);
+                        if (!free) continue;
+
+                        Vector3 localCenter = new(cx, 0f, cz);
+                        GameObject instance = InstantiatePart(ctx, entry.Key, localCenter, 0f, Vector3.one);
+                        Vector3 worldPos = ctx.Root.TransformPoint(localCenter);
+                        ctx.OnBuildingPlaced?.Invoke(instance, new Vector2(worldPos.x, worldPos.z),
+                            new Vector2(lw * 0.5f, ld * 0.5f));
+                        MarkRect(ctx, cx - hx, cx + hx, cz - hz, cz + hz);
+                        ++ctx.LandmarkCount;
+                        ++ctx.BuildingCount;
+
+                        // 四角 L 角件：(-X,-Z)=0、(-X,+Z)=90、(+X,+Z)=180、(+X,-Z)=270
+                        PlaceRoadCorner(ctx, roads, crosses, corners, new Vector3(eastX, 0f, northZ), 180f);
+                        PlaceRoadCorner(ctx, roads, crosses, corners, new Vector3(westX, 0f, northZ), 90f);
+                        PlaceRoadCorner(ctx, roads, crosses, corners, new Vector3(westX, 0f, southZ), 0f);
+                        PlaceRoadCorner(ctx, roads, crosses, corners, new Vector3(eastX, 0f, southZ), 270f);
+
+                        // 四条直段：两端各让出半个街宽给角件
+                        yield return LayRoad(ctx, roads,
+                            new Vector3(westX + ringHalf, 0f, northZ), new Vector3(eastX - ringHalf, 0f, northZ));
+                        yield return LayRoad(ctx, roads,
+                            new Vector3(westX + ringHalf, 0f, southZ), new Vector3(eastX - ringHalf, 0f, southZ));
+                        yield return LayRoad(ctx, roads,
+                            new Vector3(eastX, 0f, southZ + ringHalf), new Vector3(eastX, 0f, northZ - ringHalf));
+                        yield return LayRoad(ctx, roads,
+                            new Vector3(westX, 0f, southZ + ringHalf), new Vector3(westX, 0f, northZ - ringHalf));
+
+                        MarkRect(ctx, cx + hx, cx + hx + street, cz - hz - ringHalf, cz + hz + ringHalf);
+                        MarkRect(ctx, cx - hx - street, cx - hx, cz - hz - ringHalf, cz + hz + ringHalf);
+                        MarkRect(ctx, cx - hx - ringHalf, cx + hx + ringHalf, cz + hz, cz + hz + street);
+                        MarkRect(ctx, cx - hx - ringHalf, cx + hx + ringHalf, cz - hz - street, cz - hz);
+
+                        // 接口：1~2 条（取对边，互不重叠），从环带外缘铺到街区边 = 外街路缘
+                        int links = 1 + ctx.Rnd.Next(2);
+                        int start = ctx.Rnd.Next(4);
+                        for (int t = 0; t < links; t++)
+                        {
+                            switch ((start + t * 2) % 4)
+                            {
+                                case 0:
+                                    yield return LayRoad(ctx, roads,
+                                        new Vector3(cx, 0f, northZ + ringHalf), new Vector3(cx, 0f, z1));
+                                    MarkRect(ctx, cx - ringHalf, cx + ringHalf, northZ + ringHalf, z1);
+                                    break;
+                                case 1:
+                                    yield return LayRoad(ctx, roads,
+                                        new Vector3(eastX + ringHalf, 0f, cz), new Vector3(x1, 0f, cz));
+                                    MarkRect(ctx, eastX + ringHalf, x1, cz - ringHalf, cz + ringHalf);
+                                    break;
+                                case 2:
+                                    yield return LayRoad(ctx, roads,
+                                        new Vector3(cx, 0f, southZ - ringHalf), new Vector3(cx, 0f, z0));
+                                    MarkRect(ctx, cx - ringHalf, cx + ringHalf, z0, southZ - ringHalf);
+                                    break;
+                                default:
+                                    yield return LayRoad(ctx, roads,
+                                        new Vector3(westX - ringHalf, 0f, cz), new Vector3(x0, 0f, cz));
+                                    MarkRect(ctx, x0, westX - ringHalf, cz - ringHalf, cz + ringHalf);
+                                    break;
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    // ② 贴街：地标贴到某条街上，另一轴留给建筑
+                    int side = -1;
+                    int first = ctx.Rnd.Next(4);
+                    for (int t = 0; t < 4; t++)
+                    {
+                        int candidate = (first + t) % 4;
+                        if (!CanAttachLandmark(candidate, x0, x1, z0, z1, lw, ld, band)) continue;
+                        side = candidate;
+                        break;
+                    }
+
+                    if (side < 0) continue;
+
+                    float px0, px1, pz0, pz1;
+                    switch (side)
+                    {
+                        case 0:
+                            px0 = x0 + (blockW - lw) * 0.5f;
+                            px1 = px0 + lw;
+                            pz0 = z0;
+                            pz1 = z0 + ld;
+                            break;
+                        case 2:
+                            px0 = x0 + (blockW - lw) * 0.5f;
+                            px1 = px0 + lw;
+                            pz1 = z1;
+                            pz0 = z1 - ld;
+                            break;
+                        case 1:
+                            pz0 = z0 + (blockD - lw) * 0.5f;
+                            pz1 = pz0 + lw;
+                            px0 = x0;
+                            px1 = x0 + ld;
+                            break;
+                        default:
+                            pz0 = z0 + (blockD - lw) * 0.5f;
+                            pz1 = pz0 + lw;
+                            px1 = x1;
+                            px0 = x1 - ld;
+                            break;
+                    }
+
+                    if (!IsRectFree(ctx, px0, px1, pz0, pz1)) continue;
+
+                    Vector3 streetCenter = new((px0 + px1) * 0.5f, 0f, (pz0 + pz1) * 0.5f);
+                    GameObject placed = InstantiatePart(ctx, entry.Key, streetCenter, 0f, Vector3.one);
+                    Vector3 placedWorld = ctx.Root.TransformPoint(streetCenter);
+                    ctx.OnBuildingPlaced?.Invoke(placed, new Vector2(placedWorld.x, placedWorld.z),
+                        new Vector2((px1 - px0) * 0.5f, (pz1 - pz0) * 0.5f));
+                    MarkRect(ctx, px0, px1, pz0, pz1);
+                    ++ctx.LandmarkCount;
+                    ++ctx.BuildingCount;
+                }
+            }
+
+            NetSyncLog.LoadLog("区域", $"地标 {ctx.LandmarkCount} 个（居中环岛门槛 {2f * band + 2f * street + 2f * gap:F0}m + 地标）");
+        }
+
+        /// <summary>沿街件：沿每条街两侧从路缘向外按"件长 + 间隔"步进铺，写占位让建筑让开；
+        /// 表为空直接跳过（两只区域配置目前都没填）。</summary>
+        private static IEnumerator FillStreetProps(RegionLayoutContext ctx, float hw, float hd,
+            List<float> streetX, List<float> streetZ)
+        {
+            AdditionalFactorData_SO cfg = ctx.Cfg;
+            if (ctx.Occ == null) yield break;
+
+            List<RegionPrefabEntry> sides = ValidEntries(cfg.StreetSidePrefabs);
+            List<RegionPrefabEntry> cornerProps = ValidEntries(cfg.StreetCornerPrefabs);
+            if (sides.Count == 0 && cornerProps.Count == 0) yield break;
+
+            float half = Mathf.Max(0.5f, cfg.StreetWidth * 0.5f);
+            float spacing = Mathf.Max(0f, cfg.StreetSideSpacing);
+            int placed = 0;
+
+            // 纵街两侧：件本地 X 沿街（沿 Z 铺 ⇒ yaw 90）
+            for (int s = 0; sides.Count > 0 && s < streetX.Count && placed < MaxStreetProps; s++)
+            {
+                for (int t = 0; t < 2; t++)
+                {
+                    float sign = t == 0 ? -1f : 1f;
+                    float cursor = -hd;
+                    while (cursor < hd - 1f && placed < MaxStreetProps)
+                    {
+                        RegionPrefabEntry entry = PickWeighted(sides, ctx.Rnd);
+                        float len = Mathf.Max(1f, entry.Value.x);
+                        float depth = Mathf.Max(1f, entry.Value.y);
+                        float x = streetX[s] + sign * (half + depth * 0.5f);
+                        if (x - depth * 0.5f < -hw || x + depth * 0.5f > hw) break;
+
+                        if (!IsRectFree(ctx, x - depth * 0.5f, x + depth * 0.5f, cursor, cursor + len))
+                        {
+                            cursor += 1f;
+                            continue;
+                        }
+
+                        InstantiatePart(ctx, entry.Key, new Vector3(x, 0f, cursor + len * 0.5f), 90f, Vector3.one);
+                        MarkRect(ctx, x - depth * 0.5f, x + depth * 0.5f, cursor, cursor + len);
+                        ++ctx.StreetPropCount;
+                        if (++placed % YieldStep == 0) yield return null;
+                        cursor += len + spacing;
+                    }
+                }
+            }
+
+            // 横街两侧：件本地 X 沿街（沿 X 铺 ⇒ yaw 0）
+            for (int s = 0; sides.Count > 0 && s < streetZ.Count && placed < MaxStreetProps; s++)
+            {
+                for (int t = 0; t < 2; t++)
+                {
+                    float sign = t == 0 ? -1f : 1f;
+                    float cursor = -hw;
+                    while (cursor < hw - 1f && placed < MaxStreetProps)
+                    {
+                        RegionPrefabEntry entry = PickWeighted(sides, ctx.Rnd);
+                        float len = Mathf.Max(1f, entry.Value.x);
+                        float depth = Mathf.Max(1f, entry.Value.y);
+                        float z = streetZ[s] + sign * (half + depth * 0.5f);
+                        if (z - depth * 0.5f < -hd || z + depth * 0.5f > hd) break;
+
+                        if (!IsRectFree(ctx, cursor, cursor + len, z - depth * 0.5f, z + depth * 0.5f))
+                        {
+                            cursor += 1f;
+                            continue;
+                        }
+
+                        InstantiatePart(ctx, entry.Key, new Vector3(cursor + len * 0.5f, 0f, z), 0f, Vector3.one);
+                        MarkRect(ctx, cursor, cursor + len, z - depth * 0.5f, z + depth * 0.5f);
+                        ++ctx.StreetPropCount;
+                        if (++placed % YieldStep == 0) yield return null;
+                        cursor += len + spacing;
+                    }
+                }
+            }
+
+            // 街角件：每个内部街口的四个象限角各放一个（面朝路口），占地同样写占位
+            for (int s = 0; cornerProps.Count > 0 && s < streetX.Count && placed < MaxStreetProps; s++)
+            {
+                for (int k = 0; k < streetZ.Count && placed < MaxStreetProps; k++)
+                {
+                    for (int q = 0; q < 4 && placed < MaxStreetProps; q++)
+                    {
+                        float signX = q == 1 || q == 2 ? -1f : 1f;
+                        float signZ = q >= 2 ? -1f : 1f;
+                        RegionPrefabEntry entry = PickWeighted(cornerProps, ctx.Rnd);
+                        float w = Mathf.Max(1f, entry.Value.x);
+                        float d = Mathf.Max(1f, entry.Value.y);
+                        float cx = streetX[s] + signX * (half + w * 0.5f);
+                        float cz = streetZ[k] + signZ * (half + d * 0.5f);
+                        if (Mathf.Abs(cx) + w * 0.5f > hw || Mathf.Abs(cz) + d * 0.5f > hd) continue;
+                        if (!IsRectFree(ctx, cx - w * 0.5f, cx + w * 0.5f, cz - d * 0.5f, cz + d * 0.5f)) continue;
+
+                        InstantiatePart(ctx, entry.Key, new Vector3(cx, 0f, cz), 90f * q, Vector3.one);
+                        MarkRect(ctx, cx - w * 0.5f, cx + w * 0.5f, cz - d * 0.5f, cz + d * 0.5f);
+                        ++ctx.StreetPropCount;
+                        if (++placed % YieldStep == 0) yield return null;
+                    }
+                }
+            }
+        }
+
+        /// <summary>建筑填满：在已标好道路与地标占位的 1m 网格上从一个角逐格扫描，每格只在"当前放得下"的条目里抽一栋，
+        /// 放不下就把该格标占跳过 ⇒ 街区被无缝填满，且所有楼正交对齐（朝向 = 区域旋转）。</summary>
+        private static IEnumerator FillBuildings(RegionLayoutContext ctx, float hw, float hd)
+        {
+            AdditionalFactorData_SO cfg = ctx.Cfg;
+            bool[,] occ = ctx.Occ;
+            if (occ == null) yield break;
+
+            List<RegionPrefabEntry> candidates = ValidEntries(cfg.BuildingPrefabs);
+            if (candidates.Count == 0)
+            {
+                Debug.LogWarning("[区域] 未配建筑预制体，本次只铺道路与地标");
+                yield break;
+            }
 
             float halfW = ctx.HalfW;
             float halfD = ctx.HalfD;
+            int gw = ctx.OccW;
+            int gd = ctx.OccD;
 
             // 栋数上限按区域面积给（平均每栋占 AreaPerBuilding 平方米），避免大地图被一个常数卡成千篇一律的稀城
             int maxBuildings = Mathf.Clamp(
                 Mathf.RoundToInt(2f * halfW * 2f * halfD / AreaPerBuilding), MinBuildings, MaxBuildings);
 
-            int gw = Mathf.RoundToInt(2f * halfW);
-            int gd = Mathf.RoundToInt(2f * halfD);
-            bool[,] occ = new bool[gw, gd];
-            float streetHalf = cfg.StreetWidth * 0.5f;
-
-            for (int i = 0; i < gw; i++)
+            // 填充率分母：地标与道路已经占掉的格子不算可用面积
+            ctx.BuildingArea = 0;
+            ctx.BuildingCapacity = 0;
+            for (int x = 0; x < gw; x++)
             {
-                float lx = -halfW + i + 0.5f;
-                for (int j = 0; j < gd; j++)
+                for (int z = 0; z < gd; z++)
                 {
-                    float lz = -halfD + j + 0.5f;
-                    // 墙带（厚 _wallThickness）+ 环形街道（可建区以外一律占位）：否则建筑会长进环路、贴到墙上
-                    if (Mathf.Abs(lx) > hw || Mathf.Abs(lz) > hd)
-                    {
-                        occ[i, j] = true;
-                        continue;
-                    }
-
-                    for (int s = 0; s < streetX.Count; s++)
-                    {
-                        if (Mathf.Abs(lx - streetX[s]) <= streetHalf)
-                        {
-                            occ[i, j] = true;
-                            break;
-                        }
-                    }
-                    if (occ[i, j]) continue;
-
-                    for (int s = 0; s < streetZ.Count; s++)
-                    {
-                        if (Mathf.Abs(lz - streetZ[s]) <= streetHalf)
-                        {
-                            occ[i, j] = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            List<RegionPrefabEntry> candidates = new();
-            for (int i = 0; i < cfg.BuildingPrefabs.Count; i++)
-            {
-                RegionPrefabEntry entry = cfg.BuildingPrefabs[i];
-                if (entry != null && entry.Key != null && entry.Value.x > 0f && entry.Value.y > 0f)
-                {
-                    candidates.Add(entry);
+                    if (!occ[x, z]) ++ctx.BuildingCapacity;
                 }
             }
 
             // 每格只在"当前放得下"的条目里抽：抽出来必然能放，不会因为反复落空把整片区块空着
             List<RegionPrefabEntry> fits = new(candidates.Count);
             bool stop = false;
+            int scans = 0;
 
             for (int i = 0; i < gw && !stop; i++)
             {
                 for (int j = 0; j < gd && !stop; j++)
                 {
+                    if (++scans % 2048 == 0) yield return null;
                     if (occ[i, j]) continue;
 
                     fits.Clear();
                     for (int a = 0; a < candidates.Count; a++)
                     {
                         RegionPrefabEntry candidate = candidates[a];
-                        // 不允许并排的楼：四周留 1m 空位当道路，不与任何建筑/街道边缘贴死
+                        // 占地值本身已含楼间缝隙 ⇒ 一律紧排，不再额外留空
                         int cw = Mathf.Max(1, Mathf.RoundToInt(candidate.Value.x));
                         int cd = Mathf.Max(1, Mathf.RoundToInt(candidate.Value.y));
-                        if (CanPlaceFootprint(occ, i, j, cw, cd, !candidate.AllowNeighbor)) fits.Add(candidate);
+                        if (CanPlaceFootprint(occ, i, j, cw, cd, false)) fits.Add(candidate);
                     }
 
                     if (fits.Count == 0)
@@ -770,20 +1225,10 @@ namespace FPSGame.Managers
                     RegionPrefabEntry entry = PickWeighted(fits, ctx.Rnd);
                     int fw = Mathf.Max(1, Mathf.RoundToInt(entry.Value.x));
                     int fd = Mathf.Max(1, Mathf.RoundToInt(entry.Value.y));
-                    int pad = entry.AllowNeighbor ? 0 : 1;
 
                     for (int x = i; x < i + fw; x++)
                     {
                         for (int z = j; z < j + fd; z++) occ[x, z] = true;
-                    }
-
-                    // 孤立楼把周围一圈也标成占位：后面再摆别的楼时不会再贴上来
-                    for (int x = i - pad; x < i + fw + pad; x++)
-                    {
-                        for (int z = j - pad; z < j + fd + pad; z++)
-                        {
-                            if (x >= 0 && x < gw && z >= 0 && z < gd) occ[x, z] = true;
-                        }
                     }
 
                     // 建筑本地朝向固定为 0（世界旋转 = 区域根旋转），footprint 才不会与占位错开。
@@ -796,10 +1241,16 @@ namespace FPSGame.Managers
                         new Vector2(fw * 0.5f, fd * 0.5f));
 
                     ++ctx.BuildingCount;
+                    ctx.BuildingArea += fw * fd;
                     if (ctx.BuildingCount % YieldStep == 0) yield return null;
                     if (ctx.BuildingCount >= maxBuildings) stop = true;
                 }
             }
+
+            float fill = ctx.BuildingCapacity > 0 ? ctx.BuildingArea * 100f / ctx.BuildingCapacity : 0f;
+            NetSyncLog.LoadLog("区域", $"建筑填满：{ctx.BuildingCount - ctx.LandmarkCount} 栋、"
+                + $"占格 {ctx.BuildingArea}/{ctx.BuildingCapacity}（{fill:F0}%）、"
+                + $"{(ctx.BuildingCount >= maxBuildings ? "触到栋数上限" : "填到无空隙")}");
         }
 
         /// <summary>沿环路与街道中心线逐段铺路面，并压路口件：三交叉路口放内部街道接环路的 T 型口、

@@ -67,18 +67,41 @@ namespace FPSGame.Data
         [InspectorName("街道宽度（米）")]
         public int StreetWidth = 12;
 
-        /// <summary>区域：街区目标尺寸（米），用于自动推算纵横街道条数</summary>
+
+        /// <summary>区域：街区目标尺寸（米），只用来推算纵横街道条数；街道等距切分，街区宽深由可建区尺寸均分得到</summary>
         [InspectorName("街区目标尺寸（米）")]
-        public int BlockSize = 40;
+        public int BlockSize = 60;
+
+        /// <summary>区域：地标环路——开 = 放得下"地标 + 净空 + 全街宽环路 + 环路外一圈建筑"的街区生成居中环岛；
+        /// 关掉 = 所有地标都直接贴街（临街那面借用城市街道当环路）</summary>
+        [InspectorName("地标环路")]
+        public bool LandmarkRing = true;
+
+        /// <summary>区域：地标出现概率（%）——按街区抽取，0 = 不放地标（整城只排楼）；
+        /// 放不下环路与一圈建筑的街区会自动退成"贴街"，再放不下就跳过</summary>
+        [InspectorName("地标出现概率（%）")]
+        [Range(0, 100)]
+        public int LandmarkChance = 15;
 
         /// <summary>区域：入口数量，按四条边均摊（填 4 = 每边 1 个；填 6 = 每边 1 个、多出的 2 个随机再给两条边各 1 个；0 = 全封闭）</summary>
         [InspectorName("入口数量（每边均摊）")]
         [Range(0, 8)]
         public int EntranceCount = 3;
 
-        /// <summary>区域：建筑预制体（占地 = 宽 × 深，米；带出现权重与"是否允许并排"）</summary>
+        /// <summary>区域：建筑预制体（占地 = 宽 × 深，米；带出现权重）。紧排：占地值本身已留出楼间缝隙。</summary>
         [InspectorName("建筑预制体")]
         public List<RegionPrefabEntry> BuildingPrefabs;
+
+        /// <summary>区域：地标预制体（塔、工厂、广场、公园等大体量件），每街区最多 1 个。
+        /// <para>▍居中环岛形态：地标居中、四周 <see cref="LandmarkGap"/> 米净空、再一圈全街宽环路，
+        /// 且环路外侧还要放得下一圈建筑；放不下就退成"贴街"，直接临路不铺环。</para></summary>
+        [InspectorName("地标预制体")]
+        public List<RegionPrefabEntry> LandmarkPrefabs;
+
+        /// <summary>区域：地标四周净空（米）——居中环岛形态下地标与环路之间的空地，贴街形态不用</summary>
+        [InspectorName("地标净空（米）")]
+        [Range(0, 10)]
+        public int LandmarkGap = 2;
 
         /// <summary>区域：入口预制体（占地 = 沿墙长度 × 厚度，米；按权重抽）</summary>
         [InspectorName("入口预制体")]
@@ -115,5 +138,20 @@ namespace FPSGame.Data
         /// 留空则环路四角沿用十字路口预制体。</para></summary>
         [InspectorName("道路拐角预制体")]
         public List<RegionPrefabEntry> RoadCornerPrefabs;
+
+        /// <summary>区域：沿街预制体（占地 = 沿街长度 × 进深，米）。
+        /// <para>▍沿每条街两侧从路缘向外按"长度 + <see cref="StreetSideSpacing"/>"步进铺，占地会写进建筑占用网格，
+        /// 建筑自动绕开；路灯/护栏/广告牌这类组合件直接做进预制体里。</para></summary>
+        [InspectorName("沿街预制体")]
+        public List<RegionPrefabEntry> StreetSidePrefabs;
+
+        /// <summary>区域：街角预制体（占地 = 宽 × 深，米；不进建筑占地表）。放在内部交口"有路的那个象限角"。</summary>
+        [InspectorName("街角预制体")]
+        public List<RegionPrefabEntry> StreetCornerPrefabs;
+
+        /// <summary>区域：沿街件间隔（米）——两件之间的最小空档，0 = 首尾相接</summary>
+        [InspectorName("沿街件间隔（米）")]
+        [Range(0, 30)]
+        public int StreetSideSpacing = 6;
     }
 }

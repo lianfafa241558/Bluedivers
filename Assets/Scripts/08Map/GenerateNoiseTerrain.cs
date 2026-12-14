@@ -7,6 +7,7 @@ using UnityEngine;
 using FPSGame.Utils;
 using Random = UnityEngine.Random;
 using FPSGame.GameContract;
+using FPSGame.Core;
 namespace FPSGame.MapUtils
 {
 
@@ -1487,16 +1488,18 @@ namespace FPSGame.MapUtils
                     float nowheight = heightMap[y, x];
 
                     // 岩石层（陡坡）
-                    textureMap[y, x, 4] = Mathf.Clamp01(steepness * 2f - 0.5f);
+                    textureMap[y, x,Constants.SlopeLayer] = Mathf.Clamp01(steepness * 2f - 0.5f);
 
                     // 沙地层（中等高度）
-                    textureMap[y, x, 1] = Mathf.Clamp01(nowheight * 2f) * (1 - textureMap[y, x, 4]);
+                    textureMap[y, x, Constants.HighlandLayer] = Mathf.Clamp01(nowheight * 2f) * (1 - textureMap[y, x, 4]);
 
                     // 侵蚀层（低洼区域）
-                    textureMap[y, x, 2] = Mathf.Clamp01((1 - nowheight) * 2f) * (1 - textureMap[y, x, 4]);
+                    textureMap[y, x, Constants.PlainLayer] = Mathf.Clamp01((1 - nowheight) * 2f) * (1 - textureMap[y, x, 4]);
 
-                    textureMap[y, x, 3] = 0;
-                    textureMap[y, x, 0] = 0;
+                    textureMap[y, x, Constants.NestLayer] = 0;
+                    textureMap[y, x, Constants.CraterLayer] = 0;
+                    textureMap[y, x, Constants.CityGroundLayer] = 0;
+                    textureMap[y, x, Constants.CityRoadLayer] = 0;
 
                     if (_debugPreTexture)
                     {

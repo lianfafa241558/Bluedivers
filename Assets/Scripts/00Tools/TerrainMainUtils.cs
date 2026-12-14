@@ -560,8 +560,8 @@ public static partial class TerrainUtils
             //硬度刷在高度写完之后（顺序很重要：先刷后挖的话，这个坑会被自己刚刷的硬度削弱）
             StampHardness(uv, innerHalfSize, outerHalfSize, shape, angleDeg, hardnessInner, hardnessOuter);
                                  //这里高度已经被标准化过了
-            //ModifyAlphaMap 是协程（迭代器），必须 yield return 驱动，裸调用不会执行
-            yield return ModifyAlphaMap(uv, 1 - Mathf.Clamp01((baseHeight - centerOldHeight) / (depth / terrainHeight) - 0.1f), innerHalfSize, outerHalfSize, shape, isSet, angleDeg);
+            //RecomputeAlphaMapByHeight 是协程（迭代器），必须 yield return 驱动，裸调用不会执行
+            yield return RecomputeAlphaMapByHeight(uv, 1 - Mathf.Clamp01((baseHeight - centerOldHeight) / (depth / terrainHeight) - 0.1f), innerHalfSize, outerHalfSize, shape, isSet, angleDeg);
             if (refresh) AsyncRefresh(true);
         }
 
@@ -574,7 +574,7 @@ public static partial class TerrainUtils
     /// </summary>
     /// <param name="uv"></param>
     /// <param name="radius"></param>
-    private static IEnumerator ModifyAlphaMap(Vector2 uv, float modifityScale, Vector2 innerHalfSize, Vector2 outerHalfSize, ShapeType shape = ShapeType.Circle, bool isSet = true, float angleDeg = 0f)
+    private static IEnumerator RecomputeAlphaMapByHeight(Vector2 uv, float modifityScale, Vector2 innerHalfSize, Vector2 outerHalfSize, ShapeType shape = ShapeType.Circle, bool isSet = true, float angleDeg = 0f)
     {
 
         //⚠ 必须用 WRToAR（纹理图像素）：下面的 GetAlphas 是按 alphamapResolution 取 patch 的。
@@ -714,6 +714,224 @@ public static partial class TerrainUtils
 
         data.SetAlphamaps(xBase, yBase, alphas);
         //Main.Flush();
+    }
+
+    /// <summary>
+    /// 修改纹理贴图：把 <paramref name="layerIndex"/> 这一层在形状范围内的权重刷到 <paramref name="weight"/>，
+    /// 内框完全生效、内外框之间线性淡化回原值；同一像素的其余层按原有比例缩放到 (1 - 新权重)，保证各层权重和仍为 1。
+    /// <para>形状 / 内外尺寸 / 旋转口径与 <see cref="ModifyHeightMap"/> 完全一致（矩形按 <paramref name="angleDeg"/> 绕 Y 旋转），
+    /// 所以"被改动的地表"与"被改动的纹理"是同一块。</para>
+    /// <para>⚠ 只改 alphamap：不动高度、不重烘 NavMesh；<c>SetAlphamaps</c> 立即生效（不像 SetHeightsDelayLOD 需要 Flush）。</para>
+    /// </summary>
+    /// <param name="pos">形状中心的世界坐标（只用 XZ，Y 不参与）</param>
+    /// <param name="innerHalfSize">内框 XZ 半长（米）：该范围内完全刷到目标权重</param>
+    /// <param name="outerHalfSize">外框 XZ 半长（米）：该范围之外纹理不动</param>
+    /// <param name="layerIndex">目标纹理层下标（0 起，顺序 = <c>TerrainData.terrainLayers</c>）</param>
+    /// <param name="weight">内框的目标权重 [0,1]</param>
+    /// <param name="shape">形状：圆 / 椭圆 / 矩形</param>
+    /// <param name="angleDeg">矩形绕 Y 的旋转角（度）；其他形状忽略</param>
+    public static IEnumerator ModifyAlphaMap(Vector3 pos, Vector2 innerHalfSize, Vector2 outerHalfSize,
+        int layerIndex, float weight, ShapeType shape = ShapeType.Circle, float angleDeg = 0f)
+    {
+        if (!Main) yield break;
+        if (shape != ShapeType.Circle && shape != ShapeType.Ellipse && shape != ShapeType.Rectangle)
+        {
+            Debug.LogError("修改地形纹理使用了错误的形状" + shape);
+            yield break;
+        }
+
+        int layerCount = data.alphamapLayers;
+        if (layerIndex < 0 || layerIndex >= layerCount)
+        {
+            Debug.LogError($"[ModifyAlphaMap] 纹理层下标越界：{layerIndex}（地形共 {layerCount} 层）");
+            yield break;
+        }
+
+        //⚠ 必须用 WRToAR（纹理图像素）：下面的 GetAlphas 是按 alphamapResolution 取 patch 的
+        var radiusRes = WRToAR(outerHalfSize.x);
+        //矩形两轴半长可以不同；圆 / 椭圆两轴都按 outerHalfSize.x
+        var radiusZRes = shape == ShapeType.Rectangle ? WRToAR(outerHalfSize.y) : radiusRes;
+        if (radiusRes <= 0 || radiusZRes <= 0) yield break;
+        float invRadius = 1f / radiusRes;
+        //圆 / 椭圆的内圈比例；矩形走逐轴 RectFalloffPower
+        float innerScale = innerHalfSize.x / (outerHalfSize.x + 0f);
+        //像素 → 世界米（取 terrainData 当前分辨率，不依赖 Main 赋值时缓存的 alphamapRes）
+        float worldPerPixel = data.size.x / data.alphamapResolution;
+        //矩形跟着物体世界 Y 旋转（与高度图那侧同一套算法）
+        bool rotateRect = shape == ShapeType.Rectangle && !Mathf.Approximately(angleDeg, 0f);
+        float cosA = 1f;
+        float sinA = 0f;
+        if (rotateRect)
+        {
+            float rad = angleDeg * Mathf.Deg2Rad;
+            cosA = Mathf.Cos(rad);
+            sinA = Mathf.Sin(rad);
+        }
+        //补丁本身是正方形：轴对齐取两轴较大的半长；旋转后要用外接圆半径才够覆盖外框
+        float patchRadiusRes = rotateRect
+            ? Mathf.Sqrt((float)radiusRes * radiusRes + (float)radiusZRes * radiusZRes)
+            : Mathf.Max(radiusRes, radiusZRes);
+        float[,,] alphas = GetAlphas(WSToUV(pos), patchRadiusRes, out int xBase, out int yBase, out int size, out _);
+        yield return null;
+        if (size == 0)
+        {
+            Debug.LogError("错误:修改的地形纹理半径为0");
+            yield break;
+        }
+
+        //单层地形没有"其余层"可分配，只能整层铺满
+        weight = layerCount > 1 ? Mathf.Clamp01(weight) : 1f;
+        //其余层原本全是 0 时余量补给这一层（避免总权重不足 1 被着色器摊平）
+        int fallbackLayer = layerIndex == 0 ? (layerCount > 1 ? 1 : 0) : 0;
+        Vector2 center = Vector2.one * size * 0.5f;
+        float startTime = Time.realtimeSinceStartup;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                //矩形要先把"世界偏移"旋进矩形自己的坐标系（世界 → 本地）
+                float px = x - center.x;
+                float pz = y - center.y;
+                float lx = rotateRect ? px * cosA - pz * sinA : px;
+                float lz = rotateRect ? px * sinA + pz * cosA : pz;
+
+                //标准化之后的距离[0,1]
+                float normalizedDistance = shape switch
+                {
+                    ShapeType.Circle => Vector2.Distance(new Vector2(x, y), center) * invRadius,
+                    ShapeType.Ellipse => Mathf.Max(Mathf.Abs(x - center.x) * 2, Mathf.Abs(y - center.y) * 2) * invRadius,
+                    //矩形：两轴各自按自己的半长归一化（本地坐标），取较大者 = 直角边的正方形/长方形
+                    ShapeType.Rectangle => Mathf.Max(Mathf.Abs(lx) / (float)radiusRes, Mathf.Abs(lz) / (float)radiusZRes),
+                    _ => 0,
+                };
+                if (normalizedDistance > 1f) continue;
+
+                float power = shape == ShapeType.Rectangle
+                    ? RectFalloffPower(lx, lz, worldPerPixel, innerHalfSize, outerHalfSize)
+                    : Mathf.Clamp01((1 - normalizedDistance) / (1 - innerScale));
+                float oldWeight = alphas[y, x, layerIndex];
+                float newWeight = Mathf.Lerp(oldWeight, weight, power);
+                if (Mathf.Approximately(newWeight, oldWeight)) continue;
+
+                alphas[y, x, layerIndex] = newWeight;
+                //其余层按原比例缩放到 (1 - 新权重)：不重新分配的话各层和偏离 1，地形着色会把权重摊平，目标层看起来没刷到
+                float others = 0f;
+                for (int i = 0; i < layerCount; i++)
+                {
+                    if (i != layerIndex) others += alphas[y, x, i];
+                }
+                float remain = 1f - newWeight;
+                if (others > 1e-5f)
+                {
+                    float scale = remain / others;
+                    for (int i = 0; i < layerCount; i++)
+                    {
+                        if (i != layerIndex) alphas[y, x, i] *= scale;
+                    }
+                }
+                else if (fallbackLayer != layerIndex)
+                {
+                    alphas[y, x, fallbackLayer] = remain;
+                }
+            }
+            //每行结束后检查时间
+            if (Time.realtimeSinceStartup - startTime >= maxTimePerFrame)
+            {
+                yield return null;
+                startTime = Time.realtimeSinceStartup;
+            }
+        }
+
+        //防御性检查：写入前确认 patch 在 alphamap 范围内、层数对得上
+        int maSizeX = alphas.GetLength(0);
+        int maSizeY = alphas.GetLength(1);
+        int maLayers = alphas.GetLength(2);
+        int maRes = data.alphamapResolution;
+        if (xBase < 0 || yBase < 0 || xBase + maSizeX > maRes || yBase + maSizeY > maRes)
+        {
+            Debug.LogError($"[ModifyAlphaMap] alphamap区域越界! xBase={xBase}, yBase={yBase}, size=({maSizeX},{maSizeY}), res={maRes}");
+            yield break;
+        }
+        if (maLayers != layerCount)
+        {
+            Debug.LogError($"[ModifyAlphaMap] alphamap层数不匹配! alphas层数={maLayers}, terrainData层数={layerCount}");
+            yield break;
+        }
+
+        data.SetAlphamaps(xBase, yBase, alphas);
+    }
+
+    /// <summary>
+    /// 把矩形范围内的地表纹理硬替换成 <paramref name="layerIndex"/> 这一层：范围内该层权重 1、其余层 0，不留过渡。
+    /// <para>⚠ 与 <see cref="ModifyAlphaMap"/> 的区别：那个按原权重插值、外圈线性淡化；这个直接置 1/0 并强制各层和 = 1，
+    /// 原有权重数据异常（和为 0 或 &gt;1）时也不会留下暗块。</para>
+    /// <para>⚠ 只改 alphamap：不动高度；<c>SetAlphamaps</c> 立即生效。</para>
+    /// </summary>
+    /// <param name="pos">矩形中心的世界坐标（只用 XZ，Y 不参与）</param>
+    /// <param name="halfSize">矩形 XZ 半长（米）</param>
+    /// <param name="layerIndex">目标纹理层下标（0 起，顺序 = <c>TerrainData.terrainLayers</c>）</param>
+    /// <param name="angleDeg">矩形绕 Y 的旋转角（度），与区域旋转一致；0 = 世界轴对齐</param>
+    public static IEnumerator ReplaceAlphaMap(Vector3 pos, Vector2 halfSize, int layerIndex, float angleDeg = 0f)
+    {
+        if (!Main) yield break;
+
+        int layerCount = data.alphamapLayers;
+        if (layerIndex < 0 || layerIndex >= layerCount)
+        {
+            Debug.LogError($"[ReplaceAlphaMap] 纹理层下标越界：{layerIndex}（地形共 {layerCount} 层）");
+            yield break;
+        }
+
+        //内外框重合时的"硬边"口径与高度那侧一致
+        Vector2 half = new(Mathf.Max(MinFalloffWidth, halfSize.x), Mathf.Max(MinFalloffWidth, halfSize.y));
+        //旋转后要用外接圆半径，正方形补丁才装得下整个矩形
+        float radiusRes = WRToAR(Mathf.Sqrt(half.x * half.x + half.y * half.y));
+        if (radiusRes <= 0f) yield break;
+
+        float worldPerPixel = data.size.x / data.alphamapResolution;
+        float cosA = Mathf.Cos(angleDeg * Mathf.Deg2Rad);
+        float sinA = Mathf.Sin(angleDeg * Mathf.Deg2Rad);
+
+        float[,,] alphas = GetAlphas(WSToUV(pos), radiusRes, out int xBase, out int yBase, out int size, out _);
+        yield return null;
+        if (size == 0) yield break;
+
+        Vector2 center = Vector2.one * size * 0.5f;
+        float startTime = Time.realtimeSinceStartup;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                //世界偏移旋进矩形自己的坐标系（世界 → 本地）
+                float px = x - center.x;
+                float pz = y - center.y;
+                float lx = px * cosA - pz * sinA;
+                float lz = px * sinA + pz * cosA;
+                //像素中心换算成米再比半长；边界放宽半像素，避免矩形边缘留下没刷到的细缝
+                float margin = worldPerPixel * 0.5f;
+                if (Mathf.Abs(lx) * worldPerPixel > half.x + margin) continue;
+                if (Mathf.Abs(lz) * worldPerPixel > half.y + margin) continue;
+
+                for (int i = 0; i < layerCount; i++) alphas[y, x, i] = i == layerIndex ? 1f : 0f;
+            }
+
+            if (Time.realtimeSinceStartup - startTime >= maxTimePerFrame)
+            {
+                yield return null;
+                startTime = Time.realtimeSinceStartup;
+            }
+        }
+
+        int maSizeX = alphas.GetLength(0);
+        int maSizeY = alphas.GetLength(1);
+        int maRes = data.alphamapResolution;
+        if (xBase < 0 || yBase < 0 || xBase + maSizeX > maRes || yBase + maSizeY > maRes)
+        {
+            Debug.LogError($"[ReplaceAlphaMap] alphamap区域越界! xBase={xBase}, yBase={yBase}, size=({maSizeX},{maSizeY}), res={maRes}");
+            yield break;
+        }
+
+        data.SetAlphamaps(xBase, yBase, alphas);
     }
 
     /// <summary>
