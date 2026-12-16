@@ -457,9 +457,13 @@ MonoBehaviour:
     rectHalfSize: {x: 8, y: 12}
     innerHardness: 0.5
     outerHardness: 0
+  alphaDatas: []
   additionTerrain: {fileID: 1163590556745743613}
   transitionDistance: 7
   StartModify: 0
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!114 &3189614183887985700
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -478,6 +482,7 @@ MonoBehaviour:
   ExtraPortrait: {fileID: 0}
   Color: {r: 1, g: 1, b: 1, a: 1}
   Title: 
+  footprint: {x: 40, y: 40}
   mission: {fileID: 0}
   actions:
     m_PersistentCalls:
@@ -1761,6 +1766,8 @@ MonoBehaviour:
   type: 4
   team: 1
   threat: 0
+  pops: 0
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 1952154324, guid: 870ae891b78c1f649800b47e6c170e74, type: 3}
   UseHpBar: 0
   HpHeight: 2
@@ -1804,6 +1811,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 3
   BirthDuration: 0
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
 --- !u!114 &5522764165531640540

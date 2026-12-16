@@ -101,6 +101,8 @@ namespace FPSGame.Mission
                     if (Vector2.Distance(candidate, PointOnEdge(center, radius, excludeAngle)) < radius * _minChordRatio) continue;
                 }
                 if (requireFree && HitCircle(obstacles, candidate, _avoidMargin)) continue;
+                // 区域（城市/工厂）占位：无论是否放宽其它避让圆，轨道都不能落进区域
+                if (HitReservedRect(candidate, _avoidMargin)) continue;
 
                 float steepness = SteepnessDeg(candidate);
                 if (!found || steepness < bestSteepness)
@@ -162,7 +164,8 @@ namespace FPSGame.Mission
                     int i = y * w + x;
                     Vector2 p = new(min.x + x * cell, min.y + y * cell);
                     blocked[i] = (p - mapCenter).sqrMagnitude > mapRadius * mapRadius
-                        || HitCircle(obstacles, p, margin);
+                        || HitCircle(obstacles, p, margin)
+                        || HitReservedRect(p, _avoidMargin);
                     if (!blocked[i]) slope[i] = SteepnessDeg(p);
                 }
             }
@@ -187,6 +190,8 @@ namespace FPSGame.Mission
                         if (x < 0 || x >= w) continue;
                         int index = y * w + x;
                         if (!blocked[index]) continue;
+                        // 区域及避让带的格子即使贴着端点也不放开（保持轨道不进城区）
+                        if (HitReservedRect(CellCenter(index, min, cell, w), _avoidMargin)) continue;
                         blocked[index] = false;
                         slope[index] = SteepnessDeg(CellCenter(index, min, cell, w));
                     }
@@ -344,6 +349,23 @@ namespace FPSGame.Mission
             {
                 float radius = circles[i].Radius + margin;
                 if ((circles[i].Center - point).sqrMagnitude < radius * radius) return true;
+            }
+            return false;
+        }
+
+        /// <summary>点是否落在某个已占矩形（区域，外扩 <paramref name="margin"/>）内。</summary>
+        private static bool HitReservedRect(Vector2 point, float margin)
+        {
+            IReadOnlyList<TerrainUtils.ReservedRect> rects = TerrainUtils.ReservedRects;
+            for (int i = 0; i < rects.Count; i++)
+            {
+                TerrainUtils.ReservedRect rect = rects[i];
+                float rad = rect.YawDeg * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(rad), sin = Mathf.Sin(rad);
+                float dx = point.x - rect.Center.x, dz = point.y - rect.Center.y;
+                float lx = dx * cos - dz * sin;
+                float lz = dx * sin + dz * cos;
+                if (Mathf.Abs(lx) <= rect.HalfSize.x + margin && Mathf.Abs(lz) <= rect.HalfSize.y + margin) return true;
             }
             return false;
         }

@@ -208,11 +208,17 @@ namespace FPSGame.Managers
             RegionCont.Init(mapRoot);
             yield return RegionCont.WaitForInitialization();
 
+            // 骨架（区块/围墙/格阵）已就绪：城市填充与任务点生成并行推进，最后再等两边都完成
+            RegionCont.StartFillCity();
+
             MissionCont = new GameObject("MissionController").AddComponent<MissionController>();
             MissionCont.Init(MissionInitMode.GenerateFromData);
             MissionCont.transform.SetParent(transform);
             NetSyncLog.LoadLog("初始化", $"开始任务");
             yield return MissionCont.WaitForInitialization();
+            yield return RegionCont.WaitForFillComplete();
+            // 任务点清建筑（EndDeferredClears）已落地后再合批静态景物，否则会留下被清建筑的合并残影
+            yield return RegionStaticMerger.MergeRoutine(RegionCont.RegionRoot);
             NetSyncLog.LoadLog("初始化", $"任务耗时: {sw.ElapsedMilliseconds} ms");
             sw.Restart();
 
@@ -328,7 +334,12 @@ namespace FPSGame.Managers
             // 分辨率变更后重新设置Main，同步静态缓存
             //TerrainUtils.Main = terrain;
             //不能调换顺序，会出问题
-            terrainData.size = new(cfg.MapSize, cfg.MapHeight, cfg.MapSize);
+            // 地图宽深按命中的附加因素尺寸系数缩放；同时同步任务 DTO 的派生尺寸/边界，任务点与区域共用同一尺度
+            float mapSizeScale = RegionController.ResolveMapSizeScale(cfg);
+            int scaledMapSize = Mathf.Max(1, Mathf.RoundToInt(cfg.MapSize * mapSizeScale));
+            terrainData.size = new(scaledMapSize, cfg.MapHeight, scaledMapSize);
+            cfg.ApplyRuntimeMapSizeScale(mapSizeScale);
+            Constants.TaskBorder = cfg.MapBorder;
             // 尺寸变了 ⇒ 要等下面 Init(true) 才按新尺寸重算 mapRoot.rect，所以网格排序不能提前
             // size.y 变更后刷新 terrainHeight 缓存，否则 AdditionTerrain 高度计算使用旧值
             TerrainUtils.Main = terrain;

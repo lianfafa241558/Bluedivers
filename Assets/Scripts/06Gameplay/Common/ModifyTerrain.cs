@@ -145,14 +145,14 @@ public class ModifyTerrain : MonoBehaviour
                 Vector2 outerHalfSize = data.GetOuterHalfSize();
                 Vector2 innerHalfSize = data.GetInnerHalfSize(outerHalfSize);
                 RunEditorCoroutine(TerrainUtils.ModifyHeightMapRect(pos, innerHalfSize, outerHalfSize, data.depth,
-                    transform.eulerAngles.y, true, false));
+                    transform.eulerAngles.y, true, false, 0f, 0f, false));
                 TerrainClearer.ClearInRectXZ(pos, outerHalfSize - Vector2.one * transitionDistance, TerrainClearTarget.All,
                     Vector2Int.one * -1, Vector2Int.one * -1);
             }
             else
             {
                 RunEditorCoroutine(TerrainUtils.ModifyHeightMap(pos, data.innerRadius, data.outerRadius, data.depth,
-                    data.shape, true, false));
+                    data.shape, true, false, 0f, 0f, false));
                 TerrainClearer.ClearInRadius(pos, data.outerRadius - transitionDistance, TerrainClearTarget.All,
                     Vector2Int.one * -1, Vector2Int.one * -1);
             }
@@ -287,8 +287,10 @@ public class ModifyTerrain : MonoBehaviour
                     //⚠ 矩形要跟着本物体的**世界 Y 旋转**：兴趣点/任务点实例在运行时会被随机旋转，
                     //   TransformPoint 只保证中心对；不把角度传下去的话矩形本身仍是世界轴对齐的，
                     //   4 条边就会拧成"风车"（每条位置对、方向错）
+                    // 只压高度、不按新高度/坡度重算地表纹理：否则整平范围会被刷成低地/陡坡层（深色斑块）；
+                    // 明确要刷纹理的场景走下方 alphaDatas 的 ModifyAlphaMap
                     yield return TerrainUtils.ModifyHeightMapRect(pos, innerHalfSize, outerHalfSize, data.depth,
-                        transform.eulerAngles.y, true, false);
+                        transform.eulerAngles.y, true, false, 0f, 0f, false);
                     //过渡带（transitionDistance）里的树/石块也要清：否则它们会被抬/挖了一半，表现为半悬空
                     //⚠ TerrainClearer.ClearInRectXZ 目前只支持**轴对齐**矩形：物体带 Y 旋转时这块清除范围不会跟着转
                     TerrainClearer.ClearInRectXZ(pos, outerHalfSize - Vector2.one * transitionDistance, TerrainClearTarget.All,
@@ -297,7 +299,7 @@ public class ModifyTerrain : MonoBehaviour
                 else
                 {
                     //圆形/椭圆：内外半径都是"米"，形状直接透传给 TerrainUtils
-                    yield return TerrainUtils.ModifyHeightMap(pos, data.innerRadius, data.outerRadius, data.depth, data.shape, true, false);
+                    yield return TerrainUtils.ModifyHeightMap(pos, data.innerRadius, data.outerRadius, data.depth, data.shape, true, false, 0f, 0f, false);
                     //弹坑范围内的地表物统一清除：树 + 石块（走"清除"语义，忽略可被摧毁白名单）+ 草花 + 悬崖覆盖物。
                     //石块必须一起清：地面被挖低之后，留在原地的石块会整块悬空（实测 167 处悬空就是这么来的）
                     TerrainClearer.ClearInRadius(pos, data.outerRadius - transitionDistance, TerrainClearTarget.All,

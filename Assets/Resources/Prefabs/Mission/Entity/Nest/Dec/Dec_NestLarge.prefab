@@ -1325,9 +1325,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   datas: []
+  hardnessDatas: []
+  alphaDatas: []
   additionTerrain: {fileID: 1353202561355582198}
   transitionDistance: 20
   StartModify: 0
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!114 &7319543558766384748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1346,6 +1351,7 @@ MonoBehaviour:
   ExtraPortrait: {fileID: 0}
   Color: {r: 1, g: 1, b: 1, a: 1}
   Title: 
+  footprint: {x: 100, y: 100}
   mission: {fileID: 0}
   actions:
     m_PersistentCalls:

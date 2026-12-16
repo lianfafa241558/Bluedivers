@@ -105,6 +105,7 @@ MonoBehaviour:
   ExtraPortrait: {fileID: 0}
   Color: {r: 1, g: 1, b: 1, a: 1}
   Title: 
+  footprint: {x: 40, y: 40}
   mission: {fileID: 0}
   actions:
     m_PersistentCalls:
@@ -128,7 +129,7 @@ MonoBehaviour:
     outerRadius: 40
     rectInnerHalfSize: {x: 0, y: 0}
     rectHalfSize: {x: 0, y: 0}
-    depth: 0.5
+    depth: 0
   hardnessDatas:
   - localPos: {x: 0, y: 0, z: 0}
     shape: 0
@@ -138,9 +139,13 @@ MonoBehaviour:
     rectHalfSize: {x: 0, y: 0}
     innerHardness: 1
     outerHardness: 0
+  alphaDatas: []
   additionTerrain: {fileID: 0}
   transitionDistance: 5
   StartModify: 0
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!1 &7233498516149685949
 GameObject:
   m_ObjectHideFlags: 0

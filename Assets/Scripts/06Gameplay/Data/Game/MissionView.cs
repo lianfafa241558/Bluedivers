@@ -8,6 +8,7 @@ using UnityEngine.Events;
 using FPSGame.Utils;
 using FPSGame.Gameplay;
 using FPSGame.Mission;
+using FPSGame.Attributes;
 
 namespace FPSGame.Game
 {
@@ -34,6 +35,10 @@ namespace FPSGame.Game
         /// 仅场景中加载时使用
         /// </summary>
         public string Title;
+
+        /// <summary>任务点在城区的占地尺寸（米，宽×深）：城区落位/清建筑按这个矩形处理，不再按任务半径。</summary>
+        [InspectorName("占地面积（米，宽×深）")]
+        public Vector2Int footprint = new Vector2Int(20, 20);
         #endregion
         #region
 

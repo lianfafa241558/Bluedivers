@@ -48,6 +48,7 @@ MonoBehaviour:
   selfExplosionTime: 0
   weapon: {fileID: 0}
   go: {fileID: 8282856299717015122}
+  CenterPoint: {fileID: 0}
   UseDiffScale: 0
   DamageData:
     DamageExplosion: 30
@@ -237,6 +238,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 3
   BirthDuration: 0
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
 --- !u!114 &823497981
@@ -261,7 +263,6 @@ MonoBehaviour:
   - Key: 11
     Value: 0
   MainPart: {fileID: 823497982}
-  demolishValue: 30
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -312,6 +313,8 @@ MonoBehaviour:
   type: 16
   team: -1
   threat: 0
+  pops: 0
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 8771126716963581160}
   UseHpBar: 0
   HpHeight: 1
@@ -336,6 +339,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: 309b70121e35edb4fbcbab84f3039a06, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
   UseAttack: 0
 --- !u!4 &8771126716963581160 stripped
 Transform:

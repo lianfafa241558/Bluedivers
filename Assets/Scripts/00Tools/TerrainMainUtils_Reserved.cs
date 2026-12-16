@@ -26,5 +26,33 @@ namespace FPSGame.Utils
 
         /// <summary>清空已占圆（重新生成任务点 / 换地形前由生产者调用一次）</summary>
         public static void ClearReservedCircles() => reservedCircles.Clear();
+
+        /// <summary>非地形类"已占矩形"（世界 XZ 中心 + 本地半宽/半深 + 绕 Y 朝向角）：区域（城市/工厂）等大块占位。</summary>
+        public struct ReservedRect
+        {
+            /// <summary>世界 XZ 中心</summary>
+            public Vector2 Center;
+
+            /// <summary>本地半宽/半深（米，沿朝向角旋转）</summary>
+            public Vector2 HalfSize;
+
+            /// <summary>绕 Y 朝向角（度）</summary>
+            public float YawDeg;
+        }
+
+        private static readonly List<ReservedRect> reservedRects = new();
+
+        /// <summary>已占矩形（只读，可能为空）</summary>
+        public static IReadOnlyList<ReservedRect> ReservedRects => reservedRects;
+
+        /// <summary>登记一处"已占矩形"（供下层如铁轨规划避开区域，无需反向引用 09_Managers）</summary>
+        public static void AddReservedRect(Vector2 center, Vector2 halfSize, float yawDeg)
+        {
+            if (halfSize.x <= 0f || halfSize.y <= 0f) return;
+            reservedRects.Add(new ReservedRect { Center = center, HalfSize = halfSize, YawDeg = yawDeg });
+        }
+
+        /// <summary>清空已占矩形（重新生成区域 / 换地形时调用）</summary>
+        public static void ClearReservedRects() => reservedRects.Clear();
     }
 }

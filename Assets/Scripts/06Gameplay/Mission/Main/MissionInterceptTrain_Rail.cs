@@ -153,7 +153,9 @@ namespace FPSGame.Mission
             // 再加"自家已铺轨道"的**实际开挖走廊**：登记半径(12m)小于开挖半径，只靠登记表会让两条轨道的路基带重叠
             // ⇒ 反复切挖同一片地，看起来就是褶皱（2026-10-15 实测）
             if (selfCorridors != null && selfCorridors.Count > 0) obstacles.AddRange(selfCorridors);
-            if (!planner.TryPickEdgePair(mapCenter, mapRadius, obstacles, true, out Vector2 startPoint, out Vector2 endPoint))
+            // 先要求起终点不撞障碍/区域；找不到再放宽其它障碍（区域仍在规划器内强制避开）
+            if (!planner.TryPickEdgePair(mapCenter, mapRadius, obstacles, true, out Vector2 startPoint, out Vector2 endPoint)
+                && !planner.TryPickEdgePair(mapCenter, mapRadius, obstacles, false, out startPoint, out endPoint))
                 return null;
 
             List<Vector2> plan = planner.PlanWithRelaxation(startPoint, endPoint, mapCenter, mapRadius, origin, size, obstacles, out float usedMargin);

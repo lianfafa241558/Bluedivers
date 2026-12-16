@@ -1,0 +1,193 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &5995715464624198190
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -12.120284
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 25.247738
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      propertyPath: m_Name
+      value: RoadSign
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4558731194822619466}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3048694323257009236}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4032822183702802301}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1616063420467869379}
+  m_SourcePrefab: {fileID: 100100000, guid: 22e4754889dd546489b882dc93580b65, type: 3}
+--- !u!1 &6914264178977992575 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 22e4754889dd546489b882dc93580b65,
+    type: 3}
+  m_PrefabInstance: {fileID: 5995715464624198190}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &4558731194822619466
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6914264178977992575}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.6, y: 3.5, z: 0.6}
+  m_Center: {x: 0, y: 1.75, z: 0}
+--- !u!114 &3048694323257009236
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6914264178977992575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81b4c4e7c5d6cd34bb04cb46517b4e23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowName: "\u56F4\u5899"
+  Id: wire
+  Portrait: {fileID: 0}
+  ExtraPortrait: {fileID: 0}
+  Color: {r: 1, g: 1, b: 1, a: 1}
+  actorState: 1
+  IsFixed: 1
+  flag: 48
+  type: 16
+  team: 0
+  threat: 0
+  pops: 0
+  minSpawnDifficulty: 0
+  aimPoint: {fileID: 0}
+  UseHpBar: 0
+  HpHeight: 1
+  shape: 0
+  rangeLength: 1
+  halfHeight: 0.8100002
+--- !u!114 &4032822183702802301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6914264178977992575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 353e2a5a83e815841b7088f2d19c38b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  MaxHealth: 100
+  MaxShield: 0
+  showArmorLists:
+  - Key: 11
+    Value: 0
+  - Key: 8
+    Value: 0
+  - Key: 9
+    Value: 0
+  MainPart: {fileID: 1616063420467869379}
+  AutoDestroy: 1
+  showHealth: 0
+  m_IsDead: 0
+  AboGaugeArr: []
+--- !u!114 &1616063420467869379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6914264178977992575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9b0ce1bb69c96b49a7ac1098a7f5796, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isWeakness: 0
+  explosionResistance: 0
+  armorLevel: 0
+  useHealthInsteadOfArmor: 0
+  armorValue: 0
+  demolishValue: 20
+  LineArmor: []
+  armorBreakEffect: []
+  BleedValue: 0
+  isMain: 0
+  showArmor: 0

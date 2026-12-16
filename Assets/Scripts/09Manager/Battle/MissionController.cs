@@ -178,14 +178,27 @@ public enum MissionInitMode
             // 装配根注入（本类是任务实例的**唯一创建点**）：必须在 Init 之前——Awake 在 Instantiate 内部就跑完，
             // 而注入对象要在 Init 里就可用了。2026-10-01 取代 ServiceLocator.Res 槽（见 IResConsumer）。
             if (go is IResConsumer resConsumer) resConsumer.Inject(ResSvc.Instance);
+            // 提前确定实体预制体并读占地面积：城区落位/清建筑按 MissionView.footprint 占地矩形处理
+            Vector2Int footprint = go.PrepareEntityFootprint();
             var size = RandomUtils.Range(random, go.mapEntitySize.x, go.mapEntitySize.y);
             // 任务点仍用全局战斗流（它的顺序在两端一致，实测任务实体 Id/位置都对得上）
-            // 任务点不限定在区域内（可落区域内也可落区域外）；落进区域时由该方法清掉压住的建筑。
+            // 允许刷在区域内的任务点才可与区域相交；其余只能在区域外，落进区域时由该方法清掉压住的建筑。
             // ⚠ 找不到落点也**不跳过创建**：主线/撤离链少一个就会在下游空引用；方法内部已退到地图中心并记 error
-            TryGenerateNewMissionPoint(size, random, out Vector3 point);
-            // 只有**真正要生成的任务点**才清掉区域建筑：兴趣点/场景点即使被区域跳过也不该炸掉成片房屋
-            RegionBuildingRegistry.ClearNear(new Vector2(point.x, point.z), Mathf.Max(size, 8f));
-            go.Init(root, task, task.cfg.sprite, point, size, EntityRoot);
+            TryGenerateNewMissionPoint(size, random, out Vector3 point, footprint, !task.cfg.allowInRegion);
+            // 城内任务点：朝向对齐区域方向（四向随机在 MissionAngle 里做）
+            float regionYaw = RegionController.TryGetInnerYaw(point, out float innerYaw) ? innerYaw : float.NaN;
+            go.Init(root, task, task.cfg.sprite, point, size, EntityRoot, regionYaw);
+            // 只有**真正要生成的任务点**才清掉区域建筑：城区按占地矩形清，野外仍按半径清
+            if (!float.IsNaN(regionYaw))
+            {
+                float footYaw = go.entity != null ? go.entity.transform.eulerAngles.y : regionYaw;
+                RegionBuildingRegistry.ClearFootprint(new Vector2(point.x, point.z),
+                    new Vector2(footprint.x, footprint.y), footYaw);
+            }
+            else
+            {
+                RegionBuildingRegistry.ClearNear(new Vector2(point.x, point.z), Mathf.Max(size, 8f));
+            }
             while (!go.IsInitialized) yield return null;
             // 联机稳定键：按创建顺序（本模式的顺序由本局配置 + 稳定排序决定 ⇒ 两端一致）
             go.netOrder = missions.Count;
@@ -324,9 +337,8 @@ public enum MissionInitMode
             for (int i =0;i< count;++i)
             {
                 // 连中心兜底都摆不下（图被占满）⇒ 后面的也摆不下，直接收工；失败原因由方法内部记 error
-                if (!TryGenerateNewMissionPoint(8, rnd, out Vector3 pos)) break;
-                // 区域内部不摆兴趣点（建筑预制体已承担这类内容）；区域外照旧
-                if (RegionController.Contains(pos, 8f)) continue;
+                // 兴趣点只在城区外野外刷：候选阶段就排除区域，避免先占点再被 Contains 跳过
+                if (!TryGenerateNewMissionPoint(8, rnd, out Vector3 pos, default, true)) break;
                 Instantiate(root.mapCfg.interestPoints.WeightTake(totleWeight, rnd), pos, Quaternion.Euler(0, RandomUtils.Range(rnd, 0, 360), 0), EntityRoot);
                 yield return null;
             }
@@ -343,10 +355,8 @@ public enum MissionInitMode
             //GameObject[] objects= new GameObject[count];
             for (int i = 0; i < count; ++i)
             {
-                // 同上：摆不下就收工，失败原因由方法内部记 error
-                if (!TryGenerateNewMissionPoint(6, rnd, out Vector3 pos)) break;
-                // 同上：区域内部不摆场景点
-                if (RegionController.Contains(pos, 6f)) continue;
+                // 同上：摆不下就收工，失败原因由方法内部记 error；场景点同样只在城区外野外刷
+                if (!TryGenerateNewMissionPoint(6, rnd, out Vector3 pos, default, true)) break;
                 Instantiate(root.mapCfg.scenePoints.WeightTake(totleWeight, rnd), pos, Quaternion.Euler(0, RandomUtils.Range(rnd, 0, 360), 0), EntityRoot);
                 yield return null;
             }
@@ -362,7 +372,8 @@ public enum MissionInitMode
         /// 任务点本身不限定在区域内，落进区域时清掉压住的建筑即可。</para>
         /// <para>返回 <c>false</c> = 用了中心兜底（本方法内已记 error），调用方据此决定还要不要继续摆物件。</para>
         /// </summary>
-        bool TryGenerateNewMissionPoint(int newRange, System.Random rnd, out Vector3 pos)
+        bool TryGenerateNewMissionPoint(int newRange, System.Random rnd, out Vector3 pos,
+            Vector2Int footprint = default, bool outsideRegion = false)
         {
             // 地表占地圆（巨型悬崖等）每次现读一遍：它们可能已被 ModifyTerrain 清除，
             // 只读一次就长期用的话会一直躲着已经不存在的石头
@@ -380,6 +391,7 @@ public enum MissionInitMode
                     Debug.LogWarning($"地图中心 {center} 落在已占用范围内，该任务点可能与已有物体重叠");
                 }
                 pos = center.ToVector3();
+                if (!outsideRegion) RegionController.MarkBlockOccupied(pos);
                 return true;
             }
 
@@ -387,7 +399,7 @@ public enum MissionInitMode
             int searchRange = newRange;
             while (true)
             {
-                if (TryFindPoint(center, mapRadius, statrPoint, searchRange, newRange, rnd, out Vector2 bestPoint))
+                if (TryFindPoint(center, mapRadius, statrPoint, searchRange, newRange, rnd, footprint, outsideRegion, out Vector2 bestPoint))
                 {
                     // 登记一律用**真实半径**：放宽只表示"这次能挤在多小的空位里"，下次别人仍得躲开实体真实大小
                     missionCreatPoints.Add((bestPoint, newRange));
@@ -395,6 +407,8 @@ public enum MissionInitMode
                     // 不反向依赖 09_Managers 就能读到的薄数据（与 TerrainUtils.AreaCircles 同款）
                     TerrainUtils.AddReservedCircle(bestPoint, newRange);
                     pos = new Vector3(bestPoint.x, TerrainUtils.WSToHeight(bestPoint), bestPoint.y);
+                    // 城内任务点记下所占区块：后续落点避开该区块及与它相邻的区块（尽量把任务点隔开）
+                    if (!outsideRegion) RegionController.MarkBlockOccupied(pos);
                     if (searchRange != newRange)
                     {
                         Debug.LogWarning($"半径 {newRange} 找不到完整空位，已按 {searchRange} 放宽落点 {bestPoint}");
@@ -407,8 +421,23 @@ public enum MissionInitMode
 
             NetSyncLog.LoadLog("任务",$"任务点完全无解（半径 {newRange}，地图半径 {mapRadius}，已有任务点 {missionCreatPoints.Count} 个，"
                 + $"需避让的地表占地圆 {_areaCircles.Count} 个）⇒ 退到地图中心 {center}");
-            pos = center.ToVector3();
+            Vector2 fallback = center;
+            // 兜底吸附必须仍在空气墙活动圆内：相邻区块过滤会把最近区块挑到远处，不能因此落到墙外
+            float wallLimit = Mathf.Max(0f, mapRadius - 5f - newRange);
+            if (RegionController.TrySnapMissionToBlockCenter(center, footprint, out Vector2 snappedCenter, center, wallLimit)
+                && FitsAirWall(snappedCenter, center, mapRadius, newRange))
+            {
+                fallback = snappedCenter;
+            }
+            pos = fallback.ToVector3();
+            if (!outsideRegion) RegionController.MarkBlockOccupied(pos);
             return false;
+        }
+
+        /// <summary>落点连同任务半径是否在地图中心为圆心、空气墙半径（CameraSize / 2）以内。</summary>
+        private static bool FitsAirWall(Vector2 point, Vector2 center, int mapRadius, int range)
+        {
+            return Vector2.Distance(point, center) + range <= Mathf.Max(mapRadius - 5, range);
         }
 
         /// <summary>
@@ -416,7 +445,7 @@ public enum MissionInitMode
         /// <para>半径只决定"这次要求多空"，不写任何全局状态 ⇒ 可被 <see cref="TryGenerateNewMissionPoint"/> 反复调用。</para>
         /// </summary>
         bool TryFindPoint(Vector2 center, int mapRadius, Vector2 statrPoint, int searchRange, int missionSize,
-            System.Random rnd, out Vector2 bestPoint)
+            System.Random rnd, Vector2Int footprint, bool outsideRegion, out Vector2 bestPoint)
         {
             bestPoint = default;
             // 步骤1：将地图划分为网格，保证均匀分布（网格大小为"最小安全间距"）
@@ -433,10 +462,27 @@ public enum MissionInitMode
                 float gridX = Mathf.Clamp(RandomUtils.Range(rnd, 0, gridCount) +0.5f + RandomUtils.Range(rnd, -0.3f, 0.3f),0.5f, gridCount-0.5f) * gridSize;
                 float gridY = Mathf.Clamp(RandomUtils.Range(rnd, 0, gridCount) +0.5f + RandomUtils.Range(rnd, -0.3f, 0.3f), 0.5f, gridCount - 0.5f) * gridSize;
                 var candidatePos = statrPoint+ new Vector2(gridX, gridY);
-
-                if (Vector2.Distance(candidatePos, center)+ searchRange <= Mathf.Max( mapRadius - 5, searchRange) //没超出地图范围
+                Vector3 candidateWorld = new(candidatePos.x, 0f, candidatePos.y);
+                // 落进区域内的任务点吸附到能容纳其占地矩形的最近区块中央；找不到合适区块就丢弃该候选，避免压进 20×20 区块盖住路面
+                if (!outsideRegion && RegionController.Contains(candidateWorld, 0f))
+                {
+                    // 吸附只能在空气墙活动圆内挑区块：相邻过滤不能再把任务点带到墙外
+                    float snapLimit = Mathf.Max(0f, mapRadius - 5f - searchRange);
+                    if (!RegionController.TrySnapMissionToBlockCenter(candidatePos, footprint, out Vector2 blockCenter, center, snapLimit)) continue;
+                    candidatePos = blockCenter;
+                    candidateWorld = new Vector3(candidatePos.x, 0f, candidatePos.y);
+                }
+                float regionMargin = missionSize;
+                if (outsideRegion && footprint.x > 0 && footprint.y > 0)
+                {
+                    regionMargin = Mathf.Max(footprint.x, footprint.y) * 0.5f;
+                }
+                bool regionOk = outsideRegion
+                    ? !RegionController.Contains(candidateWorld, regionMargin)
+                    : RegionController.AllowsMission(candidatePos, missionSize, footprint);
+                if (FitsAirWall(candidatePos, center, mapRadius, searchRange) //没超出地图范围
                     && !IsOverlapWithExistingPoints(candidatePos, (int)(searchRange*(100- attemptCount) /100f))//没和其他占地点（任务/兴趣点/地表占地圆）相交
-                    && RegionController.AllowsMission(candidatePos, missionSize))//区域规则：过大只能落区域外，落区域内不得压围墙
+                    && regionOk)//区域规则：兴趣点/场景点避开城区；任务点在城内按占地尺寸判断
                 {
                     candidates.Add(candidatePos);
                 }

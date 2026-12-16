@@ -63,8 +63,9 @@ public static partial class TerrainUtils
             navRefreshOperation = null;
             // 换地形 = 上一局的地表占地圆作废（新地形生成时会重新注入）
             areaCircles.Clear();
-            // 同款生命周期：上一局登记的"已占圆"（任务点/兴趣点/轨道走廊）也一并作废
+            // 同款生命周期：上一局登记的"已占圆"（任务点/兴趣点/轨道走廊）与"已占矩形"（区域）也一并作废
             ClearReservedCircles();
+            ClearReservedRects();
             if (value)
             {
                 data = value.terrainData;
@@ -358,11 +359,12 @@ public static partial class TerrainUtils
     /// <param name="isSet">设置/修改</param>
     /// <param name="hardnessInner">内圈硬度 [0,1]：改完高度后刷进硬度场（0 = 不动硬度）</param>
     /// <param name="hardnessOuter">外圈硬度 [0,1]</param>
-    public static IEnumerator ModifyHeightMap(Vector3 pos, float innerRadius, float outerRadius, float depth, ShapeType shape = ShapeType.Circle, bool isSet = true, bool refresh = true, float hardnessInner = 0f, float hardnessOuter = 0f)
+    /// <param name="recomputeAlpha">false = 只改高度，不按新高度/坡度重算地表明暗纹理（过渡带保持原 alpha）</param>
+    public static IEnumerator ModifyHeightMap(Vector3 pos, float innerRadius, float outerRadius, float depth, ShapeType shape = ShapeType.Circle, bool isSet = true, bool refresh = true, float hardnessInner = 0f, float hardnessOuter = 0f, bool recomputeAlpha = true)
     {
         if (!Main) yield break;
         yield return ModifyHeightMap(WSToUV(pos), pos.y,
-            new Vector2(innerRadius, innerRadius), new Vector2(outerRadius, outerRadius), depth, shape, isSet, refresh, 0f, hardnessInner, hardnessOuter);
+            new Vector2(innerRadius, innerRadius), new Vector2(outerRadius, outerRadius), depth, shape, isSet, refresh, 0f, hardnessInner, hardnessOuter, recomputeAlpha);
     }
 
     /// <summary>
@@ -383,10 +385,11 @@ public static partial class TerrainUtils
     /// <param name="refresh">是否刷新地形与 NavMesh</param>
     /// <param name="hardnessInner">内框硬度 [0,1]：高度写完后刷进硬度场（0 = 不动硬度）</param>
     /// <param name="hardnessOuter">外框硬度 [0,1]</param>
-    public static IEnumerator ModifyHeightMapRect(Vector3 pos, Vector2 innerHalfSize, Vector2 outerHalfSize, float depth, float angleDeg = 0f, bool isSet = true, bool refresh = true, float hardnessInner = 0f, float hardnessOuter = 0f)
+    /// <param name="recomputeAlpha">false = 只改高度，不重算地表 alpha（区域压平的羽毛过渡带保持原纹理）</param>
+    public static IEnumerator ModifyHeightMapRect(Vector3 pos, Vector2 innerHalfSize, Vector2 outerHalfSize, float depth, float angleDeg = 0f, bool isSet = true, bool refresh = true, float hardnessInner = 0f, float hardnessOuter = 0f, bool recomputeAlpha = true)
     {
         if (!Main) yield break;
-        yield return ModifyHeightMap(WSToUV(pos), pos.y, innerHalfSize, outerHalfSize, depth, ShapeType.Rectangle, isSet, refresh, angleDeg, hardnessInner, hardnessOuter);
+        yield return ModifyHeightMap(WSToUV(pos), pos.y, innerHalfSize, outerHalfSize, depth, ShapeType.Rectangle, isSet, refresh, angleDeg, hardnessInner, hardnessOuter, recomputeAlpha);
     }
 
     /// <summary>
@@ -422,7 +425,7 @@ public static partial class TerrainUtils
     /// <param name="angleDeg">矩形绕 Y 的旋转角（度）；其他形状忽略</param>
     /// <param name="hardnessInner">内圈硬度 [0,1]：高度写完后刷进硬度场（0 = 不动硬度）</param>
     /// <param name="hardnessOuter">外圈硬度 [0,1]：外框边缘处取这个值，中间线性过渡</param>
-    public static IEnumerator ModifyHeightMap(Vector2 uv, float baseHeight, Vector2 innerHalfSize, Vector2 outerHalfSize, float depth, ShapeType shape = ShapeType.Circle, bool isSet = true, bool refresh = true, float angleDeg = 0f, float hardnessInner = 0f, float hardnessOuter = 0f)
+    public static IEnumerator ModifyHeightMap(Vector2 uv, float baseHeight, Vector2 innerHalfSize, Vector2 outerHalfSize, float depth, ShapeType shape = ShapeType.Circle, bool isSet = true, bool refresh = true, float angleDeg = 0f, float hardnessInner = 0f, float hardnessOuter = 0f, bool recomputeAlpha = true)
     {
         if (shape != ShapeType.Circle && shape != ShapeType.Ellipse && shape != ShapeType.Rectangle)
         {
@@ -514,28 +517,38 @@ public static partial class TerrainUtils
                     };
                     if (normalizedDistance <= 1f)
                     {
-                        var height = SampleSmallHeight(heights, y + offset.y, x + offset.x);
-                        //在外圈线性[0,1]，内圈直 ?
-                        //矩形按内外框的"米"距离逐轴归一化（允许内外框长宽比不同）；其余形状仍走标量比例式
-                        float power = shape == ShapeType.Rectangle
-                            ? RectFalloffPower(lx, lz, worldPerPixel, innerHalfSize, outerHalfSize)
-                            : Mathf.Clamp01((1 - normalizedDistance) / (1 - innerScale));
-                        if (isSet)
+                        if (isSet && shape == ShapeType.Rectangle
+                            && Mathf.Abs(lx) * worldPerPixel <= innerHalfSize.x
+                            && Mathf.Abs(lz) * worldPerPixel <= innerHalfSize.y)
                         {
-                            heights[y, x] = Mathf.Lerp(height, centerHeight, power);
+                            // 内框内 RectFalloffPower 恒为 1：直接写目标高度，省掉双线性采样与 Lerp
+                            heights[y, x] = centerHeight;
                         }
                         else
                         {
-                            //硬度：实际挖深 × (1 - 硬度)，双线性采样保证坑壁平滑；硬度 = 1 的格子整格不动
-                            //（不能只把挖深归零——上面那步 Lerp 到 centerOldHeight 会把低洼处抬起来）
-                            float digScale = 1f;
-                            if (useHardness)
-                                digScale = 1f - SampleHardness((xBase + x) * invHeightmapRes, (yBase + y) * invHeightmapRes);
-                            if (digScale > 0f)
+                            var height = SampleSmallHeight(heights, y + offset.y, x + offset.x);
+                            //在外圈线性[0,1]，内圈直 ?
+                            //矩形按内外框的"米"距离逐轴归一化（允许内外框长宽比不同）；其余形状仍走标量比例式
+                            float power = shape == ShapeType.Rectangle
+                                ? RectFalloffPower(lx, lz, worldPerPixel, innerHalfSize, outerHalfSize)
+                                : Mathf.Clamp01((1 - normalizedDistance) / (1 - innerScale));
+                            if (isSet)
                             {
-                                //最终深度[0,1]
-                                float nowDepth = Mathf.Max(0, depth / terrainHeight - (baseHeight - centerOldHeight));
-                                heights[y, x] = Mathf.Max(0, Mathf.Min(height, Mathf.Lerp(height, centerOldHeight, power) - nowDepth * power * digScale));
+                                heights[y, x] = Mathf.Lerp(height, centerHeight, power);
+                            }
+                            else
+                            {
+                                //硬度：实际挖深 × (1 - 硬度)，双线性采样保证坑壁平滑；硬度 = 1 的格子整格不动
+                                //（不能只把挖深归零——上面那步 Lerp 到 centerOldHeight 会把低洼处抬起来）
+                                float digScale = 1f;
+                                if (useHardness)
+                                    digScale = 1f - SampleHardness((xBase + x) * invHeightmapRes, (yBase + y) * invHeightmapRes);
+                                if (digScale > 0f)
+                                {
+                                    //最终深度[0,1]
+                                    float nowDepth = Mathf.Max(0, depth / terrainHeight - (baseHeight - centerOldHeight));
+                                    heights[y, x] = Mathf.Max(0, Mathf.Min(height, Mathf.Lerp(height, centerOldHeight, power) - nowDepth * power * digScale));
+                                }
                             }
                         }
                     }
@@ -561,7 +574,10 @@ public static partial class TerrainUtils
             StampHardness(uv, innerHalfSize, outerHalfSize, shape, angleDeg, hardnessInner, hardnessOuter);
                                  //这里高度已经被标准化过了
             //RecomputeAlphaMapByHeight 是协程（迭代器），必须 yield return 驱动，裸调用不会执行
-            yield return RecomputeAlphaMapByHeight(uv, 1 - Mathf.Clamp01((baseHeight - centerOldHeight) / (depth / terrainHeight) - 0.1f), innerHalfSize, outerHalfSize, shape, isSet, angleDeg);
+            if (recomputeAlpha)
+            {
+                yield return RecomputeAlphaMapByHeight(uv, 1 - Mathf.Clamp01((baseHeight - centerOldHeight) / (depth / terrainHeight) - 0.1f), innerHalfSize, outerHalfSize, shape, isSet, angleDeg);
+            }
             if (refresh) AsyncRefresh(true);
         }
 
@@ -640,9 +656,16 @@ public static partial class TerrainUtils
                         int xHeight = ARToHR(xBase + x);
                         int yHeight = ARToHR(yBase + y);
                         var steep = GetSteepness(xHeight, yHeight) / 90;//坡度[0,1]
-                        float height = data.GetHeight(yHeight, xHeight) / terrainHeight;//高度[0,1]
+                        // GetHeight(x, y) 的 x 对应世界 X（alphamap 列），y 对应世界 Z（alphamap 行）；
+                        // 传反会把镜像位置的高度采过来，低处误判成低洼层（PlainLayer 深色贴图）刷出一片黑斑
+                        float height = data.GetHeight(xHeight, yHeight) / terrainHeight;//高度[0,1]
+                        // 弹坑/沙地/侵蚀/巢穴/陡坡（0..4）按高度/坡度重算；额外层（城市地面/道路等 5+）先保留，
+                        // 最后总和若 > 1 再让全部层（含额外层）统一等比压低，避免着色器叠亮
+                        float extraWeight = 0f;
+                        for (int u = 5; u < layer; u++) extraWeight += Mathf.Max(0f, alphas[y, x, u]);
+
                         //巢穴系数不变，弹坑层级归零，剩下的层级分权重
-                        float weightSum = 1 - alphas[y, x, 3];
+                        float weightSum = Mathf.Clamp01(1f - alphas[y, x, 3]);
 
                         //例如:0.3/0.1/0.15/0.2/0.25 剩余权重0.8/(1-0.3)
                         //变成 ?0/0.114/0.171/0.2/0.279
@@ -656,11 +679,19 @@ public static partial class TerrainUtils
                         // 沙地层（中等高度)在[0,0.5]高度逐步变为[0,1]
                         alphas[y, x, 1] = Mathf.SmoothStep(alphas[y, x, 1], Mathf.Clamp01((height * 2f) * (1 - alphas[y, x, 4]) * weightSum), power);
 
-                        // 侵蚀 ?低洼区域)在[0,0.5]高度逐步变为[1,0]
+                        // 侵蚀（低洼区域)在[0,0.5]高度逐步变为[1,0]
                         alphas[y, x, 2] = Mathf.SmoothStep(alphas[y, x, 2], Mathf.Clamp01(((1 - height) * 2f) * (1 - alphas[y, x, 4]) * weightSum), power);
 
-                        //巢穴层不 ?
-                        alphas[y, x, 3] = Mathf.Clamp01(1 - alphas[y, x, 1] - alphas[y, x, 2] - alphas[y, x, 4]);
+                        //巢穴层不在重置列表：吃规则层剩余权重
+                        alphas[y, x, 3] = Mathf.Clamp01(1f - alphas[y, x, 1] - alphas[y, x, 2] - alphas[y, x, 4]);
+
+                        // 全部层统一等比归一（额外层也跟随调整，保证各层权重和恒为 1）
+                        float total = extraWeight + alphas[y, x, 1] + alphas[y, x, 2] + alphas[y, x, 3] + alphas[y, x, 4];
+                        if (total > 1e-5f)
+                        {
+                            float totalScale = 1f / total;
+                            for (int u = 0; u < layer; u++) alphas[y, x, u] = Mathf.Max(0f, alphas[y, x, u]) * totalScale;
+                        }
 
 
                     }
@@ -1183,8 +1214,8 @@ public static partial class TerrainUtils
         int pixelX = Mathf.FloorToInt(uv.x * heightmapRes);
         int pixelZ = Mathf.FloorToInt(uv.y * heightmapRes);
 
-        // 获取该像素的高度值[0,1]
-        float height01 = data.GetHeight(pixelZ, pixelX);
+        // 获取该像素的高度值[0,1]（GetHeight(x, y)：x=世界X列、y=世界Z行）
+        float height01 = data.GetHeight(pixelX, pixelZ);
 
         return height01;
     }

@@ -18,8 +18,10 @@ public class CreatBuilding : MonoBehaviour
     bool allowfloat;
     void Start()
     {
-        var pos = transform.position;
-        var rotation = transform.rotation;
+        var fallbackPos = transform.position;
+        var fallbackRot = transform.rotation;
+        var localPos = transform.localPosition;
+        var localRot = transform.localRotation;
         var parent = transform.parent;
 
         BattleManager.EnqueueInit(() =>
@@ -34,6 +36,10 @@ public class CreatBuilding : MonoBehaviour
                 tmp = data2.Get(TaskManager.Instance.MapId);
             }
             if (tmp == null) return;
+            // 位置在真正生成时按父节点当前姿态换算：Start 那一刻实体根可能还没被 ModifyTerrain 落到最终高度，
+            // 直接取世界坐标会生成在负高度并被 EnemyController 的掉落判定销毁
+            Vector3 pos = parent ? parent.TransformPoint(localPos) : fallbackPos;
+            Quaternion rotation = parent ? parent.rotation * localRot : fallbackRot;
             var go=Instantiate(tmp, pos, rotation, parent);
             if (go.TryGetComponent(out I_AIController cont)) cont.BirthDuration = 0;
             if (go.TryGetComponent(out IActor actor))

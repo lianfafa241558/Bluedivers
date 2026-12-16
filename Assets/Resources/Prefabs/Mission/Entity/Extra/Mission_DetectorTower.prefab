@@ -57,6 +57,7 @@ MonoBehaviour:
   ExtraPortrait: {fileID: 0}
   Color: {r: 1, g: 1, b: 1, a: 1}
   Title: 
+  footprint: {x: 40, y: 40}
   mission: {fileID: 0}
   actions:
     m_PersistentCalls:
@@ -83,9 +84,13 @@ MonoBehaviour:
     rectHalfSize: {x: 0, y: 0}
     innerHardness: 1
     outerHardness: 0.5
+  alphaDatas: []
   additionTerrain: {fileID: 5466764613165636424}
   transitionDistance: 3
   StartModify: 0
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!1 &331017711281828832
 GameObject:
   m_ObjectHideFlags: 0
@@ -906,6 +911,7 @@ MonoBehaviour:
   armorLevel: 0
   useHealthInsteadOfArmor: 0
   armorValue: 0
+  demolishValue: -1
   LineArmor: []
   armorBreakEffect: []
   BleedValue: 0

@@ -19,15 +19,47 @@ MonoBehaviour:
   Desc: "\u51EF\u6492\u96C6\u56E2\u5728\u6B64\u5EFA\u7ACB\u4E86\u5DE8\u578B\u7684\u673A\u5668\u4EBA\u5DE5\u5382\uFF0C\u5E76\u6D3E\u9063\u4E86\u5927\u91CF\u90E8\u961F\u9A7B\u5B88\u3002"
   template: []
   AreaPercent: 60
+  ForbiddenMissions: 03000000120000000200000005000000
+  MapSizeScale: 0.7
   MinSize: 60
   MaxInnerMissionSize: 100
   StreetWidth: 15
-  BlockSize: 512
+  BlockTemplates:
+  - Name: B20
+    Weight: 20
+    AllowRotation: 1
+    Width: 2
+    Height: 2
+    Cells: 01010101
+  - Name: S50x20
+    Weight: 40
+    AllowRotation: 1
+    Width: 5
+    Height: 2
+    Cells: 01010101010101010101
+  - Name: Q50L
+    Weight: 80
+    AllowRotation: 1
+    Width: 5
+    Height: 5
+    Cells: 01010001010101000101010100000001010101010101010101
+  LandmarkRing: 1
+  LandmarkChance: 15
   EntranceCount: 3
   BuildingPrefabs: []
+  LandmarkPrefabs: []
+  LandmarkGap: 2
   EntrancePrefabs: []
   WallPrefabs:
   - Key: {fileID: 4948693380395225597, guid: 5219ab37b554c0645af902a34303654f, type: 3}
     Value: {x: 10, y: 5}
     Weight: 1
-    AllowNeighbor: 1
+    FrontYawOffset: 0
+  CornerPrefabs: []
+  RoadPrefabs: []
+  CrossPrefabs: []
+  TJunctionPrefabs: []
+  RoadCornerPrefabs: []
+  StreetSidePrefabs: []
+  StreetCornerPrefabs: []
+  StreetSideSpacing: 6

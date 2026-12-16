@@ -1,10 +1,107 @@
 ﻿using System.Collections.Generic;
 using FPSGame.Attributes;
 using FPSGame.Core;
+using FPSGame.GameContract;
 using UnityEngine;
 
 namespace FPSGame.Data
 {
+    /// <summary>区域建筑区块模板（可编辑）：1 格 = <see cref="AdditionalFactorData_SO.GridCellSize"/> 米，true=建筑，false=道路。</summary>
+    [System.Serializable]
+    public class RegionBlockTemplate
+    {
+        [InspectorName("模板名称")]
+        public string Name = "区块";
+
+        [InspectorName("出现权重")]
+        [Range(0, 100)]
+        public int Weight = 20;
+
+        [InspectorName("允许旋转")]
+        public bool AllowRotation = true;
+
+        [InspectorName("宽（格）")]
+        [Min(1)]
+        public int Width = 2;
+
+        [InspectorName("深（格）")]
+        [Min(1)]
+        public int Height = 2;
+
+        /// <summary>行优先（z 行 × x 列）：true=建筑部分，false=道路部分。</summary>
+        [InspectorName("格子（true=建筑，false=道路）")]
+        public List<bool> Cells = new List<bool> { true, true, true, true };
+
+        public RegionBlockTemplate()
+        {
+        }
+
+        public RegionBlockTemplate(string name, int weight, int width, int height, bool[] cells, bool allowRotation = true)
+        {
+            Name = name;
+            Weight = weight;
+            Width = Mathf.Max(1, width);
+            Height = Mathf.Max(1, height);
+            AllowRotation = allowRotation;
+            Cells = new List<bool>(Width * Height);
+            for (int z = 0; z < Height; z++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    int index = z * width + x;
+                    Cells.Add(cells != null && index < cells.Length && cells[index]);
+                }
+            }
+        }
+
+        /// <summary>取某格是否为建筑（越界按道路处理）。</summary>
+        public bool IsBuilding(int x, int z)
+        {
+            if (x < 0 || z < 0 || x >= Width || z >= Height) return false;
+            int index = z * Width + x;
+            return Cells != null && index < Cells.Count && Cells[index];
+        }
+
+        /// <summary>转成 [x,z] 的二维 bool 数组：true=建筑，false=道路。</summary>
+        public bool[,] ToGrid()
+        {
+            int w = Mathf.Max(1, Width);
+            int h = Mathf.Max(1, Height);
+            bool[,] grid = new bool[w, h];
+            for (int z = 0; z < h; z++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int index = z * w + x;
+                    grid[x, z] = Cells != null && index < Cells.Count && Cells[index];
+                }
+            }
+
+            return grid;
+        }
+
+        /// <summary>默认三套模板：B20（2×2 建筑）、S50x20（5×2 建筑）、Q50L（5×5 内部 L 路）。</summary>
+        public static List<RegionBlockTemplate> CreateDefaults()
+        {
+            bool[] b20 = { true, true, true, true };
+            bool[] s50x20 = { true, true, true, true, true, true, true, true, true, true };
+            bool[] q50l =
+            {
+                true, true, false, true, true,
+                true, true, false, true, true,
+                true, true, false, false, false,
+                true, true, true, true, true,
+                true, true, true, true, true
+            };
+            return new List<RegionBlockTemplate>
+            {
+                new RegionBlockTemplate("B20", 20, 2, 2, b20),
+                new RegionBlockTemplate("S50x20", 40, 5, 2, s50x20),
+                new RegionBlockTemplate("Q50L", 80, 5, 5, q50l)
+            };
+        }
+    }
+
     /// <summary>
     /// 附加因素配置：一种"本局额外压到某个任务点上"的敌方阵营（喷射旅 / 焚化兵团 …）。
     ///
@@ -19,6 +116,8 @@ namespace FPSGame.Data
     [CreateAssetMenu(fileName = "new Data", menuName = "Data/附加因素")]
     public class AdditionalFactorData_SO : ScriptableObject
     {
+        /// <summary>区域格阵的格子基数（米）：所有区块模板的 1 格 = 10m。</summary>
+        public const int GridCellSize = 10;
         /// <summary>类型</summary>
         [Foldout("基本", true)]
         [InspectorName("类型")]
@@ -55,6 +154,21 @@ namespace FPSGame.Data
         [Range(0, 100)]
         public int AreaPercent;
 
+        /// <summary>区域：禁止主任务名单——本因素所在任务点随机到这些主任务时，该任务点直接禁用（enable=false）。</summary>
+        [InspectorName("禁止的主任务")]
+        public List<MissionEnum> ForbiddenMissions = new();
+
+        /// <summary>主任务是否在本因素的禁止名单内（名单为空 = 不禁止）。</summary>
+        public bool IsMainForbidden(MissionEnum main)
+        {
+            return ForbiddenMissions != null && ForbiddenMissions.Contains(main);
+        }
+
+        /// <summary>区域：地图尺寸系数——本局命中该因素时地形与地图宽/深按此倍率放大（1 = 原始尺寸）。</summary>
+        [InspectorName("地图尺寸系数")]
+        [Min(0.1f)]
+        public float MapSizeScale = 1f;
+
         /// <summary>区域：最小边长（米）——按面积算出的宽/深不足此值时按它保底</summary>
         [InspectorName("最小边长（米）")]
         public int MinSize = 60;
@@ -63,22 +177,21 @@ namespace FPSGame.Data
         [InspectorName("区域内任务点最大尺寸（米）")]
         public int MaxInnerMissionSize = 20;
 
-        /// <summary>区域：街道宽度（米）</summary>
+        /// <summary>区域：街道宽度（米）——全城统一街宽，模板内部路与路口件都按它缩放（建议 10 = 1 格）</summary>
         [InspectorName("街道宽度（米）")]
-        public int StreetWidth = 12;
+        public int StreetWidth = 10;
 
+        /// <summary>区域：建筑区块模板列表（可编辑）：每项为 bool 二维格子（true=建筑、false=道路，1 格=10m）+ 权重；
+        /// 编辑器绘图见 RegionBlockTemplateDrawer（点格切换真/假，改宽高自动扩缩）。</summary>
+        [InspectorName("建筑区块模板（1格=10m）")]
+        public List<RegionBlockTemplate> BlockTemplates = RegionBlockTemplate.CreateDefaults();
 
-        /// <summary>区域：街区目标尺寸（米），只用来推算纵横街道条数；街道等距切分，街区宽深由可建区尺寸均分得到</summary>
-        [InspectorName("街区目标尺寸（米）")]
-        public int BlockSize = 60;
-
-        /// <summary>区域：地标环路——开 = 放得下"地标 + 净空 + 全街宽环路 + 环路外一圈建筑"的街区生成居中环岛；
-        /// 关掉 = 所有地标都直接贴街（临街那面借用城市街道当环路）</summary>
-        [InspectorName("地标环路")]
+        /// <summary>区域：地标块模板开关——开 = 允许生成 7×7 地标块（含地标、净空与全街宽环路）</summary>
+        [InspectorName("地标块模板")]
         public bool LandmarkRing = true;
 
-        /// <summary>区域：地标出现概率（%）——按街区抽取，0 = 不放地标（整城只排楼）；
-        /// 放不下环路与一圈建筑的街区会自动退成"贴街"，再放不下就跳过</summary>
+        /// <summary>区域：地标出现概率（%）——按区域面积折算尝试次数，每次按该概率尝试落一块 7×7 地标块，
+        /// 0 = 不生成地标块（整城只拼普通模板）</summary>
         [InspectorName("地标出现概率（%）")]
         [Range(0, 100)]
         public int LandmarkChance = 15;
@@ -92,13 +205,12 @@ namespace FPSGame.Data
         [InspectorName("建筑预制体")]
         public List<RegionPrefabEntry> BuildingPrefabs;
 
-        /// <summary>区域：地标预制体（塔、工厂、广场、公园等大体量件），每街区最多 1 个。
-        /// <para>▍居中环岛形态：地标居中、四周 <see cref="LandmarkGap"/> 米净空、再一圈全街宽环路，
-        /// 且环路外侧还要放得下一圈建筑；放不下就退成"贴街"，直接临路不铺环。</para></summary>
+        /// <summary>区域：地标预制体（塔、工厂、广场、公园等大体量件）；每个 7×7 地标块居中放 1 个，
+        /// 四周 <see cref="LandmarkGap"/> 米净空 + 全街宽环路构成 44×44 外框。</summary>
         [InspectorName("地标预制体")]
         public List<RegionPrefabEntry> LandmarkPrefabs;
 
-        /// <summary>区域：地标四周净空（米）——居中环岛形态下地标与环路之间的空地，贴街形态不用</summary>
+        /// <summary>区域：地标四周净空（米）——地标与环路之间的空地</summary>
         [InspectorName("地标净空（米）")]
         [Range(0, 10)]
         public int LandmarkGap = 2;

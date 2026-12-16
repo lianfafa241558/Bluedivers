@@ -213,6 +213,8 @@ MonoBehaviour:
   type: 16
   team: -1
   threat: 0
+  pops: 0
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 3176019499947547462}
   UseHpBar: 0
   HpHeight: 1
@@ -256,6 +258,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 3
   BirthDuration: 0
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
 --- !u!114 &3363529637670940694
@@ -280,7 +283,6 @@ MonoBehaviour:
   - Key: 11
     Value: 0
   MainPart: {fileID: 6810571326186229068}
-  demolishValue: 30
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0

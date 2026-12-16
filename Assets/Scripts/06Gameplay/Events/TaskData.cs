@@ -75,7 +75,18 @@ namespace FPSGame.Gameplay
         public SizeType SceneSizeType { get; set; } = SizeType.Mini;
         private SizeType EffectiveSizeType => MainCfg?.sizeType ?? SceneSizeType;
 
-        public int MapSize => Constants.MapDefaultBorder
+        private float _runtimeMapSizeScale = 1f;
+
+        /// <summary>本局运行期地图尺寸系数（由 BattleManager 按命中的附加因素写入，默认 1）。</summary>
+        public float RuntimeMapSizeScale => _runtimeMapSizeScale;
+
+        /// <summary>由战斗初始化按附加因素的 MapSizeScale 应用一次；<=0 时回落到 1。</summary>
+        public void ApplyRuntimeMapSizeScale(float scale)
+        {
+            _runtimeMapSizeScale = scale > 0f ? scale : 1f;
+        }
+
+        private int BaseMapSize => Constants.MapDefaultBorder
         +EffectiveSizeType switch {
             SizeType.Small => 390,
             SizeType.Medium => 585,
@@ -84,13 +95,17 @@ namespace FPSGame.Gameplay
             _ => 256,
         };
 
-        public int CameraSize => EffectiveSizeType switch {
+        private int BaseCameraSize => EffectiveSizeType switch {
             SizeType.Mini => 192,
-            _ => MapSize - Constants.MapDefaultBorder,
+            _ => BaseMapSize - Constants.MapDefaultBorder,
         };
 
+        public int MapSize => Mathf.Max(1, Mathf.RoundToInt(BaseMapSize * _runtimeMapSizeScale));
+
+        public int CameraSize => Mathf.Max(1, Mathf.RoundToInt(BaseCameraSize * _runtimeMapSizeScale));
+
         /// <summary>地图边缘的半径</summary>
-        public int MapBorder => (MapSize - CameraSize) / 2;
+        public int MapBorder => Mathf.Max(0, (MapSize - CameraSize) / 2);
 
         public int MapHeight => EffectiveSizeType switch {
             SizeType.Small => 64,

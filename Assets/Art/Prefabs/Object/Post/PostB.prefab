@@ -187,6 +187,8 @@ MonoBehaviour:
   type: 16
   team: -1
   threat: 0
+  pops: 0
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 6492013281660230502}
   UseHpBar: 0
   HpHeight: 1
@@ -215,7 +217,6 @@ MonoBehaviour:
   - Key: 11
     Value: 0
   MainPart: {fileID: 6799726034722630174}
-  demolishValue: 20
   AutoDestroy: 0
   showHealth: 0
   m_IsDead: 0
@@ -234,6 +235,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 3
   BirthDuration: 0
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
 --- !u!114 &6799726034722630174
@@ -277,6 +279,7 @@ MonoBehaviour:
   fxMaterial: {fileID: 2100000, guid: d7e4cc847e37b71428fe823014401fed, type: 2}
   events: []
   BirthMaterial: {fileID: 0}
+  BirthTrigger: 0
   UseAttack: 0
 --- !u!4 &6492013281660230502 stripped
 Transform:

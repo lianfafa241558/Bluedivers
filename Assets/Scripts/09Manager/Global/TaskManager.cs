@@ -285,9 +285,12 @@ namespace FPSGame.Managers
 
                     var mainType = mainTypes.RandomTake(TaskRandom);
                     var missionCfg = (MissionMainData_SO)Missions[mainType];
+                    var pointFactors = TakeFactors(values[i].mapItemInfos[u]);
+                    bool forbidden = IsMainForbiddenByFactors(mainType, pointFactors);
 
                     TaskCfgs[i, u] = new() {
-                        enable = TaskRandom.Bool(),
+                        // 区域的主任务在附加因素的禁止名单内 ⇒ 该任务点直接禁用（玩家选不了）
+                        enable = !forbidden,
                         name = RandomName(),
                         seed = TaskRandom.Range(0, 114514),
                         scale = TaskRandom.Range(0, 1f),
@@ -307,7 +310,7 @@ namespace FPSGame.Managers
                         terrainType = values[i].mapItemInfos[u].terrainType,
                         enemyVarietyType = values[i].mapItemInfos[u].enemyVarietyType,
                         // 任务点自带的固定因素先占位；本图的随机派发（AssignFactors）在其上继续追加
-                        additionalFactors = TakeFactors(values[i].mapItemInfos[u]),
+                        additionalFactors = pointFactors,
                     };
                 }
 
@@ -342,6 +345,18 @@ namespace FPSGame.Managers
                 for (int k = 0; k < n; ++k) re[k] = list[k];
                 return re;
             }
+        }
+
+        /// <summary>该任务点挂的附加因素中，是否有任一份把 <paramref name="main"/> 列进禁止名单。</summary>
+        private bool IsMainForbiddenByFactors(MissionEnum main, AdditionalFactorType[] factors)
+        {
+            if (factors == null) return false;
+            for (int k = 0; k < factors.Length; ++k)
+            {
+                var cfg = FindFactor(factors[k]);
+                if (cfg != null && cfg.IsMainForbidden(main)) return true;
+            }
+            return false;
         }
 
         /// <summary>一个任务点最多挂几个附加因素 —— 必须与选图标记的图标槽位数对齐

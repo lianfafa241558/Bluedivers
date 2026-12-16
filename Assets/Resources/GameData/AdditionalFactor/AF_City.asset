@@ -19,27 +19,65 @@ MonoBehaviour:
   Desc: "\u300C\u66FE\u7ECF\u300D\u5C5E\u4E8E\u5B66\u751F\u4EEC\u7684\u5B66\u9662\u90FD\u5E02\uFF0C\u5982\u4ECA\u5DF2\u88AB\u5916\u6765\u52BF\u529B\u5360\u9886\u3002"
   template: []
   AreaPercent: 100
+  ForbiddenMissions: 030000001200000002000000
+  MapSizeScale: 0.75
   MinSize: 60
-  MaxInnerMissionSize: 100
-  StreetWidth: 12
-  BlockSize: 50
+  MaxInnerMissionSize: 160
+  StreetWidth: 10
+  BlockTemplates:
+  - Name: B20
+    Weight: 10
+    AllowRotation: 1
+    Width: 2
+    Height: 2
+    Cells: 01010101
+  - Name: S50x20
+    Weight: 15
+    AllowRotation: 1
+    Width: 5
+    Height: 2
+    Cells: 01010101010101010101
+  - Name: S80
+    Weight: 15
+    AllowRotation: 1
+    Width: 8
+    Height: 2
+    Cells: 01010101010101010101010101010101
+  - Name: Q50L
+    Weight: 100
+    AllowRotation: 1
+    Width: 5
+    Height: 5
+    Cells: 01010101010101010101010101010101010101010101010101
+  - Name: Q80L
+    Weight: 35
+    AllowRotation: 1
+    Width: 8
+    Height: 5
+    Cells: 01010101010001010101010101000101010101010100000001010101010101010101010101010101
+  - Name: S80
+    Weight: 40
+    AllowRotation: 1
+    Width: 8
+    Height: 5
+    Cells: 01010101010101010101010101010101010101010101010101010101010101010101010101010101
+  - Name: S80
+    Weight: 95
+    AllowRotation: 1
+    Width: 8
+    Height: 8
+    Cells: 01010001010101010101000101010101010100000000000001010001010001010101000101000101000000000000010101010101010001010101010101000101
+  - Name: S80
+    Weight: 95
+    AllowRotation: 1
+    Width: 8
+    Height: 8
+    Cells: 01010101010101010101010101010101010100000000000001010001010101010101000101010101000000010101010101010001010101010101000101010101
   LandmarkRing: 1
   LandmarkChance: 20
-  EntranceCount: 3
+  EntranceCount: 0
   BuildingPrefabs:
-  - Key: {fileID: 5359265236168237213, guid: f4bdcd6c4305161498b0b97bbacaab0b, type: 3}
-    Value: {x: 30, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 158403390862323098, guid: 389220f7b3c770d40a3b21c40dba2468, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 7348633860855179062, guid: 247b4cd325ac3b84c9194270d9f5be05, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 5216943175567259952, guid: 48eea54960fc7e546b6d6a25dfbba277, type: 3}
+  - Key: {fileID: 2580384884071457123, guid: 6522b6ebaf61818469619132a269bdd9, type: 3}
     Value: {x: 10, y: 10}
     Weight: 20
     FrontYawOffset: 0
@@ -47,27 +85,7 @@ MonoBehaviour:
     Value: {x: 10, y: 10}
     Weight: 20
     FrontYawOffset: 0
-  - Key: {fileID: 1653447367122546266, guid: 4788f77326f937c4bb012b4abcca5a10, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 2087142394814187512, guid: c1d4a21aa85ac924eb989040ae2e610b, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 3590864611855720809, guid: b03bc0e121ba28d46b489e2af6935a2b, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 8810100786941653945, guid: 5f2ad822a6c90b14a9b1b5aa6a6ae58d, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
   - Key: {fileID: 7362401090369102194, guid: bf7b43d8f5e6d40479c92801373855f2, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 20
-    FrontYawOffset: 0
-  - Key: {fileID: 2240299971352769626, guid: 88528d260afb8dc428ac53d97ba85ae1, type: 3}
     Value: {x: 10, y: 10}
     Weight: 20
     FrontYawOffset: 0
@@ -75,20 +93,40 @@ MonoBehaviour:
     Value: {x: 10, y: 10}
     Weight: 20
     FrontYawOffset: 0
-  - Key: {fileID: 1144214181568723427, guid: 7ef4a10d428e6d043ac86df9a562b42c, type: 3}
-    Value: {x: 10, y: 10}
+  - Key: {fileID: 8759108268821357292, guid: 606ce104b6e555745a878a9004041fe2, type: 3}
+    Value: {x: 50, y: 50}
     Weight: 20
     FrontYawOffset: 0
-  - Key: {fileID: 3510570640697795050, guid: 2b6abe76daf8e494cb77f973e05a36de, type: 3}
-    Value: {x: 10, y: 10}
+  - Key: {fileID: 4430202131197050866, guid: 5f9449c2eface394f8d503ee11cd3ca3, type: 3}
+    Value: {x: 20, y: 20}
     Weight: 20
     FrontYawOffset: 0
-  - Key: {fileID: 1451696933135186708, guid: 6bcd0dec6769c5b4a8b861fd0a26dcca, type: 3}
-    Value: {x: 10, y: 10}
+  - Key: {fileID: 4446049099067203653, guid: a2be4e02fc8070b40a6abc15e5e70791, type: 3}
+    Value: {x: 80, y: 40}
     Weight: 20
     FrontYawOffset: 0
-  - Key: {fileID: 3966574895071522971, guid: 33c62237afd743146a28b34108c9e28a, type: 3}
-    Value: {x: 10, y: 10}
+  - Key: {fileID: 9170514743825953945, guid: 960a27b4b3ef2ff439d39602dcb97ab2, type: 3}
+    Value: {x: 50, y: 30}
+    Weight: 20
+    FrontYawOffset: 0
+  - Key: {fileID: 1836032465096626150, guid: b7b333e9f5b046542ad5fb2abd43b0ad, type: 3}
+    Value: {x: 20, y: 20}
+    Weight: 20
+    FrontYawOffset: 0
+  - Key: {fileID: 5808458521780169649, guid: 1d42b674b4dfe934297afff15318edd5, type: 3}
+    Value: {x: 40, y: 30}
+    Weight: 20
+    FrontYawOffset: 0
+  - Key: {fileID: 8323705363094170062, guid: db89c8b58a427f14686df1394c574c3a, type: 3}
+    Value: {x: 30, y: 20}
+    Weight: 20
+    FrontYawOffset: 0
+  - Key: {fileID: 4430202131197050866, guid: 0025d4b70100cb94ba2a12ad6f6c4141, type: 3}
+    Value: {x: 40, y: 40}
+    Weight: 20
+    FrontYawOffset: 0
+  - Key: {fileID: 1836032465096626150, guid: 309f4dfae8c1f81489c48ec567fef90f, type: 3}
+    Value: {x: 30, y: 30}
     Weight: 20
     FrontYawOffset: 0
   LandmarkPrefabs:
@@ -101,53 +139,9 @@ MonoBehaviour:
     Weight: 20
     FrontYawOffset: 0
   LandmarkGap: 2
-  EntrancePrefabs:
-  - Key: {fileID: 2200739365857357074, guid: 19be306161fda194f93608ffd8f79a28, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 3
-    FrontYawOffset: 0
-  - Key: {fileID: 8839383945998274138, guid: b9c224c796507da44bdce04025521595, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 1
-    FrontYawOffset: 0
-  - Key: {fileID: 8839383945998274138, guid: af5621dbdd7e7324d9ab8dfeaa2f2b46, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 1
-    FrontYawOffset: 0
-  WallPrefabs:
-  - Key: {fileID: 8839383945998274138, guid: f0f71385a957e7944ab13a05366bed50, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 7888025266641366724, guid: d957530cbc722d545a2285f47f1619c0, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 2002220382263830909, guid: b81fa96b012e699419aecaa50ab8d7ae, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 7234255075365811799, guid: 1cb03adf1aa4ab94bb58ebc88eaa6e71, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 7234255075365811799, guid: ef3ea693f19f84a489aa9a04416897e2, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 7234255075365811799, guid: b2afe181caf1fa84b97c6bda612cf7d9, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  - Key: {fileID: 7234255075365811799, guid: 4a94bc2268f62524dbf409c89347fc8a, type: 3}
-    Value: {x: 20, y: 7}
-    Weight: 30
-    FrontYawOffset: 0
-  CornerPrefabs:
-  - Key: {fileID: 8839383945998274138, guid: bec8a268d7b6c3a4b8bd6eb5625a3221, type: 3}
-    Value: {x: 10, y: 10}
-    Weight: 1
-    FrontYawOffset: 0
+  EntrancePrefabs: []
+  WallPrefabs: []
+  CornerPrefabs: []
   RoadPrefabs:
   - Key: {fileID: 2865030036070405474, guid: 43377d87aa34d3243991b68507bde989, type: 3}
     Value: {x: 10, y: 10}
@@ -180,6 +174,62 @@ MonoBehaviour:
     Value: {x: 10, y: 10}
     Weight: 1
     FrontYawOffset: 0
-  StreetSidePrefabs: []
+  StreetSidePrefabs:
+  - Key: {fileID: 4969935930411571393, guid: 601ee3ebd13a2cc419481ddd23d2d3a7, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 7887069940845033750, guid: dd144aa8509b9f1438b3d4f7a8f60f2c, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 5412737332010906193, guid: 6cca06ba094230649ab5d8f87a5cc877, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 6219591159643921640, guid: 5965cbb779a23814ba9947b558437a53, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 4119000575670616987, guid: 5dc11f393802d754e9a2d4c49ec19df2, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 4299472770937013040, guid: 7f0a9bb014ce8d64db37d653a17e08ce, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 6618799687098789654, guid: bc085b9fdce60364fae294d27a43ce5d, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 4689991004127636529, guid: 2c86094327bd738418a7115ba8d0b767, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 7776753706732728138, guid: a73a2420bd212d541a9ac62917b45838, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 2766430311302350398, guid: 84601b8f8503ca84d9ddccf282c7f32a, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 6135484116907565957, guid: 61b6ee5fd960de84ab4d9eee186e9c65, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 4710980669772875978, guid: feb6631db0b623b4db4be37825f2977f, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 8541555820334749898, guid: cccbaabcfb08e6a48a649daeccfb8dfc, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
+  - Key: {fileID: 8670973867452722703, guid: e1702e9f1fbc82846a034e7f89d5c4b1, type: 3}
+    Value: {x: 10, y: 1}
+    Weight: 1
+    FrontYawOffset: 0
   StreetCornerPrefabs: []
   StreetSideSpacing: 6

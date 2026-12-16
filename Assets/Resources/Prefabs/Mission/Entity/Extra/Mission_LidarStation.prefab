@@ -197,8 +197,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4246651415828566977}
-  - component: {fileID: 2761403215708043180}
   - component: {fileID: 899950154587601266}
+  - component: {fileID: 2761403215708043180}
   m_Layer: 0
   m_Name: Mission_LidarStation
   m_TagString: Untagged
@@ -269,6 +269,29 @@ Transform:
   - {fileID: 5776627864110855704}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &899950154587601266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4246651415828566976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80a1764301bb944469e18e45baed981a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowName: "\u96F7\u8FBE\u4FE1\u53F7\u7AD9"
+  Id: 
+  Portrait: {fileID: 0}
+  ExtraPortrait: {fileID: 0}
+  Color: {r: 1, g: 1, b: 1, a: 1}
+  Title: 
+  footprint: {x: 40, y: 40}
+  mission: {fileID: 0}
+  actions:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &2761403215708043180
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -291,31 +314,13 @@ MonoBehaviour:
     rectHalfSize: {x: 0, y: 0}
     innerHardness: 1
     outerHardness: 0
+  alphaDatas: []
   additionTerrain: {fileID: 4246651416507703352}
   transitionDistance: 8
   StartModify: 0
---- !u!114 &899950154587601266
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4246651415828566976}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 80a1764301bb944469e18e45baed981a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ShowName: "\u96F7\u8FBE\u4FE1\u53F7\u7AD9"
-  Id: 
-  Portrait: {fileID: 0}
-  ExtraPortrait: {fileID: 0}
-  Color: {r: 1, g: 1, b: 1, a: 1}
-  Title: 
-  mission: {fileID: 0}
-  actions:
-    m_PersistentCalls:
-      m_Calls: []
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!1 &4246651416507703357
 GameObject:
   m_ObjectHideFlags: 0

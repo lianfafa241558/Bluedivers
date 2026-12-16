@@ -39,8 +39,20 @@ namespace FPSGame.Game
         public static void Combine(List<MeshRenderer> renderers, RendererDisposeMethod disposeMethod,
             string newObjectName)
         {
+            Combine(renderers, disposeMethod, newObjectName, null);
+        }
+
+        /// <summary>
+        /// 合并渲染器；<paramref name="parent"/> 非空时把合并产物挂到它下面（区域预览/区域合批用，方便随根节点一起清理）。
+        /// </summary>
+        public static void Combine(List<MeshRenderer> renderers, RendererDisposeMethod disposeMethod,
+            string newObjectName, Transform parent)
+        {
             int renderersCount = renderers.Count;
 
+            // 有父节点时把实例矩阵转到父节点局部空间：合并节点挂到 parent 下保持局部单位矩阵，
+            // 否则世界坐标顶点会被父节点再变换一次（位置/旋转翻倍）
+            Matrix4x4 parentToLocal = parent != null ? parent.worldToLocalMatrix : Matrix4x4.identity;
             List<RenderBatchData> renderBatches = new List<RenderBatchData>();
 
             // Build render batches for all unique material + submeshIndex combinations
@@ -58,7 +70,7 @@ namespace FPSGame.Game
 
                 Mesh mesh = meshFilter.sharedMesh;
 
-                if (mesh == null)
+                if (mesh == null || !mesh.isReadable)
                     continue;
 
                 Transform t = meshRenderer.GetComponent<Transform>();
@@ -66,7 +78,7 @@ namespace FPSGame.Game
 
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
-                    if (materials[s] == null)
+                    if (s >= materials.Length || materials[s] == null)
                         continue;
 
                     int batchIndex = GetExistingRenderBatch(renderBatches, materials[s], meshRenderer, s);
@@ -74,7 +86,7 @@ namespace FPSGame.Game
                     {
                         renderBatches[batchIndex].MeshesWithTrs
                             .Add(new RenderBatchData.MeshAndTrs(mesh,
-                                Matrix4x4.TRS(t.position, t.rotation, t.lossyScale)));
+                                parentToLocal * Matrix4x4.TRS(t.position, t.rotation, t.lossyScale)));
                     }
                     else
                     {
@@ -84,7 +96,7 @@ namespace FPSGame.Game
                         newBatchData.ShadowMode = meshRenderer.shadowCastingMode;
                         newBatchData.ReceiveShadows = meshRenderer.receiveShadows;
                         newBatchData.MeshesWithTrs.Add(new RenderBatchData.MeshAndTrs(mesh,
-                            Matrix4x4.TRS(t.position, t.rotation, t.lossyScale)));
+                            parentToLocal * Matrix4x4.TRS(t.position, t.rotation, t.lossyScale)));
 
                         renderBatches.Add(newBatchData);
                     }
@@ -153,12 +165,20 @@ namespace FPSGame.Game
                 newMesh.RecalculateBounds();
 
                 // Create the gameObject
-                GameObject combinedObject = new GameObject(newObjectName);
+                string objectName = rbd.Material != null ? newObjectName + "_" + rbd.Material.name : newObjectName;
+                GameObject combinedObject = new GameObject(objectName);
+                if (parent != null)
+                {
+                    combinedObject.transform.SetParent(parent, false);
+                    if ((parent.hideFlags & HideFlags.DontSave) != 0) combinedObject.hideFlags = HideFlags.DontSave;
+                }
+
                 MeshFilter mf = combinedObject.AddComponent<MeshFilter>();
                 mf.sharedMesh = newMesh;
                 MeshRenderer mr = combinedObject.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = rbd.Material;
                 mr.shadowCastingMode = rbd.ShadowMode;
+                mr.receiveShadows = rbd.ReceiveShadows;
             }
         }
 

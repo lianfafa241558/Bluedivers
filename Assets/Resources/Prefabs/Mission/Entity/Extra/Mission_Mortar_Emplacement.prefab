@@ -9,8 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9012001231753652695}
-  - component: {fileID: 1764477428624855866}
   - component: {fileID: 4650644599773639078}
+  - component: {fileID: 1764477428624855866}
   m_Layer: 0
   m_Name: Mission_Mortar_Emplacement
   m_TagString: Untagged
@@ -45,23 +45,6 @@ Transform:
   - {fileID: 4003732417299540482}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1764477428624855866
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 144113328546840634}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45339f4b3a87c5c4db014d9fdd9551d7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  datas: []
-  hardnessDatas: []
-  additionTerrain: {fileID: 4220584927649132843}
-  transitionDistance: 12
-  StartModify: 0
 --- !u!114 &4650644599773639078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80,12 +63,34 @@ MonoBehaviour:
   ExtraPortrait: {fileID: 21300000, guid: de30f27ad691da74d9e3af53be3ad0d4, type: 3}
   Color: {r: 1, g: 1, b: 1, a: 1}
   Title: 
+  footprint: {x: 40, y: 40}
   mission: {fileID: 0}
   actions:
     m_PersistentCalls:
       m_Calls: []
   _warnDistance: 150
   _infoTitle: "\u654C\u65B9\u70AE\u706B\u5C04\u7A0B\u5185"
+--- !u!114 &1764477428624855866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 144113328546840634}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45339f4b3a87c5c4db014d9fdd9551d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  datas: []
+  hardnessDatas: []
+  alphaDatas: []
+  additionTerrain: {fileID: 4220584927649132843}
+  transitionDistance: 12
+  StartModify: 0
+  _waitForTerrainReady: 0
+  _applyInEditor: 0
+  _editorAppliedId: 
 --- !u!1 &631366006043635652
 GameObject:
   m_ObjectHideFlags: 0

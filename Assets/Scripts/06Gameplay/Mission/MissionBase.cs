@@ -149,9 +149,16 @@ namespace FPSGame.Mission
 
         private Transform entityParent;
 
+        /// <summary>提前选定的任务实体预制体：用于落位前读取 MissionView 占地尺寸。</summary>
+        private GameObject _preselectedEntityPrefab;
+
+        /// <summary>城内任务点的区域朝向角（度）；NaN = 不在城内（无区域），按 <see cref="MissionAngle"/> 原口径随机。</summary>
+        private float _regionYaw = float.NaN;
+
         public bool IsInitialized { get; set;}
 
-        public void Init(SelectTaskData root, TaskItem data, Sprite icon, Vector3 pos, int entitySize,Transform entityParent)
+        public void Init(SelectTaskData root, TaskItem data, Sprite icon, Vector3 pos, int entitySize,Transform entityParent,
+            float regionYaw = float.NaN)
         {
             this.data = data;
             this.root = root;
@@ -159,6 +166,7 @@ namespace FPSGame.Mission
             this.pos = pos;
             this.entitySize = entitySize;
             this.entityParent = entityParent;
+            this._regionYaw = regionYaw;
             manager = BattleHub.Current;
             random = BattleState.BattleRandom;
             switch (missionType)
@@ -320,12 +328,36 @@ namespace FPSGame.Mission
         protected int MissionAngle()
         {
             int seed = TaskState.Seed;
-            if (seed == 0) return RandomUtils.Range(0, 360);
+            int angle;
+            if (seed == 0)
+            {
+                angle = RandomUtils.Range(0, 360);
+            }
+            else
+            {
+                int h = SeedUtil.Derive(seed, SeedStream.MissionEntity);
+                h = SeedUtil.Derive(h, Mathf.RoundToInt(pos.x * 10f));
+                h = SeedUtil.Derive(h, Mathf.RoundToInt(pos.z * 10f));
+                angle = (int)(unchecked((uint)h) % 360u);
+            }
 
-            int h = SeedUtil.Derive(seed, SeedStream.MissionEntity);
-            h = SeedUtil.Derive(h, Mathf.RoundToInt(pos.x * 10f));
-            h = SeedUtil.Derive(h, Mathf.RoundToInt(pos.z * 10f));
-            return (int)(unchecked((uint)h) % 360u);
+            // 城内任务点：朝向对齐区域方向，再在 0/90/180/270 中四向随机（由同一确定性角度量化，两端一致）
+            if (!float.IsNaN(_regionYaw))
+            {
+                angle = Mathf.RoundToInt(Mathf.Repeat(_regionYaw + (angle / 90) * 90, 360f));
+            }
+
+            return angle;
+        }
+
+        /// <summary>落位前准备实体占地尺寸：先确定实体预制体（后续 InitMission 复用同一个），再读 MissionView.footprint。</summary>
+        public Vector2Int PrepareEntityFootprint()
+        {
+            if (_preselectedEntityPrefab == null) GetEntiryPrefab(out _preselectedEntityPrefab);
+            MissionView view = _preselectedEntityPrefab != null ? _preselectedEntityPrefab.GetComponent<MissionView>() : null;
+            if (view != null && view.footprint.x > 0 && view.footprint.y > 0) return view.footprint;
+            int fallback = Mathf.Max(1, mapEntitySize.x);
+            return new Vector2Int(fallback, fallback);
         }
 
         /// <summary>
@@ -333,11 +365,17 @@ namespace FPSGame.Mission
         /// </summary>
         protected virtual void InitMission()
         {
-            if (!entity && GetEntiryPrefab(out GameObject prefab))
+            if (!entity && _preselectedEntityPrefab == null && GetEntiryPrefab(out GameObject chosenPrefab))
+            {
+                _preselectedEntityPrefab = chosenPrefab;
+            }
+
+            if (!entity && _preselectedEntityPrefab != null)
             {
                 // ★ 任务实体里的 Actor 要取**派生号**（落点/朝向两端都由同一种子决定 ⇒ 号天然一致），
                 //   但这一刻 `IsStartBattle` 已是 true ⇒ 光看时间会误判成"运行时生成"、去挤自增号。
                 //   ⚠ `Instantiate` 同步跑完子树所有 `Awake` 才返回 ⇒ try/finally 包住这一句就够。
+                GameObject prefab = _preselectedEntityPrefab;
                 MissionView view;
                 ActorsManager.ForceDerivedNetId = true;
                 try
@@ -352,7 +390,7 @@ namespace FPSGame.Mission
                 entity = view;
                 entity.Init(this, this.data.cfg.RequiredAD.Select(item => item.ID).ToArray());
             }
-            else
+            else if (!entity)
             {
                 IsInitialized = true;
             }

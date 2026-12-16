@@ -30,6 +30,9 @@ namespace FPSGame.GameData
         public string desc;
         [InspectorName("主控制器")]
         public MissionBase controller;//仅用于创建，任务内部不使用
+        /// <summary>为 true 才允许任务点刷在区域内；false 时只能刷在区域外（城区外野外）。</summary>
+        [InspectorName("允许刷在区域内")]
+        public bool allowInRegion = false;
 
         public Vector2Int reward;//仅用于创建，任务内部不使用
         [Header("任务所需战备")]
