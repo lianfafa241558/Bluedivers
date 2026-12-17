@@ -353,7 +353,21 @@ namespace FPSGame.Managers
             EnsureQueryGrid();
             List<TerrainItemInfo> infos = new(TaskManager.Instance.nowTask.mapCfg.TerrainItem);
             var nestinfo = TaskManager.Instance.nowTask.campData.NestTerrainItem;
-            infos[3] = nestinfo;
+            infos[Constants.NestLayer] = nestinfo;
+            // 区域因素自带城市地表纹理 ⇒ 覆盖城市地面/道路两层；未配的纹理沿用地图同层
+            AdditionalFactorData_SO regionCfg = RegionController.ResolveRegionConfig(cfg);
+            if (regionCfg != null)
+            {
+                if (regionCfg.CityGroundTerrainItem.diffuseTexture != null)
+                    infos[Constants.CityGroundLayer] = regionCfg.CityGroundTerrainItem;
+                else
+                    Debug.LogWarning($"[地形] 区域因素 {regionCfg.name} 未配城市地面纹理，沿用地图层 {Constants.CityGroundLayer}");
+
+                if (regionCfg.CityRoadTerrainItem.diffuseTexture != null)
+                    infos[Constants.CityRoadLayer] = regionCfg.CityRoadTerrainItem;
+                else
+                    Debug.LogWarning($"[地形] 区域因素 {regionCfg.name} 未配城市道路纹理，沿用地图层 {Constants.CityRoadLayer}");
+            }
             yield return mapRoot.GetComponent<GenerateNoiseTerrain>().SetTextures(infos.Select(item => item.diffuseTexture).ToArray(), infos.Select(item => item.tileSize).ToArray());
 
             // 原型与地图级倍率都由 MapData_SO 提供：

@@ -181,6 +181,14 @@ namespace FPSGame.Data
         [InspectorName("街道宽度（米）")]
         public int StreetWidth = 10;
 
+        /// <summary>区域：城市地面地表纹理（写入 <see cref="Constants.CityGroundLayer"/> 层；未配则沿用地图 TerrainItem 同层）</summary>
+        [InspectorName("城市地面纹理")]
+        public TerrainItemInfo CityGroundTerrainItem;
+
+        /// <summary>区域：城市道路地表纹理（写入 <see cref="Constants.CityRoadLayer"/> 层；未配则沿用地图 TerrainItem 同层）</summary>
+        [InspectorName("城市道路纹理")]
+        public TerrainItemInfo CityRoadTerrainItem;
+
         /// <summary>区域：建筑区块模板列表（可编辑）：每项为 bool 二维格子（true=建筑、false=道路，1 格=10m）+ 权重；
         /// 编辑器绘图见 RegionBlockTemplateDrawer（点格切换真/假，改宽高自动扩缩）。</summary>
         [InspectorName("建筑区块模板（1格=10m）")]

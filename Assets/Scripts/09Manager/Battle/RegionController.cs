@@ -1363,11 +1363,17 @@ namespace FPSGame.Managers
         /// 主任务在 <see cref="ExcludedMainMissions"/> 名单时区域根本不生成，系数不生效（按 1）。</summary>
         public static float ResolveMapSizeScale(SelectTaskData task)
         {
-            if (task == null) return 1f;
-            if (IsExcludedMainMission(task.taskCfg.main)) return 1f;
-            AdditionalFactorData_SO cfg = FindRegionConfig(task.taskCfg.additionalFactors)
-                ?? FindRegionConfig(task.mapCfg != null ? task.mapCfg.additionalFactors : null);
+            AdditionalFactorData_SO cfg = ResolveRegionConfig(task);
             return cfg != null && cfg.MapSizeScale > 0f ? cfg.MapSizeScale : 1f;
+        }
+
+        /// <summary>取本局生效的区域配置：任务因素优先、其次图级派发；无可用配置或主任务在排除名单内时返回 null。</summary>
+        public static AdditionalFactorData_SO ResolveRegionConfig(SelectTaskData task)
+        {
+            if (task == null) return null;
+            if (IsExcludedMainMission(task.taskCfg.main)) return null;
+            return FindRegionConfig(task.taskCfg.additionalFactors)
+                ?? FindRegionConfig(task.mapCfg != null ? task.mapCfg.additionalFactors : null);
         }
 
         /// <summary>主任务是否在 <see cref="ExcludedMainMissions"/> 名单里（名单为空 = 不排除）。</summary>
