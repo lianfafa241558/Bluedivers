@@ -116,8 +116,8 @@ namespace FPSGame.Data
     [CreateAssetMenu(fileName = "new Data", menuName = "Data/附加因素")]
     public class AdditionalFactorData_SO : ScriptableObject
     {
-        /// <summary>区域格阵的格子基数（米）：所有区块模板的 1 格 = 10m。</summary>
-        public const int GridCellSize = 10;
+        /// <summary>单格边长默认值（米）。</summary>
+        public const int DefaultGridCellSize = 10;
         /// <summary>类型</summary>
         [Foldout("基本", true)]
         [InspectorName("类型")]
@@ -181,6 +181,11 @@ namespace FPSGame.Data
         [InspectorName("街道宽度（米）")]
         public int StreetWidth = 10;
 
+        /// <summary>区域：单格长度（米）——区块模板/道路/地标等格阵换算的 1 格世界尺寸（默认 10m）</summary>
+        [InspectorName("单格长度（米）")]
+        [Min(1)]
+        public int GridCellSize = DefaultGridCellSize;
+
         /// <summary>区域：城市地面地表纹理（写入 <see cref="Constants.CityGroundLayer"/> 层；未配则沿用地图 TerrainItem 同层）</summary>
         [InspectorName("城市地面纹理")]
         public TerrainItemInfo CityGroundTerrainItem;
@@ -189,9 +194,9 @@ namespace FPSGame.Data
         [InspectorName("城市道路纹理")]
         public TerrainItemInfo CityRoadTerrainItem;
 
-        /// <summary>区域：建筑区块模板列表（可编辑）：每项为 bool 二维格子（true=建筑、false=道路，1 格=10m）+ 权重；
+        /// <summary>区域：建筑区块模板列表（可编辑）：每项为 bool 二维格子（true=建筑、false=道路，1 格 = <see cref="GridCellSize"/> 米）+ 权重；
         /// 编辑器绘图见 RegionBlockTemplateDrawer（点格切换真/假，改宽高自动扩缩）。</summary>
-        [InspectorName("建筑区块模板（1格=10m）")]
+        [InspectorName("建筑区块模板")]
         public List<RegionBlockTemplate> BlockTemplates = RegionBlockTemplate.CreateDefaults();
 
         /// <summary>区域：地标块模板开关——开 = 允许生成 7×7 地标块（含地标、净空与全街宽环路）</summary>
@@ -204,10 +209,10 @@ namespace FPSGame.Data
         [Range(0, 100)]
         public int LandmarkChance = 15;
 
-        /// <summary>区域：入口数量，按四条边均摊（填 4 = 每边 1 个；填 6 = 每边 1 个、多出的 2 个随机再给两条边各 1 个；0 = 全封闭）</summary>
-        [InspectorName("入口数量（每边均摊）")]
-        [Range(0, 8)]
-        public int EntranceCount = 3;
+        /// <summary>区域：入口总数 </summary>
+        [InspectorName("入口总数")]
+        [Range(0, 16)]
+        public int EntranceCount = 4;
 
         /// <summary>区域：建筑预制体（占地 = 宽 × 深，米；带出现权重）。紧排：占地值本身已留出楼间缝隙。</summary>
         [InspectorName("建筑预制体")]

@@ -92,7 +92,10 @@ namespace FPSGame.EditorExt
                 cellsProp = property.FindPropertyRelative("Cells");
             }
 
-            int cellsPerCell = AdditionalFactorData_SO.GridCellSize;
+            int cellsPerCell = property.serializedObject.targetObject is AdditionalFactorData_SO config
+                && config.GridCellSize > 0
+                ? config.GridCellSize
+                : AdditionalFactorData_SO.DefaultGridCellSize;
             string sizeHint = $"{newW * cellsPerCell}×{newH * cellsPerCell}m（1 格 = {cellsPerCell}m）";
             float hintX = curX + 6f;
             float hintW = Mathf.Max(0f, x + w - hintX);

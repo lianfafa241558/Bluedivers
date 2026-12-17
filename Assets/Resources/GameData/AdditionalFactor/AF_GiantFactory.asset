@@ -21,14 +21,15 @@ MonoBehaviour:
   AreaPercent: 60
   ForbiddenMissions: 03000000120000000200000005000000
   MapSizeScale: 0.7
-  MinSize: 500
+  MinSize: 900
   MaxInnerMissionSize: 160
-  StreetWidth: 15
+  StreetWidth: 20
+  GridCellSize: 20
   CityGroundTerrainItem:
-    diffuseTexture: {fileID: 2800000, guid: b12f907eda0e92e42a80be9ccaa46053, type: 3}
+    diffuseTexture: {fileID: 2800000, guid: e63067dad31ad2344ac21b4eeca8ea43, type: 3}
     tileSize: {x: 20, y: 20}
   CityRoadTerrainItem:
-    diffuseTexture: {fileID: 2800000, guid: 191e1c0af7717564b89e54b8ef5f2a90, type: 3}
+    diffuseTexture: {fileID: 2800000, guid: 2a9258ae0b539114297b89a2c76acdb2, type: 3}
     tileSize: {x: 20, y: 20}
   BlockTemplates:
   - Name: B20
@@ -51,14 +52,18 @@ MonoBehaviour:
     Cells: 01010001010101000101010100000001010101010101010101
   LandmarkRing: 1
   LandmarkChance: 15
-  EntranceCount: 8
+  EntranceCount: 16
   BuildingPrefabs: []
   LandmarkPrefabs: []
   LandmarkGap: 2
   EntrancePrefabs:
   - Key: {fileID: 6643287882427246977, guid: 0e41b42b8a1f14f42b188bf299a133eb, type: 3}
     Value: {x: 20, y: 10}
-    Weight: 1
+    Weight: 2
+    FrontYawOffset: 0
+  - Key: {fileID: 7565797874547910626, guid: 89091eb473f1631449b2899aad7edc17, type: 3}
+    Value: {x: 40, y: 10}
+    Weight: 3
     FrontYawOffset: 0
   WallPrefabs:
   - Key: {fileID: 6643287882427246977, guid: 8559c90a0903a6448a31cb4db549a489, type: 3}
