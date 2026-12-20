@@ -24,6 +24,7 @@ MonoBehaviour:
   MinSize: 60
   MaxInnerMissionSize: 160
   StreetWidth: 10
+  GridCellSize: 10
   CityGroundTerrainItem:
     diffuseTexture: {fileID: 2800000, guid: b12f907eda0e92e42a80be9ccaa46053, type: 3}
     tileSize: {x: 20, y: 20}
@@ -148,6 +149,8 @@ MonoBehaviour:
   EntrancePrefabs: []
   WallPrefabs: []
   CornerPrefabs: []
+  RoadTerrainHeights: []
+  RoadTerrainAlphas: []
   RoadPrefabs:
   - Key: {fileID: 2865030036070405474, guid: 43377d87aa34d3243991b68507bde989, type: 3}
     Value: {x: 10, y: 10}

@@ -190,6 +190,7 @@ namespace FPSGame.Weapon
             AttackEnum.Special1 => Constants.k_AnimSpecialAttack1Parameter,
             AttackEnum.Special2 => Constants.k_AnimSpecialAttack2Parameter,
             AttackEnum.Special3 => Constants.k_AnimSpecialAttack3Parameter,
+            //AttackEnum.Normal => Constants.k_AnimAttackParameter,
             _ => Constants.k_AnimAttackParameter,
         };
 

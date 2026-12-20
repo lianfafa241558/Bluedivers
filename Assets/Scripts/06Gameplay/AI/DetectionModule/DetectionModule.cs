@@ -126,6 +126,8 @@ namespace FPSGame.AI
 
         protected Actor m_Actor;
 
+        /// <summary>本单位生命组件（Start 缓存），用于判断受击时是否已被打空血</summary>
+        protected IHealth _health;
 
         private Transform CorePoint;
 
@@ -144,6 +146,7 @@ namespace FPSGame.AI
             // 归属自取：Actor 在单位根上、本模块挂在子节点(从前靠控制器 SetActor 注入，漏注入就会空引用)。
             // ⚠ 必须 includeInactive：本模块挂的子节点可能在 prefab 里是关着的，那样向上找会断在半路。
             if (!m_Actor.IsValidMono()) m_Actor = GetComponentInParent<Actor>(true);
+            _health = GetComponentInParent<IHealth>(true);
             CorePoint = GetCorePoint();
             //不知道为什么=无效，只能老老实实if
             //if (!SearchPoint) SearchPoint = transform;
@@ -453,6 +456,10 @@ namespace FPSGame.AI
         /// <summary>被击中</summary>
         public virtual void OnDamaged(GameObject damageSource,bool noSource)
         {
+            // 这一击把本单位打空血（含一击秒杀）⇒ 不再自身反应、也不向附近队友扩散警告。
+            // Health.TakeDamage 的顺序是「先扣血 → 发 OnDamaged → 最后 HandleDeath 置 m_IsDead/ActorState.Dead」，
+            // 事件回调时 m_IsDead 还没置位，所以只能按当前血量判"这一击致死"。
+            if (_health.IsValidMono() && _health.GetHpCurrent() <= 0f) return;
             //Debug.LogError("" + damageSource + "击中，无源伤害" + noSource);
             if (damageSource != null) {
                 var actor = damageSource.GetComponent<Actor>();

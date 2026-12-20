@@ -6,6 +6,9 @@ namespace FPSGame.Game
 {
     public static class MeshCombineUtility
     {
+        /// <summary>渲染器级纹理覆盖（如 ApplayMapTextureVariant）使用的属性名，分批与保留靠它判断。</summary>
+        private static readonly int BaseMapPid = Shader.PropertyToID("_BaseMap");
+
         public class RenderBatchData
         {
             public class MeshAndTrs
@@ -25,6 +28,8 @@ namespace FPSGame.Game
             public ShadowCastingMode ShadowMode;
             public bool ReceiveShadows;
             public MotionVectorGenerationMode MotionVectors;
+            /// <summary>带 _BaseMap 覆盖的原渲染器属性块快照；无覆盖时为 null，合并后挂到新渲染器上。</summary>
+            public MaterialPropertyBlock PropertyBlock;
             public List<MeshAndTrs> MeshesWithTrs = new List<MeshAndTrs>();
         }
 
@@ -54,6 +59,7 @@ namespace FPSGame.Game
             // 否则世界坐标顶点会被父节点再变换一次（位置/旋转翻倍）
             Matrix4x4 parentToLocal = parent != null ? parent.worldToLocalMatrix : Matrix4x4.identity;
             List<RenderBatchData> renderBatches = new List<RenderBatchData>();
+            MaterialPropertyBlock scratchBlock = new MaterialPropertyBlock();
 
             // Build render batches for all unique material + submeshIndex combinations
             for (int i = 0; i < renderersCount; i++)
@@ -76,12 +82,23 @@ namespace FPSGame.Game
                 Transform t = meshRenderer.GetComponent<Transform>();
                 Material[] materials = meshRenderer.sharedMaterials;
 
+                // 渲染器级属性块里的 _BaseMap 覆盖（ApplayMapTextureVariant 等）要跟着合并结果走，否则合并后恢复默认纹理
+                scratchBlock.Clear();
+                meshRenderer.GetPropertyBlock(scratchBlock);
+                Texture baseMapOverride = scratchBlock.isEmpty ? null : scratchBlock.GetTexture(BaseMapPid);
+                MaterialPropertyBlock rendererBlock = null;
+                if (baseMapOverride != null)
+                {
+                    rendererBlock = new MaterialPropertyBlock();
+                    meshRenderer.GetPropertyBlock(rendererBlock);
+                }
+
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
                     if (s >= materials.Length || materials[s] == null)
                         continue;
 
-                    int batchIndex = GetExistingRenderBatch(renderBatches, materials[s], meshRenderer, s);
+                    int batchIndex = GetExistingRenderBatch(renderBatches, materials[s], meshRenderer, s, baseMapOverride);
                     if (batchIndex >= 0)
                     {
                         renderBatches[batchIndex].MeshesWithTrs
@@ -95,6 +112,7 @@ namespace FPSGame.Game
                         newBatchData.SubmeshIndex = s;
                         newBatchData.ShadowMode = meshRenderer.shadowCastingMode;
                         newBatchData.ReceiveShadows = meshRenderer.receiveShadows;
+                        newBatchData.PropertyBlock = rendererBlock;
                         newBatchData.MeshesWithTrs.Add(new RenderBatchData.MeshAndTrs(mesh,
                             parentToLocal * Matrix4x4.TRS(t.position, t.rotation, t.lossyScale)));
 
@@ -179,10 +197,12 @@ namespace FPSGame.Game
                 mr.sharedMaterial = rbd.Material;
                 mr.shadowCastingMode = rbd.ShadowMode;
                 mr.receiveShadows = rbd.ReceiveShadows;
+                if (rbd.PropertyBlock != null) mr.SetPropertyBlock(rbd.PropertyBlock);
             }
         }
 
-        static int GetExistingRenderBatch(List<RenderBatchData> renderBatches, Material mat, MeshRenderer ren, int submeshIndex)
+        static int GetExistingRenderBatch(List<RenderBatchData> renderBatches, Material mat, MeshRenderer ren, int submeshIndex,
+            Texture baseMapOverride)
         {
             for (int i = 0; i < renderBatches.Count; i++)
             {
@@ -190,7 +210,8 @@ namespace FPSGame.Game
                 if (data.Material == mat &&
                     data.SubmeshIndex == submeshIndex &&
                     data.ShadowMode == ren.shadowCastingMode &&
-                    data.ReceiveShadows == ren.receiveShadows)
+                    data.ReceiveShadows == ren.receiveShadows &&
+                    (data.PropertyBlock != null ? data.PropertyBlock.GetTexture(BaseMapPid) : null) == baseMapOverride)
                 {
                     return i;
                 }

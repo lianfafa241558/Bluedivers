@@ -24,6 +24,21 @@ namespace FPSGame.Weapon
         [SerializeField]
         private float sharedCooldown;
 
+        /// <summary>释放限流闸门（由同物体的 WeaponReleaseLimit 组件注入；未注入恒 true = 不限流）</summary>
+        private Func<bool> _releaseLimitCheck = AlwaysPass;
+
+        /// <summary>真实开火时占用限流名额（由 WeaponReleaseLimit 组件注入；未注入为空操作）</summary>
+        private Action _releaseLimitTake;
+
+        private static bool AlwaysPass() => true;
+
+        /// <summary>注入释放限流（传 null 即解除限流）：未挂 WeaponReleaseLimit 组件就永不注入</summary>
+        public void BindReleaseLimit(Func<bool> canRelease, Action takeSlot)
+        {
+            _releaseLimitCheck = canRelease ?? AlwaysPass;
+            _releaseLimitTake = takeSlot;
+        }
+
         /// <summary>共CD是否在生效中（由所属 AI 单位注入；发起开火的武器自己不算被挡）</summary>
         private Func<WeaponEnemyController, bool> _isSharedCooldownBlocked;
 
@@ -41,8 +56,6 @@ namespace FPSGame.Weapon
 
         /// <summary>本单位其他武器正在共CD中</summary>
         public bool InSharedCooldown => _isSharedCooldownBlocked != null && _isSharedCooldownBlocked(this);
-
-
 
         public override void LogicTick()
         {
@@ -88,6 +101,8 @@ namespace FPSGame.Weapon
         {
             // 共CD：同单位其他武器刚开过火，共CD内不接开火输入（松手照常放行，否则连射停不下来）
             if (!inputUp && InSharedCooldown) return false;
+            // 释放限流：同键武器窗口内名额耗尽时不接新的开火输入（松手照常放行，否则蓄力/激光收不了尾）
+            if (!inputUp && !CanPassReleaseLimit()) return false;
             if (!AllowShoot && !inputUp) return false;
             var muzzle = GetMuzzle(0);
             if ((!muzzle || !muzzle.gameObject.activeInHierarchy) && !inputUp) return false;
@@ -107,6 +122,8 @@ namespace FPSGame.Weapon
         {
             // 共CD：凡走 TryShoot 的开火路径（含锁定射击）都在这里挡一道
             if (InSharedCooldown) return false;
+            // 释放限流：同键武器窗口内名额耗尽则不开火（不扣弹、不进冷却）
+            if (!CanPassReleaseLimit()) return false;
             if (!AllowShoot) return false;
 
             if (InfiniteMagazine)
@@ -131,16 +148,36 @@ namespace FPSGame.Weapon
         /// <summary>蓄力起手就计入共CD（放枪时 HandleShoot 还会再计一次）</summary>
         protected override bool TryBeginCharge()
         {
+            if (!CanPassReleaseLimit()) return false;
             if (!base.TryBeginCharge()) return false;
             _addSharedCooldown?.Invoke(sharedCooldown, this);
             return true;
         }
 
-        /// <summary>真实开火（含蓄力释放/激光起手都汇到这里）：把本武器的共CD计入所属 AI 单位</summary>
+        /// <summary>真实开火（含蓄力释放/激光起手都汇到这里）：占限流名额并计入共CD</summary>
         protected override void HandleShoot()
         {
+            // 释放限流兜底：绕过 TryShoot 直接进 HandleShoot 的路径（蓄力释放/激光起手）也在这里挡；
+            // 过热时基类直接返回、不会真正开火，不占名额
+            if (!IsOverheated)
+            {
+                if (!CanPassReleaseLimit()) return;
+                TakeReleaseLimit();
+            }
             base.HandleShoot();
             _addSharedCooldown?.Invoke(sharedCooldown, this);
+        }
+
+        /// <summary>限流窗口内还放得下本次释放</summary>
+        private bool CanPassReleaseLimit()
+        {
+            return _releaseLimitCheck();
+        }
+
+        /// <summary>占掉本次限流名额（本次已经确定要释放了）</summary>
+        private void TakeReleaseLimit()
+        {
+            _releaseLimitTake?.Invoke();
         }
 
 

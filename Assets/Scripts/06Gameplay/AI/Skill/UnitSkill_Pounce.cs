@@ -88,11 +88,10 @@ namespace FPSGame.AI
 
         protected override void SkillStart()
         {
-            // ⚠ 基类 Tick 是 1 秒一拍，每拍把 nowDurationTime 扣掉 TickTime，归零就回调 SkillEnd 收尾；
-            //   基类 Duration 又是 int 整秒 ⇒ Duration=2 只飞 1 秒、=1 直接 0 秒瞬移，且表达不了小数。
-            //   所以时长一律由 _flyTime 交协程自管，这里把基类倒计时关掉。
+            // ⚠ 基类 Tick 是 1 秒一拍、Duration 是 int 整秒，表达不了飞扑的小数时长；
+            //   所以时长一律由 _flyTime 交协程自管，这里把基类倒计时关掉（置 0 ⇒ 基类不判结束）。
             //   必须写在方法最前面：基类是在调用本方法**之后**才判 nowDurationTime，且 _flying 早退路径
-            //   也要清掉它（否则 Cool=0 时飞行途中再进一次，基类会重新填 Duration 并在 1 秒后硬切落地）。
+            //   也要清掉它（否则 Cool=0 时飞行途中再进一次，基类会重新填 Duration 并在 Duration 秒后硬切落地）。
             nowDurationTime = 0f;
 
             // 空中不重复触发：Cool=0 时每个 Tick 都会进这里

@@ -196,11 +196,12 @@ namespace FPSGame.MapUtils
         /// <param name="prototypeMin">原型索引下限（含），传 -1 表示不限</param>
         /// <param name="prototypeMax">原型索引上限（含），传 -1 表示不限</param>
         /// <param name="yTolerance">Y 轴容差，&lt;=0 时忽略高度差（避免清掉区域正上方悬崖上的树时可传正值）</param>
+        /// <param name="yawDeg">矩形绕 Y 朝向角（度）；0 = 轴对齐</param>
         /// <returns>本次入队的数量</returns>
         public static int ClearInRectXZ(Vector3 center, Vector2 halfSize, int prototypeMin, int prototypeMax,
-            float yTolerance = 0f)
+            float yTolerance = 0f, float yawDeg = 0f)
             => Instance != null
-                ? Instance.QueueInRectXZ(center, halfSize, prototypeMin, prototypeMax, yTolerance) : 0;
+                ? Instance.QueueInRectXZ(center, halfSize, prototypeMin, prototypeMax, yTolerance, yawDeg) : 0;
 
         /// <summary>
         /// 射线与树做圆柱相交（因地形树无碰撞体，需自行调用）。
@@ -427,20 +428,33 @@ namespace FPSGame.MapUtils
             return count;
         }
 
-        /// <summary>入队：轴对齐矩形区域（XZ）内的存活植被；原型区间语义同 <see cref="QueueInRadius"/></summary>
-        private int QueueInRectXZ(Vector3 center, Vector2 halfSize, int protoMin, int protoMax, float yTolerance)
+        /// <summary>入队：矩形区域（XZ，可绕 Y 旋转）内的存活植被；原型区间语义同 <see cref="QueueInRadius"/></summary>
+        private int QueueInRectXZ(Vector3 center, Vector2 halfSize, int protoMin, int protoMax, float yTolerance, float yawDeg = 0f)
         {
             if (_alive == null || _treeCount == 0) return 0;
             if (halfSize.x <= 0f || halfSize.y <= 0f) return 0;
 
+            bool rotated = Mathf.Abs(yawDeg) > 1e-4f;
+            float rad = yawDeg * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
             int count = 0;
             for (int i = 0; i < _treeCount; i++)
             {
                 if (!IsQueueCandidate(i, protoMin, protoMax)) continue;
 
                 Vector3 pos = _worldPos[i];
-                if (Mathf.Abs(pos.x - center.x) > halfSize.x) continue;
-                if (Mathf.Abs(pos.z - center.z) > halfSize.y) continue;
+                float dx = pos.x - center.x;
+                float dz = pos.z - center.z;
+                if (rotated)
+                {
+                    float lx = dx * cos - dz * sin;
+                    float lz = dx * sin + dz * cos;
+                    dx = lx;
+                    dz = lz;
+                }
+                if (Mathf.Abs(dx) > halfSize.x) continue;
+                if (Mathf.Abs(dz) > halfSize.y) continue;
                 if (yTolerance > 0f && Mathf.Abs(pos.y - center.y) > yTolerance) continue;
 
                 QueueTree(i);

@@ -56,6 +56,16 @@ namespace FPSGame.Core
         public static int k_AnimSpecialAttack2Parameter { get; } = Animator.StringToHash("SpecialAttack2");
         /// <summary>Animator 参数 <c>SpecialAttack3</c>（hash = 637751037）</summary>
         public static int k_AnimSpecialAttack3Parameter { get; } = Animator.StringToHash("SpecialAttack3");
+
+
+        /// <summary>Animator 参数 <c>Skill1</c>（hash = ???）</summary>
+        public static int k_AnimSkill1Parameter { get; } = Animator.StringToHash("Skill1");
+        /// <summary>Animator 参数 <c>Skill2</c>（hash = ???）</summary>
+        public static int k_AnimSkill2Parameter { get; } = Animator.StringToHash("Skill2");
+        /// <summary>Animator 参数 <c>Skill3</c>（hash = ???）</summary>
+        public static int k_AnimSkill3Parameter { get; } = Animator.StringToHash("Skill3");
+
+        
         /// <summary>Animator 参数 <c>Alerted</c>（hash = -1854995305）</summary>
         public static int k_AnimAlertedParameter { get; } = Animator.StringToHash("Alerted");
         /// <summary>Animator 参数 <c>OnDamaged</c>（hash = -1403378696）</summary>

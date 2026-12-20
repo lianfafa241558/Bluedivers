@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using FPSGame.Core;
 using FPSGame.Core.Interface;
@@ -14,6 +14,33 @@ namespace FPSGame.AI
 {
     public abstract class UnitSkill_Base : TickBehaviour
     {
+
+        protected enum SkillEnum
+        {
+            None,
+            Skill1,
+            Skill2,
+            Skill3,
+        };
+
+        //[Foldout("特效和动画")]
+        [SerializeField]
+        [Compare("Anim", 0, CompareOperate.NotEqual)]
+        [InspectorName("动画触发器")]
+        protected SkillEnum animNameType; 
+
+
+        public int AnimName => animNameType switch {
+            SkillEnum.Skill1 => Constants.k_AnimSkill1Parameter,
+            SkillEnum.Skill2 => Constants.k_AnimSkill2Parameter,
+            SkillEnum.Skill3 => Constants.k_AnimSkill3Parameter,
+            _ => Constants.k_AnimAttackParameter,
+        };
+
+        [SerializeField]
+        [InspectorName("动画器")]
+        protected Animator Anim;
+
 
         [InspectorName("冷却")]
         public int Cool;
@@ -112,7 +139,10 @@ namespace FPSGame.AI
             if (CanExecute())
             {
                 ResetCool();
-                nowDurationTime = Duration;
+                // Duration = 技能生效拍数（按 TickTime 换算）；+TickTime 让起始当拍只记起点不扣减，
+                // 否则同一拍的 -= TickTime 会把 Duration=1 直接扣成 0，Start/End 落在同一拍
+                nowDurationTime = Duration + TickTime;
+                if (Anim && animNameType != SkillEnum.None) Anim.SetTrigger(AnimName);
                 SkillStart();
             }
             if (nowDurationTime > 0)

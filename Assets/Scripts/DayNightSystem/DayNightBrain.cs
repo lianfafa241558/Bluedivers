@@ -11,6 +11,9 @@ namespace FPSGame.DayNightSystem
         [InspectorName("昼夜状态")]
         [SerializeField] private DayNightState state = new DayNightState();
 
+        /// <summary>当前昼夜状态（只读）</summary>
+        public DayNightState State => state;
+
         private IDayNightModule[] _modules;
 
         private void Start()

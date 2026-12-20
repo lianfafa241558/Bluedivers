@@ -83,9 +83,11 @@ Shader "LX/SimpleFogAdditive"
         #endif
 
         #if _UseFog && (defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2))
+            //return half4(MixFog(col.rgb, i.fogFactor),1);
             col.rgb = MixFog(col.rgb, i.fogFactor);
             //col.a = MixFog(col.a, i.fogFactor); 
-            col.a*= i.fogFactor;
+            col.a =saturate ( col.a* i.fogFactor);
+
         #endif
 
             return col;

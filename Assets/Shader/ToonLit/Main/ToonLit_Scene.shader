@@ -366,6 +366,6 @@ Shader "ToonLit/ToonLit_Scene"
         }
 
     }
-    //CustomEditor "ToonLitMainShaderGUI"
+    CustomEditor "ToonLitSceneShaderGUI"
     FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

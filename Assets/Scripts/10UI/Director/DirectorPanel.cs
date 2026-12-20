@@ -49,6 +49,9 @@ public class DirectorPanel : MonoBehaviour
     /// <summary>战备延迟滑动条改了拖进场景后多久才释放（秒）。</summary>
     public Action<float> AirdropDelayChanged;
 
+    /// <summary>"跟随选中"按钮：由窗口接到 <c>DirectorMode.ToggleFollowSelected</c>。</summary>
+    public Action FollowClicked;
+
     /// <summary>列表行被拖出：参数 = (条目数据, 屏幕坐标)。由窗口接到 <c>DirectorMode</c> 的拖拽放置。</summary>
     public Action<object, Vector2> RowDragBegan;
     public Action<object, Vector2> RowDragging;
@@ -66,6 +69,8 @@ public class DirectorPanel : MonoBehaviour
     [InspectorName("视野数值")][SerializeField] private TextMeshProUGUI _fovLabel;
     [InspectorName("战备延迟滑动条")][SerializeField] private Slider _delaySlider;
     [InspectorName("战备延迟数值")][SerializeField] private TextMeshProUGUI _delayLabel;
+    [InspectorName("跟随选中按钮")][SerializeField] private Button _followButton;
+    [InspectorName("跟随选中按钮文字")][SerializeField] private TextMeshProUGUI _followLabel;
     [InspectorName("单位类型按钮区")][SerializeField] private RectTransform _unitTabs;
     [InspectorName("单位列表 Content")][SerializeField] private RectTransform _unitContent;
     [InspectorName("战备列表 Content")][SerializeField] private RectTransform _airdropContent;
@@ -167,6 +172,8 @@ public class DirectorPanel : MonoBehaviour
 
             _shotImages[i] = btn.targetGraphic as Image;
         }
+
+        if (_followButton != null) _followButton.onClick.AddListener(() => FollowClicked?.Invoke());
 
         if (_blendSlider != null && !_blendSliderBound)
         {
@@ -396,6 +403,11 @@ public class DirectorPanel : MonoBehaviour
                        $"选中单位：{UnitName(_selectedUnit)}\n选中战备：{AirdropName(_selectedAirdrop)}";
 
         if (_pauseLabel != null) _pauseLabel.text = mode.Paused ? "继续 J" : "暂停 J";
+        if (_followLabel != null)
+        {
+            Transform target = mode.FollowTarget;
+            _followLabel.text = target != null ? $"停止跟随 {target.name}" : "跟随选中";
+        }
 
         if (_shotImages == null) return;
         for (int i = 0; i < _shotImages.Length; i++)

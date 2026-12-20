@@ -492,9 +492,27 @@ namespace FPSGame.Game
             }
             if (!HasFlag(ActorFlag.AllowFloating))
             {
-                if (UnityEngine.AI.NavMesh.SamplePosition(transform.position, out var hit, 100, UnityEngine.AI.NavMesh.AllAreas))
+                Vector3 before = transform.position;
+                if (UnityEngine.AI.NavMesh.SamplePosition(before, out var hit, 100, UnityEngine.AI.NavMesh.AllAreas))
                 {
-                    transform.position = hit.position;
+                    // 采样点比原位高出一截 = 被吸到了别的层（上方楼顶/残留面）：拒绝，保留出生位置不悬空
+                    float rise = hit.position.y - before.y;
+                    if (rise > 2f)
+                    {
+                        float ground = TerrainUtils.WSToHeight(before.x, before.z);
+                        string above = "(无)";
+                        if (Physics.Raycast(new Vector3(before.x, before.y + 120f, before.z), Vector3.down,
+                                out RaycastHit hitCol, 260f, ~0, QueryTriggerInteraction.Ignore))
+                        {
+                            above = $"{hitCol.collider.name}@y={hitCol.point.y:F1}";
+                        }
+                        Debug.LogWarning($"[出生采样] {name} 拒绝 NavMesh 采样抬升 {rise:F1}m："
+                            + $"原位 {before:F2} → 采样 {hit.position:F2}；地表={ground:F2}；上方碰撞体={above}", this);
+                    }
+                    else
+                    {
+                        transform.position = hit.position;
+                    }
                 }
                 //transform.position = TerrainUtils.WSToTS(transform.position);
             }

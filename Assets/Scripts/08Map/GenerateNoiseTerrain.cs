@@ -1488,13 +1488,23 @@ namespace FPSGame.MapUtils
                     float nowheight = heightMap[y, x];
 
                     // 岩石层（陡坡）
-                    textureMap[y, x,Constants.SlopeLayer] = Mathf.Clamp01(steepness * 2f - 0.5f);
-
+                    float wSlope = Mathf.Clamp01(steepness * 2f - 0.5f);
                     // 沙地层（中等高度）
-                    textureMap[y, x, Constants.HighlandLayer] = Mathf.Clamp01(nowheight * 2f) * (1 - textureMap[y, x, 4]);
-
+                    float wHigh = Mathf.Clamp01(nowheight * 2f) * (1f - wSlope);
                     // 侵蚀层（低洼区域）
-                    textureMap[y, x, Constants.PlainLayer] = Mathf.Clamp01((1 - nowheight) * 2f) * (1 - textureMap[y, x, 4]);
+                    float wLow = Mathf.Clamp01((1f - nowheight) * 2f) * (1f - wSlope);
+                    // 三层之和最大可到 2；不归一化会让 TerrainLit 混合偏亮/偏色（整片地形发白/串色）
+                    float weightSum = wSlope + wHigh + wLow;
+                    if (weightSum > 1e-5f)
+                    {
+                        float invWeightSum = 1f / weightSum;
+                        wSlope *= invWeightSum;
+                        wHigh *= invWeightSum;
+                        wLow *= invWeightSum;
+                    }
+                    textureMap[y, x, Constants.SlopeLayer] = wSlope;
+                    textureMap[y, x, Constants.HighlandLayer] = wHigh;
+                    textureMap[y, x, Constants.PlainLayer] = wLow;
 
                     textureMap[y, x, Constants.NestLayer] = 0;
                     textureMap[y, x, Constants.CraterLayer] = 0;

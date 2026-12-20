@@ -32,11 +32,6 @@ namespace FPSGame.AI
             if (m_Active) return;   // 幂等：重复 Start 不再叠 +1
             m_Active = true;
 
-            // ⚠ 基类在调本方法前就已把 nowDurationTime 赋成 Duration，并在**同一拍**里再扣一次 TickTime
-            //   ⇒ Duration=1（TickTime=1）时 Start 与 End 落在同一拍，技能实际生效 0 秒
-            //   （踩踏挂点开了就关、速度一帧都没变过）。补回一整拍，让 Duration 真的是"生效几拍"。
-            if (nowDurationTime > 0) nowDurationTime += TickTime;
-
             m_Controller.Speed.AddModifier(ModifierType.Factor,1);
             m_Controller.GetAttribute(UnitAttrType.AngularSpeed).AddModifier(ModifierType.Factor, -1);
             Vector3 pos = m_Controller.CenterPos;

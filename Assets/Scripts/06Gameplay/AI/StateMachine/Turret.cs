@@ -145,7 +145,7 @@ namespace FPSGame.AI
             if (HaveBarrel)
             {
                 if (!firePoint)
-                    Debug.LogError($"[Turret Init] 绑定武器缺少发射点位: {weapon} {root}", root);
+                    Debug.LogError($"[Turret Init] 绑定武器缺少发射点位: {weapon.name} {root}", root);
                 else
                     barrelOffset = Quaternion.Inverse(firePoint.rotation) * barrel.rotation;
             }

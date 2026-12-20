@@ -477,6 +477,12 @@ namespace FPSGame.Managers
             int n = ctx.GridW;
             int m = ctx.GridD;
             float cellSize = ResolveCellSize(ctx.Cfg);
+            // 越界裁剪：地形范围外的 1m 格直接标占，建筑不会跨到地形外
+            bool clip = ctx.HasClipRect && ctx.Root != null;
+            Vector2 rootXZ = clip ? new Vector2(ctx.Root.position.x, ctx.Root.position.z) : default;
+            float clipRad = ctx.RotationDeg * Mathf.Deg2Rad;
+            float clipCos = Mathf.Cos(clipRad);
+            float clipSin = Mathf.Sin(clipRad);
 
             for (int i = 0; i < gw; i++)
             {
@@ -484,6 +490,16 @@ namespace FPSGame.Managers
                 for (int j = 0; j < gd; j++)
                 {
                     float lz = -halfD + j + 0.5f;
+                    if (clip)
+                    {
+                        float wx = rootXZ.x + lx * clipCos + lz * clipSin;
+                        float wz = rootXZ.y - lx * clipSin + lz * clipCos;
+                        if (wx < ctx.ClipMin.x || wx > ctx.ClipMax.x || wz < ctx.ClipMin.y || wz > ctx.ClipMax.y)
+                        {
+                            occ[i, j] = true;
+                            continue;
+                        }
+                    }
                     if (Mathf.Abs(lx) > hw || Mathf.Abs(lz) > hd)
                     {
                         occ[i, j] = true;

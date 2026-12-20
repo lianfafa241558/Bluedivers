@@ -44,31 +44,15 @@ public sealed class WeaponTabModule : DataTabModule<GameObject>
             ? items
             : items.Where(i => GetWeapon(i).WeaponName.Contains(SearchFilter)).ToList();
 
-    protected override void RefreshData()
+    /// <summary>加载武器预制体，跳过不含 WeaponPlayerController 的 prefab</summary>
+    protected override bool TryLoadItem(string path, out GameObject data)
     {
-        Items.Clear();
-        if (!AssetDatabase.IsValidFolder(RootPath))
-        {
-            Debug.LogError($"路径不存在: {RootPath}");
-            return;
-        }
+        data = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (data == null) return false;
+        if (data.GetComponentInChildren<WeaponPlayerController>() != null) return true;
 
-        string[] subDirs = AssetDatabase.GetSubFolders(RootPath);
-        string[] searchPaths = new[] { RootPath }.Concat(subDirs).ToArray();
-        string[] guids = AssetDatabase.FindAssets("t:Prefab", searchPaths);
-        foreach (string guid in guids)
-        {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefab == null) continue;
-            if (prefab.GetComponentInChildren<WeaponPlayerController>() == null) continue;
-
-            Items.Add(prefab);
-        }
-
-        var comparison = SortComparison;
-        if (comparison != null)
-            Items.Sort(comparison);
+        data = null;
+        return false;
     }
 
     protected override void DrawListItemContent(GameObject data, bool isSelected)

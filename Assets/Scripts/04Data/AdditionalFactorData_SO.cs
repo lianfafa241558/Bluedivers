@@ -102,6 +102,99 @@ namespace FPSGame.Data
         }
     }
 
+    /// <summary>道路地形高度修改条目（字段语义同 ModifyTerrain 的整平条目）：按每条道路预制体本地形状压/抬地表。</summary>
+    [System.Serializable]
+    public class RoadTerrainHeightEntry
+    {
+        [InspectorName("本地位置")]
+        public Vector3 localPos;
+
+        [InspectorName("形状")]
+        public ShapeType shape = ShapeType.Rectangle;
+
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        [InspectorName("内半径")]
+        public int innerRadius;
+
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        [InspectorName("外半径")]
+        public int outerRadius;
+
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        [InspectorName("矩形内半尺寸(X,Z)")]
+        public Vector2 rectInnerHalfSize;
+
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        [InspectorName("矩形外半尺寸(X,Z)")]
+        public Vector2 rectHalfSize;
+
+        [InspectorName("压深(米)")]
+        public float depth;
+
+        /// <summary>外框 XZ 半长：某分量 &lt;= 0 时该轴用 outerRadius。</summary>
+        public Vector2 GetOuterHalfSize() => new(
+            rectHalfSize.x > 0f ? rectHalfSize.x : outerRadius,
+            rectHalfSize.y > 0f ? rectHalfSize.y : outerRadius);
+
+        /// <summary>内框 XZ 半长：某分量 &lt;= 0 时该轴按 内半径/外半径 比例从外框推导。</summary>
+        public Vector2 GetInnerHalfSize(Vector2 outerHalfSize)
+        {
+            float scale = innerRadius / (outerRadius + 0f);
+            return new Vector2(
+                rectInnerHalfSize.x > 0f ? rectInnerHalfSize.x : outerHalfSize.x * scale,
+                rectInnerHalfSize.y > 0f ? rectInnerHalfSize.y : outerHalfSize.y * scale);
+        }
+    }
+
+    /// <summary>道路地形纹理修改条目（字段语义同 ModifyTerrain 的 alphamap 条目）：按每条道路预制体本地形状刷地表纹理。</summary>
+    [System.Serializable]
+    public class RoadTerrainAlphaEntry
+    {
+        [InspectorName("本地位置")]
+        public Vector3 localPos;
+
+        [InspectorName("形状")]
+        public ShapeType shape = ShapeType.Rectangle;
+
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        [InspectorName("内半径")]
+        public int innerRadius;
+
+        [Compare("shape", (int)ShapeType.Circle, CompareOperate.Equal)]
+        [InspectorName("外半径")]
+        public int outerRadius;
+
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        [InspectorName("矩形内半尺寸(X,Z)")]
+        public Vector2 rectInnerHalfSize;
+
+        [Compare("shape", (int)ShapeType.Rectangle, CompareOperate.Equal)]
+        [InspectorName("矩形外半尺寸(X,Z)")]
+        public Vector2 rectHalfSize;
+
+        [InspectorName("目标地形层")]
+        public TerrainLayer layer;
+
+        [InspectorName("纹理权重(0-1)")]
+        [Range(0f, 1f)]
+        public float weight = 1f;
+
+        /// <summary>内外框 XZ 半长：圆/椭圆用内外半径，矩形按各自半尺寸（某项 &lt;= 0 时按半径回落）。</summary>
+        public (Vector2 innerHalfSize, Vector2 outerHalfSize) GetHalfSizes()
+        {
+            if (shape != ShapeType.Rectangle)
+                return (new Vector2(innerRadius, innerRadius), new Vector2(outerRadius, outerRadius));
+            Vector2 outer = new(
+                rectHalfSize.x > 0f ? rectHalfSize.x : outerRadius,
+                rectHalfSize.y > 0f ? rectHalfSize.y : outerRadius);
+            float scale = innerRadius / (outerRadius + 0f);
+            Vector2 inner = new(
+                rectInnerHalfSize.x > 0f ? rectInnerHalfSize.x : outer.x * scale,
+                rectInnerHalfSize.y > 0f ? rectInnerHalfSize.y : outer.y * scale);
+            return (inner, outer);
+        }
+    }
+
     /// <summary>
     /// 附加因素配置：一种"本局额外压到某个任务点上"的敌方阵营（喷射旅 / 焚化兵团 …）。
     ///
@@ -169,7 +262,8 @@ namespace FPSGame.Data
         [Min(0.1f)]
         public float MapSizeScale = 1f;
 
-        /// <summary>区域：最小边长（米）——按面积算出的宽/深不足此值时按它保底</summary>
+        /// <summary>区域：最小边长（米）——按面积算出的宽/深不足此值时按它保底；超过地图大小时保持该尺寸不缩，
+        /// 中心点可移到地图外，地形外部分截断不生成，并平移中心使地形内实际覆盖面积仍等于「占地面积百分比」</summary>
         [InspectorName("最小边长（米）")]
         public int MinSize = 60;
 
@@ -240,6 +334,15 @@ namespace FPSGame.Data
         /// <para>留空则四角由南北墙段包住（东西墙内缩一段）。</para></summary>
         [InspectorName("围墙拐角预制体")]
         public List<RegionPrefabEntry> CornerPrefabs;
+
+        /// <summary>区域：道路地形高度修改（按每条道路预制体本地形状；空 = 不改高度）。
+        /// <para>字段语义同 ModifyTerrain 的整平条目，但由区域铺路时统一批量应用，道路预制体上不用再挂 ModifyTerrain。</para></summary>
+        [InspectorName("道路地形修改-高度")]
+        public List<RoadTerrainHeightEntry> RoadTerrainHeights = new();
+
+        /// <summary>区域：道路地形纹理修改（按每条道路预制体本地形状；空 = 不改纹理）。</summary>
+        [InspectorName("道路地形修改-纹理")]
+        public List<RoadTerrainAlphaEntry> RoadTerrainAlphas = new();
 
         /// <summary>区域：道路预制体（占地 = 段落长 × 路宽，米；沿街道中心线一段段铺）</summary>
         [InspectorName("道路预制体")]

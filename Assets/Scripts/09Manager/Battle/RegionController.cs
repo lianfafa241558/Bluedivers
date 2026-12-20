@@ -202,8 +202,10 @@ namespace FPSGame.Managers
                 float aspect = terrainSize.x / terrainSize.z;
                 // 保底边长：按面积算出的宽/深不足 MinSize 时撑到 MinSize（小图也不至于缩成一个院子）
                 float minSize = Mathf.Max(0, cfg.MinSize);
-                float w0 = Mathf.Max(Mathf.Sqrt(area * aspect), minSize);
-                float d0 = Mathf.Max(Mathf.Sqrt(area / aspect), minSize);
+                float areaW = Mathf.Sqrt(area * aspect);
+                float areaD = Mathf.Sqrt(area / aspect);
+                float w0 = Mathf.Max(areaW, minSize);
+                float d0 = Mathf.Max(areaD, minSize);
                 nW = Mathf.Max(2, Mathf.RoundToInt(w0 / moduleL));
                 nD = Mathf.Max(2, Mathf.RoundToInt(d0 / moduleL));
                 _rotationDeg = fullTerrain ? 0 : rnd.Next(0, 360);
@@ -216,25 +218,35 @@ namespace FPSGame.Managers
                 float limitX = (fullTerrain ? terrainSize.x : rect.size.x) * 0.5f - MapEdgeMargin;
                 float limitZ = (fullTerrain ? terrainSize.z : rect.size.z) * 0.5f - MapEdgeMargin;
 
-                while ((halfX > limitX || halfZ > limitZ) && (nW > 2 || nD > 2))
-                {
-                    float exceedX = halfX - limitX;
-                    float exceedZ = halfZ - limitZ;
-                    if (exceedX >= exceedZ && nW > 2) --nW;
-                    else if (nD > 2) --nD;
-                    else if (nW > 2) --nW;
+                // 最小边长由 MinSize 决定且已超过地图可玩矩形 ⇒ 保持完整尺寸不再缩小：
+                // 中心点允许移到地图外，超出地形的部分不生成（裁剪），并平移中心让可玩矩形内实际覆盖 = 占地面积百分比
+                float capX = limitX * 2f;
+                float capZ = limitZ * 2f;
+                bool minDriven = w0 > areaW + 0.01f || d0 > areaD + 0.01f;
+                bool overflowMap = minDriven && (minSize > capX || minSize > capZ);
 
-                    halfX = (nW * moduleL * cos + nD * moduleL * sin) * 0.5f;
-                    halfZ = (nW * moduleL * sin + nD * moduleL * cos) * 0.5f;
+                if (!overflowMap)
+                {
+                    while ((halfX > limitX || halfZ > limitZ) && (nW > 2 || nD > 2))
+                    {
+                        float exceedX = halfX - limitX;
+                        float exceedZ = halfZ - limitZ;
+                        if (exceedX >= exceedZ && nW > 2) --nW;
+                        else if (nD > 2) --nD;
+                        else if (nW > 2) --nW;
+
+                        halfX = (nW * moduleL * cos + nD * moduleL * sin) * 0.5f;
+                        halfZ = (nW * moduleL * sin + nD * moduleL * cos) * 0.5f;
+                    }
                 }
 
-                // 强制把区域外框扩展到能被 10m 宏格拼图完整铺满的尺寸（地图边界内的前提下）
+                // 强制把区域外框扩展到能被 10m 宏格拼图完整铺满的尺寸（越界模式同样扩，保证格阵与围墙对齐）
                 float regW = nW * moduleL, regD = nD * moduleL;
                 if (TryGetExpandedExtents(regW, regD, wallThickness, cfg, out float needW, out float needD))
                 {
                     float newHalfX = (needW * cos + needD * sin) * 0.5f;
                     float newHalfZ = (needW * sin + needD * cos) * 0.5f;
-                    if (newHalfX <= limitX && newHalfZ <= limitZ)
+                    if (overflowMap || (newHalfX <= limitX && newHalfZ <= limitZ))
                     {
                         regW = needW;
                         regD = needD;
@@ -246,7 +258,22 @@ namespace FPSGame.Managers
                 }
 
                 _halfSize = new Vector2(regW * 0.5f, regD * 0.5f);
-                _center = PickCenter(rnd, rect, halfX, halfZ);
+                Vector3 terrainPos = mapRoot.terrain.transform.position;
+                if (overflowMap)
+                {
+                    // 覆盖面积按**可玩矩形**算（与 AreaPercent 注释口径一致）：留出区域外可玩空地给野外任务点，
+                    // 不能按地形面积算，否则地形边条/四角被截掉的部分会把可玩区几乎全盖住
+                    Vector2 rectCenter = new(rect.center.x, rect.center.z);
+                    Vector2 rectHalf = new(rect.size.x * 0.5f, rect.size.z * 0.5f);
+                    float targetArea = rect.size.x * rect.size.z * Mathf.Clamp(cfg.AreaPercent, 0, 100) / 100f;
+                    _center = PickOverflowCenter(rnd, rectCenter, _halfSize.x, _halfSize.y, _rotationDeg,
+                        rectHalf, targetArea);
+                }
+                else
+                {
+                    _center = PickCenter(rnd, rect, halfX, halfZ);
+                }
+
                 long tPick = sw.ElapsedMilliseconds;
 
                 // 可建区 = 围墙内表面以内（格阵边界那一圈路格自带外环）
@@ -259,28 +286,42 @@ namespace FPSGame.Managers
                     yield break;
                 }
 
-                // ClearInRectXZ 只支持轴对齐矩形，故用旋转外接盒多清四角，避免旋转矩形内残留地表物。
+                // 按区域本地的旋转矩形清地表物（中心外移时可跟随中心，不会按外接盒把整张地图的树清光）
                 TerrainClearer.ClearInRectXZ(
                     new Vector3(_center.x, rect.center.y, _center.y),
-                    new Vector2(halfX + ClearMargin, halfZ + ClearMargin),
-                    TerrainClearTarget.All);
+                    new Vector2(_halfSize.x + ClearMargin, _halfSize.y + ClearMargin),
+                    _rotationDeg, TerrainClearTarget.All);
                 TerrainClearer.Flush();
                 long tClear = sw.ElapsedMilliseconds;
 
                 // 压平到区域**平均**高度，而不是采样中心点高度——中心落在山包上会把整块城抬成爬不上去的台地；
                 // 下限 10m：区域铺满整图时会跳过噪声生成，地形高度场保持全 0，不兜底就会把城压到 0 米
-                float centerY = TerrainUtils.WSToHeight(_center);
-                float targetHeight = SampleMeanHeight(_center);
-                if (targetHeight < MinCityTerrainHeight) targetHeight = MinCityTerrainHeight;
                 Vector2 innerInner = new(_halfSize.x + _wallThickness, _halfSize.y + _wallThickness);
-                Vector2 outer = innerInner + new Vector2(FlattenFeather, FlattenFeather);
-                // 只压高度不重算 alpha：过渡带保留原地表纹理，否则按压平后的高度/坡度重算会在城外刷出一圈深色纹理
-                yield return TerrainUtils.ModifyHeightMapRect(
-                    new Vector3(_center.x, centerY, _center.y), innerInner, outer, centerY - targetHeight, _rotationDeg, true, true, 0f, 0f, false);
+                float flatHeight;
+                if (overflowMap)
+                {
+                    // 越界模式：中心点可能在地图外，平均高度与压平都以地形内实际覆盖区域为准
+                    float targetHeight = SampleMeanHeightInTerrain(_center, _halfSize.x, _halfSize.y, _rotationDeg,
+                        mapRoot.terrain);
+                    if (targetHeight < MinCityTerrainHeight) targetHeight = MinCityTerrainHeight;
+                    yield return FlattenTerrainInRegion(mapRoot.terrain, _center, innerInner, FlattenFeather,
+                        _rotationDeg, targetHeight);
+                    flatHeight = targetHeight;
+                }
+                else
+                {
+                    float centerY = TerrainUtils.WSToHeight(_center);
+                    float targetHeight = SampleMeanHeight(_center);
+                    if (targetHeight < MinCityTerrainHeight) targetHeight = MinCityTerrainHeight;
+                    Vector2 outer = innerInner + new Vector2(FlattenFeather, FlattenFeather);
+                    // 只压高度不重算 alpha：过渡带保留原地表纹理，否则按压平后的高度/坡度重算会在城外刷出一圈深色纹理
+                    yield return TerrainUtils.ModifyHeightMapRect(
+                        new Vector3(_center.x, centerY, _center.y), innerInner, outer, centerY - targetHeight, _rotationDeg, true, true, 0f, 0f, false);
+                    // 压平后在区域中心采样一次即可代表全城高度，缓存进 ctx 省掉逐件地形采样
+                    flatHeight = TerrainUtils.WSToHeight(_center);
+                }
                 long tFlat = sw.ElapsedMilliseconds;
 
-                // 压平后在区域中心采样一次即可代表全城高度，缓存进 ctx 省掉逐件地形采样
-                float flatHeight = TerrainUtils.WSToHeight(_center);
                 GameObject rootGo = new("Region");
                 rootGo.transform.SetParent(mapRoot.transform);
                 rootGo.transform.position = new Vector3(_center.x, flatHeight, _center.y);
@@ -302,12 +343,16 @@ namespace FPSGame.Managers
                     WallPrefab = wallPrefab,
                     FixedHeight = flatHeight,
                     OnBuildingPlaced = RegisterBuilding,
+                    // 地形边界外不生成任何部件（越界模式中心外移后由裁剪截断）
+                    HasClipRect = true,
+                    ClipMin = new Vector2(terrainPos.x, terrainPos.z),
+                    ClipMax = new Vector2(terrainPos.x + terrainSize.x, terrainPos.z + terrainSize.z),
                 };
 
                 // 骨架阶段只铺围墙 + 格阵模板 + 1m 占位，不实例化道路/建筑
                 yield return BuildRegionSkeleton(ctx);
 
-                // 区块中心转世界 XZ（城内任务点吸附用）；占地尺寸同步保留
+                // 区块中心转世界 XZ（城内任务点吸附用）；占地尺寸同步保留；地形外的区块不参与吸附
                 _blockCenters.Clear();
                 _blockSizes.Clear();
                 _blockOccupied.Clear();
@@ -318,6 +363,8 @@ namespace FPSGame.Managers
                     {
                         Vector2 local = ctx.BlockCenters[i];
                         Vector3 world = rootGo.transform.TransformPoint(new Vector3(local.x, 0f, local.y));
+                        if (world.x < ctx.ClipMin.x || world.x > ctx.ClipMax.x
+                            || world.z < ctx.ClipMin.y || world.z > ctx.ClipMax.y) continue;
                         _blockCenters.Add(new Vector2(world.x, world.z));
                         _blockSizes.Add(ctx.BlockSizes != null && i < ctx.BlockSizes.Count
                             ? ctx.BlockSizes[i]
@@ -337,7 +384,7 @@ namespace FPSGame.Managers
                     + $"骨架 {tSkeleton - tFlat}ms（围墙/模板/占位）");
                 NetSyncLog.LoadLog("区域", $"骨架就绪：格阵 {ctx.GridW}×{ctx.GridD}、区块中心 {_blockCenters.Count} 个、"
                     + $"地标块×{(ctx.LandmarkBlocks != null ? ctx.LandmarkBlocks.Count : 0)}、旋转 {_rotationDeg}°、"
-                    + $"中心 ({_center.x:F0}, {_center.y:F0})、耗时 {tSkeleton} ms");
+                    + $"中心 ({_center.x:F0}, {_center.y:F0})、{(overflowMap ? "越界截断" : "地图内")}、耗时 {tSkeleton} ms");
             }
             finally
             {
@@ -498,6 +545,14 @@ namespace FPSGame.Managers
             if (instance == null || ctx.OnBuildingPlaced == null) return;
             Vector3 p = instance.transform.position;
             ctx.OnBuildingPlaced(instance, new Vector2(p.x, p.z), localHalfSize, requireFullCoverage);
+        }
+
+        /// <summary>部件占地（区域本地坐标 + 本地朝向）是否完整落在地形裁剪范围内；未启用裁剪（编辑器预览）恒 true。</summary>
+        private static bool InTerrainClip(RegionLayoutContext ctx, Vector3 localPos, float localYawDeg, Vector2 localHalfSize)
+        {
+            if (!ctx.HasClipRect) return true;
+            Vector3 world = ctx.Root.TransformPoint(localPos);
+            return ctx.IsInsideClip(new Vector2(world.x, world.z), localHalfSize, ctx.RotationDeg + localYawDeg);
         }
 
         /// <summary>创建单个区域部件：世界坐标取样高度，世界旋转 = 区域旋转 + 本地 yaw。</summary>

@@ -78,14 +78,15 @@ namespace FPSGame.MapUtils
         /// <param name="radius">半径（米）</param>
         /// <returns>清除数量</returns>
         public static int RemoveInRadius(Vector3 center, float radius)
-            => Instance != null ? Instance.RemoveInternal(center, radius, Vector2.zero, true) : 0;
+            => Instance != null ? Instance.RemoveInternal(center, radius, Vector2.zero, true, 0f) : 0;
 
         /// <summary>清除与 XZ 轴对齐矩形相交的覆盖物（附加地形覆盖用）</summary>
         /// <param name="center">中心点（世界坐标，只取 XZ）</param>
         /// <param name="halfSize">半尺寸（x = X 方向半宽，y = Z 方向半宽）</param>
+        /// <param name="yawDeg">矩形绕 Y 朝向角（度）；0 = 轴对齐</param>
         /// <returns>清除数量</returns>
-        public static int RemoveInRectXZ(Vector3 center, Vector2 halfSize)
-            => Instance != null ? Instance.RemoveInternal(center, 0f, halfSize, false) : 0;
+        public static int RemoveInRectXZ(Vector3 center, Vector2 halfSize, float yawDeg = 0f)
+            => Instance != null ? Instance.RemoveInternal(center, 0f, halfSize, false, yawDeg) : 0;
 
         /// <summary>清除全部覆盖物与纯数据（重新生成地形前，一般由 <see cref="Rebuild"/> 代劳）</summary>
         public static void Clear()
@@ -132,8 +133,8 @@ namespace FPSGame.MapUtils
             TerrainUtils.ClearAreaCircles();
         }
 
-        /// <summary>清除与区域相交的覆盖物（圆形 / 轴对齐矩形）</summary>
-        private int RemoveInternal(Vector3 center, float radius, Vector2 halfSize, bool isCircle)
+        /// <summary>清除与区域相交的覆盖物（圆形 / 可旋转矩形）</summary>
+        private int RemoveInternal(Vector3 center, float radius, Vector2 halfSize, bool isCircle, float yawDeg)
         {
             int removed = 0;
             for (int i = _covers.Count - 1; i >= 0; i--)
@@ -141,7 +142,7 @@ namespace FPSGame.MapUtils
                 Cover cover = _covers[i];
                 bool hit = isCircle
                     ? IsOverlapCircle(cover, center.x, center.z, radius)
-                    : IsOverlapRect(cover, center.x, center.z, halfSize);
+                    : IsOverlapRect(cover, center.x, center.z, halfSize, yawDeg);
                 if (!hit) continue;
 
                 DestroyInstance(cover.Go);
@@ -167,12 +168,24 @@ namespace FPSGame.MapUtils
             return dx * dx + dz * dz <= sumRadius * sumRadius;
         }
 
-        /// <summary>圆（覆盖物的占地圆）与轴对齐矩形是否相交</summary>
-        private static bool IsOverlapRect(Cover cover, float x, float z, Vector2 halfSize)
+        /// <summary>圆（覆盖物的占地圆）与可旋转矩形是否相交：圆心转到矩形本地坐标后按轴对齐最近点判定</summary>
+        private static bool IsOverlapRect(Cover cover, float x, float z, Vector2 halfSize, float yawDeg)
         {
-            float dx = Mathf.Max(Mathf.Abs(cover.Center.x - x) - halfSize.x, 0f);
-            float dz = Mathf.Max(Mathf.Abs(cover.Center.y - z) - halfSize.y, 0f);
-            return dx * dx + dz * dz <= cover.Radius * cover.Radius;
+            float dx = cover.Center.x - x;
+            float dz = cover.Center.y - z;
+            if (Mathf.Abs(yawDeg) > 1e-4f)
+            {
+                float rad = yawDeg * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(rad);
+                float sin = Mathf.Sin(rad);
+                float lx = dx * cos - dz * sin;
+                float lz = dx * sin + dz * cos;
+                dx = lx;
+                dz = lz;
+            }
+            float ox = Mathf.Max(Mathf.Abs(dx) - halfSize.x, 0f);
+            float oz = Mathf.Max(Mathf.Abs(dz) - halfSize.y, 0f);
+            return ox * ox + oz * oz <= cover.Radius * cover.Radius;
         }
 
         /// <summary>把仍然存活的覆盖物重新注入纯数据列表（清除后调用）</summary>

@@ -21,6 +21,8 @@ namespace FPSGame.MapUtils
             public Vector3 Center;
             public float HalfX;
             public float HalfZ;
+            /// <summary>矩形绕 Y 朝向角（度）；0 = 轴对齐（圆形忽略）</summary>
+            public float YawDeg;
         }
 
         #region 单例
@@ -100,9 +102,10 @@ namespace FPSGame.MapUtils
         /// </summary>
         /// <param name="center">中心点（世界坐标）</param>
         /// <param name="halfSize">半尺寸（x = X 方向半宽，y = Z 方向半宽）</param>
+        /// <param name="yawDeg">矩形绕 Y 朝向角（度）；0 = 轴对齐</param>
         /// <returns>本次入队影响的细节格数上限（调试用）</returns>
-        public static int ClearInRectXZ(Vector3 center, Vector2 halfSize)
-            => Instance != null ? Instance.Enqueue(center, halfSize.x, halfSize.y) : 0;
+        public static int ClearInRectXZ(Vector3 center, Vector2 halfSize, float yawDeg = 0f)
+            => Instance != null ? Instance.Enqueue(center, halfSize.x, halfSize.y, yawDeg) : 0;
 
         /// <summary>立即提交所有待处理的擦除（平时无需调用，LateUpdate 会自动提交）</summary>
         public static void Flush()
@@ -133,11 +136,11 @@ namespace FPSGame.MapUtils
 
         #region 内部实现
 
-        private int Enqueue(Vector3 center, float halfX, float halfZ)
+        private int Enqueue(Vector3 center, float halfX, float halfZ, float yawDeg = 0f)
         {
             if (halfX <= 0f) return 0;
 
-            _pending.Add(new ClearRequest { Center = center, HalfX = halfX, HalfZ = halfZ });
+            _pending.Add(new ClearRequest { Center = center, HalfX = halfX, HalfZ = halfZ, YawDeg = yawDeg });
 
             // 返回"矩形范围 × 层数"的粗略上限，仅供日志/调试参考
             if (!ResolveTerrain()) return 0;
@@ -188,12 +191,18 @@ namespace FPSGame.MapUtils
                 bool circle = req.HalfZ < 0f;
                 float halfX = Mathf.Max(req.HalfX, 0.5f);
                 float halfZ = circle ? halfX : Mathf.Max(req.HalfZ, 0.5f);
+                bool rotated = !circle && Mathf.Abs(req.YawDeg) > 1e-4f;
+                float cos = rotated ? Mathf.Cos(req.YawDeg * Mathf.Deg2Rad) : 1f;
+                float sin = rotated ? Mathf.Sin(req.YawDeg * Mathf.Deg2Rad) : 0f;
+                // 旋转矩形先用外接盒定位细节格范围，再逐格按本地坐标判定
+                float boundX = rotated ? halfX * Mathf.Abs(cos) + halfZ * Mathf.Abs(sin) : halfX;
+                float boundZ = rotated ? halfX * Mathf.Abs(sin) + halfZ * Mathf.Abs(cos) : halfZ;
 
                 // 世界坐标 → 细节格坐标（Terrain 的 position 是角点）
                 int cx = Mathf.RoundToInt((req.Center.x - origin.x) * cellsPerMeterX);
                 int cy = Mathf.RoundToInt((req.Center.z - origin.z) * cellsPerMeterZ);
-                int rx = Mathf.CeilToInt(halfX * cellsPerMeterX) + 1;
-                int rz = Mathf.CeilToInt(halfZ * cellsPerMeterZ) + 1;
+                int rx = Mathf.CeilToInt(boundX * cellsPerMeterX) + 1;
+                int rz = Mathf.CeilToInt(boundZ * cellsPerMeterZ) + 1;
 
                 int xBase = Mathf.Clamp(cx - rx, 0, detailW - 1);
                 int yBase = Mathf.Clamp(cy - rz, 0, detailH - 1);
@@ -214,14 +223,23 @@ namespace FPSGame.MapUtils
                         {
                             if (map[y, x] == 0) continue;
 
-                            if (circle)
+                            if (circle || rotated)
                             {
-                                // 用格中心反算世界坐标做圆判定，坑边更自然
+                                // 用格中心反算世界坐标做形状判定，边缘更自然
                                 float wx = origin.x + (xBase + x + 0.5f) / cellsPerMeterX;
                                 float wz = origin.z + (yBase + y + 0.5f) / cellsPerMeterZ;
                                 float dx = wx - req.Center.x;
                                 float dz = wz - req.Center.z;
-                                if (dx * dx + dz * dz > radiusSqr) continue;
+                                if (circle)
+                                {
+                                    if (dx * dx + dz * dz > radiusSqr) continue;
+                                }
+                                else
+                                {
+                                    float lx = dx * cos - dz * sin;
+                                    float lz = dx * sin + dz * cos;
+                                    if (Mathf.Abs(lx) > halfX || Mathf.Abs(lz) > halfZ) continue;
+                                }
                             }
 
                             map[y, x] = 0;

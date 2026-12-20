@@ -324,7 +324,7 @@ MonoBehaviour:
     ExplosionRange: 0.6
     DestructeRadius: 0
     ShockwaveRadius: 1
-    ShockwaveForce: 6
+    ShockwaveForce: 9
     DamageGroupExplosion:
     - Key: 1
       Value: 1
@@ -333,7 +333,8 @@ MonoBehaviour:
       Value: 3
     UseCollisionDirection: 0
     ImpactVfxSpawnOffset: 0
-    ImpactVfx: {fileID: 0}
+    ImpactVfx: {fileID: 2115654139197423946, guid: e187190a4f8a265459aad6cdba0b4cc8,
+      type: 3}
     ImpactSfx: {fileID: 8300000, guid: cbcfdd01236f5ff4aab18e92355e9c35, type: 3}
     UseHole: 0
     Hole: {fileID: 0}
@@ -462,8 +463,8 @@ MonoBehaviour:
   turrets:
   - type: 1
     chassis: {fileID: 3492469988191374216}
-    barrel: {fileID: 5537252160421092500}
-    weapon: {fileID: 5851339958090843281}
+    barrel: {fileID: 852399429046189982}
+    weapon: {fileID: 0}
     aimSharpness: 180
     autoRotateSpeed: 0
     detectionFireDelay: 0.5
@@ -472,7 +473,7 @@ MonoBehaviour:
     limitFollow: {fileID: 0}
     verticalLimitRotation: 0
     allowDeviation: 0.1
-    barrelSetOffset: {x: 0, y: 0, z: 0, w: 1}
+    barrelSetOffset: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     dot: 1
     meleeRangeThreshold: 5
   - type: 0
@@ -482,7 +483,7 @@ MonoBehaviour:
     aimSharpness: 180
     autoRotateSpeed: 0
     detectionFireDelay: 0.5
-    minAttackRange: 3
+    minAttackRange: 0
     limitRotation: 0
     limitFollow: {fileID: 0}
     verticalLimitRotation: 0
@@ -562,6 +563,7 @@ MonoBehaviour:
   team: 2
   threat: 1
   pops: 3
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 1713466634458909703}
   UseHpBar: 1
   HpHeight: 0.5
@@ -578,7 +580,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: -334000983
   m_Radius: 1
-  m_Speed: 4
+  m_Speed: 8
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 180
@@ -655,6 +657,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 578a14152ae1e004d993e8d6bf7a052e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animNameType: 0
+  Anim: {fileID: 0}
   Cool: 5
   Duration: 2
   releaseType: 1

@@ -20,6 +20,13 @@ public abstract class DataTabModule<TData> : IDataTab
     /// <summary>可选的 label 缓存，供需要反射计算标签的子类使用（如 Mission）</summary>
     protected readonly Dictionary<TData, string> LabelCache = new Dictionary<TData, string>();
 
+    // —— 分帧加载状态 ——
+    private string[] _pendingPaths;
+    private int _pendingIndex;
+    private bool _isLoading;
+    private bool _isLoaded;
+    private bool _sortDirty;
+
     protected DataTabModule(DataEditorWindow host)
     {
         Host = host;
@@ -29,6 +36,10 @@ public abstract class DataTabModule<TData> : IDataTab
     public abstract string DisplayName { get; }
     public int Count => Items.Count;
     public bool HasSelection => Selected != null;
+    public bool IsLoaded => _isLoaded;
+    public bool IsLoading => _isLoading;
+    public int LoadedCount => Items.Count;
+    public int TotalCount => _pendingPaths != null ? _pendingPaths.Length : 0;
     public string SearchFilter { get; set; } = "";
     public Vector2 LeftScroll { get; set; }
     public Vector2 RightScroll { get; set; }
@@ -57,37 +68,101 @@ public abstract class DataTabModule<TData> : IDataTab
 
     // —— 公共逻辑（只写一次） ——
 
+    /// <summary>重置并开始分帧加载；实际加载由 TickLoad 推进</summary>
     public void Refresh()
     {
         LabelCache.Clear();
-        RefreshData();
+        Items.Clear();
+        Selected = null;
+        _pendingPaths = null;
+        _pendingIndex = 0;
+        _isLoaded = false;
+        _isLoading = true;
+        _sortDirty = false;
+        OnRefreshStarting();
     }
 
-    /// <summary>数据加载模板：路径校验 → 搜索资产 → 加载 → 钩子 → 排序</summary>
-    protected virtual void RefreshData()
+    /// <summary>分帧加载：在 budgetMs 预算内尽量多加载几项；返回 true 表示仍未完成</summary>
+    public bool TickLoad(float budgetMs)
     {
-        Items.Clear();
+        if (!_isLoading) return false;
+
+        if (_pendingPaths == null && !CollectPaths())
+        {
+            _isLoading = false;
+            _isLoaded = true;
+            return false;
+        }
+
+        double deadline = EditorApplication.timeSinceStartup + budgetMs * 0.001;
+        while (_pendingIndex < _pendingPaths.Length)
+        {
+            string path = _pendingPaths[_pendingIndex++];
+            if (TryLoadItem(path, out TData data) && data != null)
+            {
+                Items.Add(data);
+                OnItemLoaded(data);
+                _sortDirty = true;
+            }
+
+            if (EditorApplication.timeSinceStartup >= deadline) break;
+        }
+
+        if (_pendingIndex < _pendingPaths.Length)
+            return true;
+
+        FinishLoad();
+        return false;
+    }
+
+    /// <summary>收集待加载资产路径（只做 FindAssets，不加载资产）</summary>
+    private bool CollectPaths()
+    {
         if (!AssetDatabase.IsValidFolder(RootPath))
         {
             Debug.LogError($"路径不存在: {RootPath}");
-            return;
+            return false;
         }
 
         string[] searchPaths = GetSearchPaths();
         string[] guids = AssetDatabase.FindAssets(TypeName, searchPaths);
-        foreach (string guid in guids)
+        _pendingPaths = new string[guids.Length];
+        for (int i = 0; i < guids.Length; i++)
+            _pendingPaths[i] = AssetDatabase.GUIDToAssetPath(guids[i]);
+        _pendingIndex = 0;
+        return true;
+    }
+
+    /// <summary>加载结束：统一排序并触发完成钩子</summary>
+    private void FinishLoad()
+    {
+        _pendingPaths = null;
+        _pendingIndex = 0;
+        if (_sortDirty)
         {
-            string path = AssetDatabase.GUIDToAssetPath(guid);
-            TData data = AssetDatabase.LoadAssetAtPath<TData>(path);
-            if (data == null) continue;
-            Items.Add(data);
-            OnItemLoaded(data);
+            var comparison = SortComparison;
+            if (comparison != null)
+                Items.Sort(comparison);
+            _sortDirty = false;
         }
 
-        var comparison = SortComparison;
-        if (comparison != null)
-            Items.Sort(comparison);
+        _isLoading = false;
+        _isLoaded = true;
+        OnRefreshCompleted();
     }
+
+    /// <summary>加载单个路径对应的资产；返回 false 表示跳过（如 prefab 不含目标组件）</summary>
+    protected virtual bool TryLoadItem(string path, out TData data)
+    {
+        data = AssetDatabase.LoadAssetAtPath<TData>(path);
+        return data != null;
+    }
+
+    /// <summary>开始刷新时调用（清缓存等）</summary>
+    protected virtual void OnRefreshStarting() { }
+
+    /// <summary>全部加载并排序完成后调用</summary>
+    protected virtual void OnRefreshCompleted() { }
 
     /// <summary>根据 IncludeSubDirs 构造搜索路径数组</summary>
     private string[] GetSearchPaths()
@@ -103,7 +178,10 @@ public abstract class DataTabModule<TData> : IDataTab
     {
         float panelWidth = Mathf.Max(Host.position.width * 0.35f, 200);
         EditorGUILayout.BeginVertical(GUILayout.Width(panelWidth));
-        GUILayout.Label($"共 {Items.Count} 项", EditorStyles.boldLabel);
+        string header = IsLoading
+            ? (TotalCount > 0 ? $"加载中 {LoadedCount}/{TotalCount}" : "加载中…")
+            : $"共 {Items.Count} 项";
+        GUILayout.Label(header, EditorStyles.boldLabel);
         LeftScroll = EditorGUILayout.BeginScrollView(LeftScroll, GUI.skin.box, GUILayout.ExpandHeight(true));
 
         var filtered = FilterItems(Items);
@@ -115,10 +193,7 @@ public abstract class DataTabModule<TData> : IDataTab
         // Footer toolbar
         EditorGUILayout.BeginHorizontal(EditorStyles.toolbar, GUILayout.Height(20));
         if (GUILayout.Button("刷新列表", EditorStyles.toolbarButton, GUILayout.ExpandWidth(false)))
-        {
-            Host.DestroyCachedEditor();
-            Refresh();
-        }
+            Host.RequestRefresh(this);
         drawFooter?.Invoke();
         GUILayout.FlexibleSpace();
         EditorGUILayout.EndHorizontal();

@@ -74,6 +74,7 @@ public partial class FreeCameraWnd
         _panel.FovChanged = fov => _director.SetFov(fov);
         _panel.AirdropDelayChanged = seconds => _director.SetAirdropDelay(seconds);
         _panel.BindAirdropDelay(_director.AirdropDelay);
+        _panel.FollowClicked = () => _director.ToggleFollowSelected();
 
         // 列表拖到场景放置（Unity 场景视图那种手感）：拖拽中实时跟落点，松手才生成
         _panel.RowDragBegan = (data, screenPos) => _director.BeginPlacement();

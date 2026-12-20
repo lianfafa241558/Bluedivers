@@ -12,12 +12,18 @@ namespace FPSGame.EditorExt
 
 public class DataEditorWindow : EditorWindow
 {
+    // 分帧加载预算：当前 Tab 每帧多给一点，后台 Tab 少给，保证窗口响应
+    private const float CurrentTabBudgetMs = 6f;
+    private const float BackgroundTabBudgetMs = 2f;
+
     private TabType _currentTab = TabType.Mission;
 
     private readonly Dictionary<TabType, IDataTab> _tabs = new Dictionary<TabType, IDataTab>();
 
     // Shared cached editor
     private UnityEditor.Editor _cachedEditor;
+
+    private bool _updateRegistered;
 
     [MenuItem("Tools/数据编辑器")]
     private static void Open()
@@ -32,12 +38,15 @@ public class DataEditorWindow : EditorWindow
     private void OnEnable()
     {
         RegisterTabs();
-        RefreshAll();
+        // 只立即启动当前 Tab 的分帧加载，其余 Tab 等空闲帧后台加载
+        _tabs[_currentTab].Refresh();
+        EnsureUpdateLoop();
     }
 
     private void OnDisable()
     {
         _cachedEditor = null;
+        UnregisterUpdateLoop();
     }
 
     /// <summary>注册所有 Tab 模块</summary>
@@ -65,7 +74,80 @@ public class DataEditorWindow : EditorWindow
         DestroyCachedEditor();
         foreach (var tab in _tabs.Values)
             tab.Refresh();
+        EnsureUpdateLoop();
+        Repaint();
     }
+
+    /// <summary>请求刷新指定 Tab：清空缓存后开始分帧加载</summary>
+    public void RequestRefresh(IDataTab tab)
+    {
+        DestroyCachedEditor();
+        tab.Refresh();
+        EnsureUpdateLoop();
+        Repaint();
+    }
+
+    #region Incremental Loading
+
+    private void EnsureUpdateLoop()
+    {
+        if (_updateRegistered) return;
+        _updateRegistered = true;
+        EditorApplication.update += OnEditorUpdate;
+    }
+
+    private void UnregisterUpdateLoop()
+    {
+        if (!_updateRegistered) return;
+        _updateRegistered = false;
+        EditorApplication.update -= OnEditorUpdate;
+    }
+
+    private void OnEditorUpdate()
+    {
+        bool pending = TickTabs();
+        if (!pending)
+            UnregisterUpdateLoop();
+        Repaint();
+    }
+
+    /// <summary>推进分帧加载：当前 Tab 优先，其余 Tab 在其就绪后后台逐个加载</summary>
+    private bool TickTabs()
+    {
+        bool anyLoading = false;
+
+        if (_tabs.TryGetValue(_currentTab, out IDataTab current))
+        {
+            if (!current.IsLoaded && !current.IsLoading)
+                current.Refresh();
+            if (current.IsLoading)
+            {
+                current.TickLoad(CurrentTabBudgetMs);
+                anyLoading |= current.IsLoading;
+            }
+        }
+
+        // 当前 Tab 还在加载时不抢时间，加载完再用空闲帧推进其他 Tab
+        if (!anyLoading && current != null && current.IsLoaded)
+        {
+            foreach (var tab in _tabs.Values)
+            {
+                if (tab == current) continue;
+                if (tab.IsLoaded && !tab.IsLoading) continue;
+                if (!tab.IsLoaded && !tab.IsLoading)
+                    tab.Refresh();
+                if (tab.IsLoading)
+                {
+                    tab.TickLoad(BackgroundTabBudgetMs);
+                    return true; // 每帧只推进一个后台 Tab，未完成的下一帧继续
+                }
+            }
+        }
+
+        return anyLoading;
+    }
+
+    #endregion
 
     /// <summary>重置 GUI 焦点，避免切换项后输入框仍保持焦点</summary>
     public static void ResetFocus()
@@ -166,11 +248,21 @@ public class DataEditorWindow : EditorWindow
     {
         bool selected = _currentTab == tab;
         if (GUILayout.Toggle(selected, label, EditorStyles.toolbarButton, GUILayout.Width(100)) != selected)
-        {
-            _currentTab = tab;
-            DestroyCachedEditor();
-            ResetFocus();
-        }
+            SwitchTab(tab);
+    }
+
+    /// <summary>切换 Tab：销毁旧 Editor，若目标 Tab 尚未加载则启动分帧加载</summary>
+    private void SwitchTab(TabType tab)
+    {
+        if (_currentTab == tab) return;
+        _currentTab = tab;
+        DestroyCachedEditor();
+        ResetFocus();
+
+        if (_tabs.TryGetValue(tab, out IDataTab module) && !module.IsLoaded && !module.IsLoading)
+            module.Refresh();
+        EnsureUpdateLoop();
+        Repaint();
     }
 
     #endregion
@@ -218,10 +310,7 @@ public class DataEditorWindow : EditorWindow
         int count = values.Length;
         int current = Array.IndexOf(values, _currentTab);
         int next = (current + direction + count) % count;
-        _currentTab = values[next];
-        DestroyCachedEditor();
-        ResetFocus();
-        Repaint();
+        SwitchTab(values[next]);
     }
 
     #endregion

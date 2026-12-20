@@ -179,10 +179,14 @@ namespace FPSGame.Managers
                         float lengthScale = useK * SegLen(side) / entranceLength;
 
                         float sideYaw = GetSideYaw(side);
-                        InstantiatePart(ctx, entrance.Key, localPos, sideYaw, new Vector3(lengthScale, 1f, 1f));
-                        RecordFootprint(ctx, RegionFootprintKind.Wall, localPos,
-                            new Vector2(entrance.Value.x * lengthScale, entrance.Value.y), sideYaw);
-                        ++placedParts;
+                        if (InTerrainClip(ctx, localPos, sideYaw,
+                            new Vector2(entrance.Value.x * lengthScale * 0.5f, entrance.Value.y * 0.5f)))
+                        {
+                            InstantiatePart(ctx, entrance.Key, localPos, sideYaw, new Vector3(lengthScale, 1f, 1f));
+                            RecordFootprint(ctx, RegionFootprintKind.Wall, localPos,
+                                new Vector2(entrance.Value.x * lengthScale, entrance.Value.y), sideYaw);
+                            ++placedParts;
+                        }
                         if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                         {
                             yield return null;
@@ -207,10 +211,13 @@ namespace FPSGame.Managers
                     RegionPrefabEntry wall = PickWeighted(walls, rnd);
                     float segScale = segLen / wall.Value.x;
                     float wallYaw = GetSideYaw(side);
-                    InstantiatePart(ctx, wall.Key, localPos, wallYaw, new Vector3(segScale, 1f, 1f));
-                    RecordFootprint(ctx, RegionFootprintKind.Wall, localPos,
-                        new Vector2(segLen, wall.Value.y), wallYaw);
-                    ++placedParts;
+                    if (InTerrainClip(ctx, localPos, wallYaw, new Vector2(segLen * 0.5f, wall.Value.y * 0.5f)))
+                    {
+                        InstantiatePart(ctx, wall.Key, localPos, wallYaw, new Vector3(segScale, 1f, 1f));
+                        RecordFootprint(ctx, RegionFootprintKind.Wall, localPos,
+                            new Vector2(segLen, wall.Value.y), wallYaw);
+                        ++placedParts;
+                    }
                     if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                     {
                         yield return null;
@@ -234,11 +241,14 @@ namespace FPSGame.Managers
             for (int c = 0; c < cornerPos.Length; c++)
             {
                 RegionPrefabEntry corner = PickWeighted(corners, rnd);
-                InstantiatePart(ctx, corner.Key, cornerPos[c], cornerYaw[c],
-                    new Vector3(thickness / corner.Value.x, 1f, thickness / corner.Value.y));
-                RecordFootprint(ctx, RegionFootprintKind.Wall, cornerPos[c],
-                    new Vector2(thickness, thickness), cornerYaw[c]);
-                ++placedParts;
+                if (InTerrainClip(ctx, cornerPos[c], cornerYaw[c], new Vector2(thickness * 0.5f, thickness * 0.5f)))
+                {
+                    InstantiatePart(ctx, corner.Key, cornerPos[c], cornerYaw[c],
+                        new Vector3(thickness / corner.Value.x, 1f, thickness / corner.Value.y));
+                    RecordFootprint(ctx, RegionFootprintKind.Wall, cornerPos[c],
+                        new Vector2(thickness, thickness), cornerYaw[c]);
+                    ++placedParts;
+                }
                 if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                 {
                     yield return null;

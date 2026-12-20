@@ -260,6 +260,7 @@ MonoBehaviour:
   WeaponAnimator: {fileID: 0}
   animNameType: 0
   allowShowGizmos: 0
+  sharedCooldown: 0
 --- !u!1 &8523330831921839447
 GameObject:
   m_ObjectHideFlags: 0
@@ -358,6 +359,7 @@ MonoBehaviour:
   team: 1
   threat: 1
   pops: 1
+  minSpawnDifficulty: 0
   aimPoint: {fileID: 8523330833250684556}
   UseHpBar: 1
   HpHeight: 2
@@ -400,6 +402,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   DeathDuration: 3
   BirthDuration: 2
+  KeepCorpseOnDeath: 0
   birthTime: 0
   IsRemove: 0
   PathReachingRadius: 2
@@ -521,8 +524,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad4ab75d62d60e341bbdfe3714d1fa73, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animNameType: 0
+  Anim: {fileID: 0}
   Cool: 100
-  Duration: 0
+  Duration: 1
   releaseType: 1
   MeetDetectedTime: 6
   Range: 16
@@ -532,6 +537,7 @@ MonoBehaviour:
   nowCoolTime: 0
   nowDurationTime: 0
   m_LastDetectedTarget: 0
+  point: {fileID: 0}
   cilp: {fileID: 8300000, guid: 7ed7f696400707c48bf9d42a3a6e2498, type: 3}
   ps: {fileID: 8596584320823240780, guid: bacb9b0fe3f498644985c69bc7ab3a22, type: 3}
 --- !u!1 &8523330832917000864
@@ -582,6 +588,7 @@ MonoBehaviour:
   DetectionRange: 60
   HearingRange: 25
   AttackRange: 20
+  MinAttackRange: 0
   AlertRange: 60
   Lazy: 0
   RespondWarning: 1

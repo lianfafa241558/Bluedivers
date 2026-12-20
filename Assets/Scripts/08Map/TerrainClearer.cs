@@ -89,6 +89,8 @@ namespace FPSGame.MapUtils
             public Vector3 Center;
             public float Radius;
             public Vector2 HalfSize;
+            /// <summary>矩形绕 Y 朝向角（度）；0 = 轴对齐</summary>
+            public float YawDeg;
             public TerrainClearTarget Target;
             public Vector2Int TreeRange;
             public Vector2Int RockRange;
@@ -254,11 +256,22 @@ namespace FPSGame.MapUtils
         /// <summary>清除 XZ 轴对齐矩形范围内的地表物（忽略白名单），并显式指定树 / 石块的原型区间</summary>
         public static void ClearInRectXZ(Vector3 center, Vector2 halfSize, TerrainClearTarget target,
             Vector2Int treeRange, Vector2Int rockRange)
+            => ClearInRectXZ(center, halfSize, 0f, target, treeRange, rockRange);
+
+        /// <summary>清除绕 Y 旋转矩形范围内的地表物（忽略白名单）：<paramref name="halfSize"/> 是矩形本地半尺寸，<paramref name="yawDeg"/> 为绕 Y 朝向角。</summary>
+        public static void ClearInRectXZ(Vector3 center, Vector2 halfSize, float yawDeg,
+            TerrainClearTarget target = TerrainClearTarget.All)
+            => ClearInRectXZ(center, halfSize, yawDeg, target, TreePrototypeRange, RockPrototypeRange);
+
+        /// <summary>清除绕 Y 旋转矩形范围内的地表物（忽略白名单），并显式指定树 / 石块的原型区间</summary>
+        public static void ClearInRectXZ(Vector3 center, Vector2 halfSize, float yawDeg,
+            TerrainClearTarget target, Vector2Int treeRange, Vector2Int rockRange)
             => Enqueue(new Request
             {
                 Shape = RequestShape.Rect,
                 Center = center,
                 HalfSize = halfSize,
+                YawDeg = yawDeg,
                 Target = target,
                 TreeRange = treeRange,
                 RockRange = rockRange,
@@ -488,22 +501,22 @@ namespace FPSGame.MapUtils
             bool isRect = request.Shape == RequestShape.Rect;
             if ((request.Target & TerrainClearTarget.Tree) != 0)
             {
-                if (isRect) TreeDestructor.ClearInRectXZ(request.Center, request.HalfSize, request.TreeRange.x, request.TreeRange.y);
+                if (isRect) TreeDestructor.ClearInRectXZ(request.Center, request.HalfSize, request.TreeRange.x, request.TreeRange.y, 0f, request.YawDeg);
                 else TreeDestructor.ClearInRadius(request.Center, request.Radius, request.TreeRange.x, request.TreeRange.y);
             }
             if ((request.Target & TerrainClearTarget.Rock) != 0)
             {
-                if (isRect) TreeDestructor.ClearInRectXZ(request.Center, request.HalfSize, request.RockRange.x, request.RockRange.y);
+                if (isRect) TreeDestructor.ClearInRectXZ(request.Center, request.HalfSize, request.RockRange.x, request.RockRange.y, 0f, request.YawDeg);
                 else TreeDestructor.ClearInRadius(request.Center, request.Radius, request.RockRange.x, request.RockRange.y);
             }
             if ((request.Target & TerrainClearTarget.Detail) != 0)
             {
-                if (isRect) TerrainDetailEraser.ClearInRectXZ(request.Center, request.HalfSize);
+                if (isRect) TerrainDetailEraser.ClearInRectXZ(request.Center, request.HalfSize, request.YawDeg);
                 else TerrainDetailEraser.ClearInRadius(request.Center, request.Radius);
             }
             if ((request.Target & TerrainClearTarget.Cover) != 0)
             {
-                if (isRect) RockCoverDestructor.RemoveInRectXZ(request.Center, request.HalfSize);
+                if (isRect) RockCoverDestructor.RemoveInRectXZ(request.Center, request.HalfSize, request.YawDeg);
                 else RockCoverDestructor.RemoveInRadius(request.Center, request.Radius);
             }
         }

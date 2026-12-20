@@ -25,15 +25,18 @@ public enum TabType { Mission, Camp, Airdrop, Map, Update, WeaponModule,
                      WeaponUpgrade, AboState, Weapon, Role, Booster }
 ```
 
-`IDataTab` 契约：`TabType`、`DisplayName`、`Count`、`HasSelection`、`SearchFilter`、`LeftScroll/RightScroll`、`Refresh()`、`DrawLeftPanel(Action drawFooter)`、`DrawRightPanel()`、`MoveSelection(int)`、`GetSelectedAssetPath()`、`GetSelectedData()`。
+`IDataTab` 契约：`TabType`、`DisplayName`、`Count`、`HasSelection`、`SearchFilter`、`LeftScroll/RightScroll`、`IsLoaded`、`IsLoading`、`LoadedCount`、`TotalCount`、`Refresh()`、`TickLoad(float budgetMs)`、`DrawLeftPanel(Action drawFooter)`、`DrawRightPanel()`、`MoveSelection(int)`、`GetSelectedAssetPath()`、`GetSelectedData()`。
 
 ## 3. DataEditorWindow 详解
 
 ### 3.1 状态与生命周期
 
 - `_tabs : Dictionary<TabType, IDataTab>`，`_currentTab`，`_cachedEditor : Editor`。
-- `OnEnable`：`RegisterTabs()` + `RefreshAll()`（先 `DestroyCachedEditor()`，再逐个 `tab.Refresh()`）。
-- `OnDisable`：置空 `_cachedEditor`。
+- `OnEnable`：`RegisterTabs()` + 只对当前 Tab 调 `Refresh()` 启动分帧加载（不再同步加载全部 Tab），再 `EnsureUpdateLoop()`。
+- `OnDisable`：置空 `_cachedEditor` 并退订 `EditorApplication.update`。
+- 分帧加载：`OnEditorUpdate` → `TickTabs()`。当前 Tab 优先（`CurrentTabBudgetMs = 6ms/帧`）；当前 Tab 就绪后，空闲帧里按字典顺序逐个后台加载其余 Tab（`BackgroundTabBudgetMs = 2ms/帧`，每帧只推进一个）。全部加载完自动退订 update。
+- `SwitchTab(tab)`：切换时销毁旧 Editor、重置焦点，若目标 Tab 未加载则 `Refresh()` + 重新挂上 update 循环。
+- `RefreshAll()`（工具栏刷新）/`RequestRefresh(tab)`（「刷新列表」）：先 `DestroyCachedEditor()`，`Refresh()` 只重置状态，实际加载仍由 update 循环推进。
 
 ### 3.2 注册
 
@@ -115,17 +118,19 @@ if (EditorGUI.EndChangeCheck() && _cachedEditor.serializedObject != null
 | `GetSelectedTitleStyle()` | 标题样式（默认粗体；可返回 `DataEditorWindow.ColoredLabel(..., color)` 着色） |
 | `DrawRightPanelExtra()` | 标题下方补充行（常用：灰字资产路径） |
 | `GetEditorTarget(TData)` | 返回给 Inspector 的目标对象，默认即数据本身；**数据源是 GameObject 时返回其中组件**（见 Weapon 页） |
-| `RefreshData()` | 数据加载全流程，重写场景：搜索条件比 FindAssets 复杂（如 Weapon 页过滤组件） |
+| `TryLoadItem(path, out data)` | 单项加载与过滤；默认 `LoadAssetAtPath<TData>`，Weapon 页重写为过滤含 `WeaponPlayerController` 的 prefab |
+| `OnRefreshStarting()` | 开始刷新时调用（清缓存，如 Airdrop 清遮罩缓存与冲突集） |
+| `OnRefreshCompleted()` | 全部加载并排序完成后调用（如 Airdrop 重算冲突集） |
 
-### 4.4 加载流程
+### 4.4 加载流程（分帧）
 
-`Refresh()` → 清 `LabelCache` → `RefreshData()`。模板实现：
-1. 校验 `RootPath` 有效；
-2. `GetSearchPaths()`（含 `IncludeSubDirs` 时加 `AssetDatabase.GetSubFolders`）→ `AssetDatabase.FindAssets(TypeName, paths)`；
-3. 逐个 `LoadAssetAtPath<TData>`，非空加入 `Items` 并回调 `OnItemLoaded`；
-4. `SortComparison` 排序。
+`Refresh()` 只重置状态（清 `LabelCache`/`Items`/`Selected`、`IsLoading = true`、回调 `OnRefreshStarting()`），不阻塞；实际加载由宿主 update 循环反复调用 `TickLoad(budgetMs)`：
+1. 首次 `TickLoad` 里 `CollectPaths()`：校验 `RootPath` → `GetSearchPaths()`（含 `IncludeSubDirs` 时加 `GetSubFolders`）→ `FindAssets(TypeName, paths)` → 转成路径数组；
+2. 在 `budgetMs` 预算内逐个 `TryLoadItem`，成功则加入 `Items` 并回调 `OnItemLoaded`；
+3. 路径耗尽后 `FinishLoad()`：`SortComparison` 排序（只排一次）→ 回调 `OnRefreshCompleted()`。
+4. 左栏标题在加载中显示 `加载中 x/y`，加载完显示 `共 N 项`。
 
-左栏底部工具栏的「刷新列表」会执行 `Host.DestroyCachedEditor()` + `Refresh()`。
+左栏底部工具栏的「刷新列表」走 `Host.RequestRefresh(this)`（销毁缓存 Editor + `Refresh()` + 挂上 update 循环）。
 
 ### 4.5 选中与移动
 
@@ -147,13 +152,13 @@ if (EditorGUI.EndChangeCheck() && _cachedEditor.serializedObject != null
 |---|---|---|---|---|
 | `MissionTabModule` | `MissionData_SO` | `GameData/Mission` | type | `IncludeSubDirs`；`LabelCache` 存类型中文名；主线/支线样式；列表项右下按钮按 `MissionEnum` 跳到对应类型的数据 |
 | `CampTabModule` | `CampData_SO` | `GameData/Camp` | 阵营枚举 | 图标 `GUI.DrawTexture(..., tint)` |
-| `AirdropTabModule` | `AirdropData_SO` | `GameData/Airdrop` | ID | 操作序列文本化（`←↑→↓`）；图标用 R/G 通道遮罩纹理上色；`RefreshData` 后两两比较重算 ID/操作冲突并**列表标红** |
+| `AirdropTabModule` | `AirdropData_SO` | `GameData/Airdrop` | ID | 操作序列文本化（`←↑→↓`）；图标用 R/G 通道遮罩纹理上色；`OnRefreshCompleted` 里两两比较重算 ID/操作冲突并**列表标红** |
 | `MapTabModule` | `MapData_SO` | `GameData/Map` | name | 图标 tint |
 | `UpdateTabModule` | `UpdateData_SO` | `GameData/Update` | time+name | 次要信息用 9 号斜体灰字 |
 | `WeaponModuleTabModule` | `WeaponModuleData_SO` | `GameData/WeaponModule` | type+name | `IncludeSubDirs`；列表项图标带 Frame 底框（`Assets/Resources/Images/Icon/Frame_Module{n}.png`）；使用 `SOPickerPopup` 场景之一 |
 | `WeaponUpgradeTabModule` | `WeaponUpgradeData_SO` | `GameData/WeaponUpgrade` | 子目录+name | 按父目录名分组排序显示 |
 | `AboStateTabModule` | `AboStateData_SO` | `GameData/AboState` | 状态枚举 | `GetInspectorName` 过滤/显示；标题与列表着色用 `ColoredLabel` |
-| `WeaponTabModule` | **`GameObject`（Prefab）** | `Assets/Resources/Weapons` | 武器类型 | **非 SO 数据源范例**：`TypeName = "t:Prefab"`，重写 `RefreshData` 过滤含 `WeaponPlayerController` 的预制体；`GetEditorTarget` 返回组件对象供右面板编辑 |
+| `WeaponTabModule` | **`GameObject`（Prefab）** | `Assets/Resources/Weapons` | 武器类型 | **非 SO 数据源范例**：`TypeName = "t:Prefab"`，重写 `TryLoadItem` 过滤含 `WeaponPlayerController` 的预制体；`GetEditorTarget` 返回组件对象供右面板编辑 |
 | `RoleTabModule` | `RoleData_SO` | `GameData/Role` | ID | ID 为字符串；次级信息展示武器槽统计 |
 | `BoosterTabModule` | `Booster_SO` | `GameData/Booster` | ID | 常规 |
 
@@ -252,7 +257,7 @@ if (GUILayout.Button("添加", EditorStyles.miniButton))
 
 ### 8.1 AirdropTabModule（列表内冲突标红）
 
-- 重写 `RefreshData()`：`base.RefreshData()` 后两两比较 `Items`，把"同 ID 或同操作序列（均非空、逐元素相等）"的战备加入 `HashSet<AirdropData_SO> _conflictSet`。
+- 重写 `OnRefreshStarting()`（清遮罩缓存与冲突集）与 `OnRefreshCompleted()`：加载完成后两两比较 `Items`，把"同 ID 或同操作序列（均非空、逐元素相等）"的战备加入 `HashSet<AirdropData_SO> _conflictSet`。
 - `DrawListItemContent` 中：`_conflictSet.Contains(data)` 为真时名称标签用 `Color.red` 并追加 `⚠ ID/操作冲突` 文本。
 
 要点：冲突检测放刷新时而非每帧 Draw 内，避免 O(n²) 在重绘中反复执行；右键面另由自定义检视器提供明细。

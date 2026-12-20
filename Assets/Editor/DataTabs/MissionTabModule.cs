@@ -31,7 +31,8 @@ namespace FPSGame.EditorExt
         => LabelCache[data] = data.name;
 
         protected override string GetEmptyMessage() => "请从左侧列表中选择一个任务数据";
-        protected override string GetSelectedTitle() => HasSelection ? LabelCache[Selected] : "";
+        protected override string GetSelectedTitle()
+            => HasSelection ? (LabelCache.TryGetValue(Selected, out string label) ? label : Selected.name) : "";
 
         protected override void DrawRightPanelExtra()
         {

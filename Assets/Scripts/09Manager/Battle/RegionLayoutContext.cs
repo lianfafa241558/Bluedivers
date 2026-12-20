@@ -111,6 +111,15 @@ namespace FPSGame.Managers
         /// <summary>非 NaN 时所有部件统一取这个高度（运行时区域已压平，省掉逐件地形采样）；NaN = 走 <see cref="SampleHeight"/></summary>
         public float FixedHeight = float.NaN;
 
+        /// <summary>是否启用越界裁剪（仅运行时设：地形范围外的部件不实例化；编辑器预览不设 = 不裁剪）</summary>
+        public bool HasClipRect;
+
+        /// <summary>裁剪范围左下角（世界 XZ：x = 世界 X，y = 世界 Z，通常是地形起点）</summary>
+        public Vector2 ClipMin;
+
+        /// <summary>裁剪范围右上角（世界 XZ，通常是地形起点 + 地形尺寸）</summary>
+        public Vector2 ClipMax;
+
         /// <summary>部件落地回调（实例, 世界 XZ, 占地半尺寸, 是否要求完全覆盖才清除）；运行时用它登记占地表，预览传 null</summary>
         public Action<GameObject, Vector2, Vector2, bool> OnBuildingPlaced;
 
@@ -194,6 +203,19 @@ namespace FPSGame.Managers
         {
             if (!float.IsNaN(FixedHeight)) return FixedHeight;
             return SampleHeight != null ? SampleHeight(worldXZ) : 0f;
+        }
+
+        /// <summary>世界 XZ 处的占地矩形（本地半尺寸 + 世界朝向角）是否整块落在地形裁剪范围内；未启用裁剪时恒 true。</summary>
+        public bool IsInsideClip(Vector2 worldXZ, Vector2 localHalfSize, float worldYawDeg)
+        {
+            if (!HasClipRect) return true;
+            float rad = worldYawDeg * Mathf.Deg2Rad;
+            float c = Mathf.Abs(Mathf.Cos(rad));
+            float s = Mathf.Abs(Mathf.Sin(rad));
+            float hx = localHalfSize.x * c + localHalfSize.y * s;
+            float hz = localHalfSize.x * s + localHalfSize.y * c;
+            return worldXZ.x - hx >= ClipMin.x && worldXZ.x + hx <= ClipMax.x
+                && worldXZ.y - hz >= ClipMin.y && worldXZ.y + hz <= ClipMax.y;
         }
     }
 }

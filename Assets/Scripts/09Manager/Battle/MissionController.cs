@@ -422,15 +422,56 @@ public enum MissionInitMode
             NetSyncLog.LoadLog("任务",$"任务点完全无解（半径 {newRange}，地图半径 {mapRadius}，已有任务点 {missionCreatPoints.Count} 个，"
                 + $"需避让的地表占地圆 {_areaCircles.Count} 个）⇒ 退到地图中心 {center}");
             Vector2 fallback = center;
-            // 兜底吸附必须仍在空气墙活动圆内：相邻区块过滤会把最近区块挑到远处，不能因此落到墙外
-            float wallLimit = Mathf.Max(0f, mapRadius - 5f - newRange);
-            if (RegionController.TrySnapMissionToBlockCenter(center, footprint, out Vector2 snappedCenter, center, wallLimit)
-                && FitsAirWall(snappedCenter, center, mapRadius, newRange))
+            if (outsideRegion)
             {
-                fallback = snappedCenter;
+                // 只允许刷区域外的任务/兴趣点：兜底也必须在区域外，不能再吸附到城区区块里
+                if (TryFindOutsideRegionFallback(center, mapRadius, newRange, footprint, out Vector2 outsidePoint))
+                {
+                    fallback = outsidePoint;
+                }
+            }
+            else
+            {
+                // 兜底吸附必须仍在空气墙活动圆内：相邻区块过滤会把最近区块挑到远处，不能因此落到墙外
+                float wallLimit = Mathf.Max(0f, mapRadius - 5f - newRange);
+                if (RegionController.TrySnapMissionToBlockCenter(center, footprint, out Vector2 snappedCenter, center, wallLimit)
+                    && FitsAirWall(snappedCenter, center, mapRadius, newRange))
+                {
+                    fallback = snappedCenter;
+                }
             }
             pos = fallback.ToVector3();
             if (!outsideRegion) RegionController.MarkBlockOccupied(pos);
+            return false;
+        }
+
+        /// <summary>区域外兜底落点：从外圈向内圈按固定方向环扫，取第一个在空气墙内、不与已有点重叠且在区域外的点。
+        /// <para>纯确定性扫描（不耗随机流），两端结果一致。</para></summary>
+        private bool TryFindOutsideRegionFallback(Vector2 center, int mapRadius, int newRange, Vector2Int footprint,
+            out Vector2 point)
+        {
+            point = center;
+            float margin = footprint.x > 0 && footprint.y > 0
+                ? Mathf.Max(footprint.x, footprint.y) * 0.5f
+                : newRange;
+            float maxRadius = Mathf.Max(0f, mapRadius - 5f - newRange);
+            const int Rings = 16;
+            const int Sectors = 24;
+            for (int r = Rings; r >= 1; r--)
+            {
+                float radius = maxRadius * r / Rings;
+                for (int s = 0; s < Sectors; s++)
+                {
+                    float angle = s * Mathf.PI * 2f / Sectors;
+                    Vector2 candidate = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                    if (RegionController.Contains(new Vector3(candidate.x, 0f, candidate.y), margin)) continue;
+                    if (!FitsAirWall(candidate, center, mapRadius, newRange)) continue;
+                    if (IsOverlapWithExistingPoints(candidate, newRange)) continue;
+                    point = candidate;
+                    return true;
+                }
+            }
+
             return false;
         }
 

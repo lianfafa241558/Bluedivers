@@ -217,6 +217,14 @@ namespace FPSGame.Managers
             NetSyncLog.LoadLog("初始化", $"开始任务");
             yield return MissionCont.WaitForInitialization();
             yield return RegionCont.WaitForFillComplete();
+            // 任务点清建筑（EndDeferredClears）与城市填充都落定：重烘一次 NavMesh。
+            // 否则被清建筑处仍残留它的导航面，任务实体里的单位出生时 SamplePosition 会被吸到那上面（实测 RobotWall 11m→61m）
+            while (TerrainUtils.IsNavRefreshing) yield return null;
+            AsyncOperation navRefresh = TerrainUtils.AsyncRefresh(true);
+            if (navRefresh != null)
+            {
+                while (!navRefresh.isDone) yield return null;
+            }
             // 任务点清建筑（EndDeferredClears）已落地后再合批静态景物，否则会留下被清建筑的合并残影
             yield return RegionStaticMerger.MergeRoutine(RegionCont.RegionRoot);
             NetSyncLog.LoadLog("初始化", $"任务耗时: {sw.ElapsedMilliseconds} ms");

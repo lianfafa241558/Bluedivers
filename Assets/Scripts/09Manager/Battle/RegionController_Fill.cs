@@ -34,20 +34,24 @@ namespace FPSGame.Managers
                 float localYaw = PickStreetFacingYaw(ctx, localCenter.x, localCenter.z,
                     block.W * cellSize, block.H * cellSize, square, rotated, block.FrontYawOffset, ctx.Rnd);
                 Vector3 worldPos = ctx.Root.TransformPoint(localCenter);
-                // 已被任务点占位命中 ⇒ 省略实例化，保留计数/随机流与延迟清除兜底
-                bool cleared = RegionBuildingRegistry.HasPendingClears
-                    && RegionBuildingRegistry.WouldClear(new Vector2(worldPos.x, worldPos.z),
-                        new Vector2(block.Width * 0.5f, block.Height * 0.5f), ctx.RotationDeg + localYaw, false);
-                if (!cleared)
+                Vector2 landmarkHalf = new(block.Width * 0.5f, block.Height * 0.5f);
+                if (InTerrainClip(ctx, localCenter, localYaw, landmarkHalf))
                 {
-                    GameObject instance = InstantiatePart(ctx, block.Prefab, localCenter, localYaw, Vector3.one);
-                    RecordFootprint(ctx, RegionFootprintKind.Prefab, localCenter,
-                        new Vector2(block.Width, block.Height), localYaw);
-                    ctx.OnBuildingPlaced?.Invoke(instance, new Vector2(worldPos.x, worldPos.z),
-                        new Vector2(block.Width * 0.5f, block.Height * 0.5f), false);
+                    // 已被任务点占位命中 ⇒ 省略实例化，保留计数/随机流与延迟清除兜底
+                    bool cleared = RegionBuildingRegistry.HasPendingClears
+                        && RegionBuildingRegistry.WouldClear(new Vector2(worldPos.x, worldPos.z),
+                            landmarkHalf, ctx.RotationDeg + localYaw, false);
+                    if (!cleared)
+                    {
+                        GameObject instance = InstantiatePart(ctx, block.Prefab, localCenter, localYaw, Vector3.one);
+                        RecordFootprint(ctx, RegionFootprintKind.Prefab, localCenter,
+                            new Vector2(block.Width, block.Height), localYaw);
+                        ctx.OnBuildingPlaced?.Invoke(instance, new Vector2(worldPos.x, worldPos.z),
+                            landmarkHalf, false);
+                    }
+                    ++ctx.LandmarkCount;
+                    ++ctx.BuildingCount;
                 }
-                ++ctx.LandmarkCount;
-                ++ctx.BuildingCount;
                 if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                 {
                     yield return null;
@@ -80,11 +84,26 @@ namespace FPSGame.Managers
             int placed = 0;
             float frameStart = Time.realtimeSinceStartup;
 
+            // 沿街件间隔要跨路格连续累计：按边缘走向存下一件的起始游标（沿 Z 的边按列 x 存，沿 X 的边按行 z 存）
+            float[] carryAlongZ = sides.Count > 0 ? new float[n * 2] : null;
+            float[] carryAlongX = sides.Count > 0 ? new float[m * 2] : null;
+
             for (int x = 0; x < n && placed < MaxStreetProps; x++)
             {
                 for (int z = 0; z < m && placed < MaxStreetProps; z++)
                 {
-                    if (tiles[x, z] != RegionTileKind.Road) continue;
+                    if (tiles[x, z] != RegionTileKind.Road)
+                    {
+                        // 非路格打断该列/该行的连续街边，游标归零，下一条街从头开始量间隔
+                        if (carryAlongZ != null)
+                        {
+                            carryAlongZ[x * 2] = 0f;
+                            carryAlongZ[x * 2 + 1] = 0f;
+                            carryAlongX[z * 2] = 0f;
+                            carryAlongX[z * 2 + 1] = 0f;
+                        }
+                        continue;
+                    }
                     float cx = ctx.GridOriginX + (x + 0.5f) * cellSize;
                     float cz = ctx.GridOriginZ + (z + 0.5f) * cellSize;
 
@@ -94,9 +113,16 @@ namespace FPSGame.Managers
                         int nx = x + (dir == 0 ? 1 : dir == 1 ? -1 : 0);
                         int nz = z + (dir == 2 ? 1 : dir == 3 ? -1 : 0);
                         bool outside = nx < 0 || nz < 0 || nx >= n || nz >= m;
-                        if (!outside && tiles[nx, nz] == RegionTileKind.Road) continue;
+                        if (!outside && tiles[nx, nz] == RegionTileKind.Road)
+                        {
+                            // 该侧临路（不是街边）：断开这一侧边缘上的间隔累计
+                            if (dir < 2) carryAlongZ[x * 2 + (dir == 1 ? 1 : 0)] = 0f;
+                            else carryAlongX[z * 2 + (dir == 3 ? 1 : 0)] = 0f;
+                            continue;
+                        }
 
-                        float cursor = 0f;
+                        int carryIndex = dir < 2 ? x * 2 + (dir == 1 ? 1 : 0) : z * 2 + (dir == 3 ? 1 : 0);
+                        float cursor = dir < 2 ? carryAlongZ[carryIndex] : carryAlongX[carryIndex];
                         while (cursor < cellSize - 1f && placed < MaxStreetProps)
                         {
                             RegionPrefabEntry entry = PickWeighted(sides, ctx.Rnd);
@@ -120,14 +146,17 @@ namespace FPSGame.Managers
                             float propYaw = Mathf.Repeat(targetYaw - entry.FrontYawOffset, 360f);
                             Vector2 sideHalf = new(len * 0.5f, depth * 0.5f);
                             Vector3 propLocalPos = new(px, 0f, pz);
-                            if (!ClearedByPendingMission(ctx, propLocalPos, propYaw, sideHalf, true))
+                            if (InTerrainClip(ctx, propLocalPos, propYaw, sideHalf))
                             {
-                                GameObject sideInstance = InstantiatePart(ctx, entry.Key, propLocalPos, propYaw, Vector3.one);
-                                NotifyPartPlaced(ctx, sideInstance, sideHalf);
-                                RecordFootprint(ctx, RegionFootprintKind.Prefab, propLocalPos,
-                                    new Vector2(len, depth), propYaw);
+                                if (!ClearedByPendingMission(ctx, propLocalPos, propYaw, sideHalf, true))
+                                {
+                                    GameObject sideInstance = InstantiatePart(ctx, entry.Key, propLocalPos, propYaw, Vector3.one);
+                                    NotifyPartPlaced(ctx, sideInstance, sideHalf);
+                                    RecordFootprint(ctx, RegionFootprintKind.Prefab, propLocalPos,
+                                        new Vector2(len, depth), propYaw);
+                                }
+                                ++ctx.StreetPropCount;
                             }
-                            ++ctx.StreetPropCount;
                             ++placed;
                             if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                             {
@@ -136,6 +165,11 @@ namespace FPSGame.Managers
                             }
                             cursor += len + spacing;
                         }
+
+                        // 剩余等待距离减掉本格长度，记到沿街方向的下一格
+                        float nextCursor = Mathf.Max(0f, cursor - cellSize);
+                        if (dir < 2) carryAlongZ[carryIndex] = nextCursor;
+                        else carryAlongX[carryIndex] = nextCursor;
                     }
 
                     // 街角件：横纵道路都有的路格，四个象限角各试一件
@@ -159,14 +193,17 @@ namespace FPSGame.Managers
                         float cornerYaw = Mathf.Repeat(toCenterYaw - entry.FrontYawOffset, 360f);
                         Vector2 cornerHalf = new(w * 0.5f, d * 0.5f);
                         Vector3 cornerLocalPos = new(px, 0f, pz);
-                        if (!ClearedByPendingMission(ctx, cornerLocalPos, cornerYaw, cornerHalf, true))
+                        if (InTerrainClip(ctx, cornerLocalPos, cornerYaw, cornerHalf))
                         {
-                            GameObject cornerInstance = InstantiatePart(ctx, entry.Key, cornerLocalPos, cornerYaw, Vector3.one);
-                            NotifyPartPlaced(ctx, cornerInstance, cornerHalf);
-                            RecordFootprint(ctx, RegionFootprintKind.Prefab, cornerLocalPos,
-                                new Vector2(w, d), cornerYaw);
+                            if (!ClearedByPendingMission(ctx, cornerLocalPos, cornerYaw, cornerHalf, true))
+                            {
+                                GameObject cornerInstance = InstantiatePart(ctx, entry.Key, cornerLocalPos, cornerYaw, Vector3.one);
+                                NotifyPartPlaced(ctx, cornerInstance, cornerHalf);
+                                RecordFootprint(ctx, RegionFootprintKind.Prefab, cornerLocalPos,
+                                    new Vector2(w, d), cornerYaw);
+                            }
+                            ++ctx.StreetPropCount;
                         }
-                        ++ctx.StreetPropCount;
                         ++placed;
                         if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                         {
@@ -284,26 +321,30 @@ namespace FPSGame.Managers
                     worldPos.y = ctx.SampleHeightAt(new Vector2(worldPos.x, worldPos.z));
                     Vector2 buildingHalf = new(localW * 0.5f, localD * 0.5f);
                     float worldYaw = ctx.RotationDeg + localYaw;
-                    // 已被任务点占位命中 ⇒ 不实例化也不登记；occ/随机流照旧推进，布局与旧版清完后一致
-                    bool cleared = RegionBuildingRegistry.HasPendingClears
-                        && RegionBuildingRegistry.WouldClear(new Vector2(worldPos.x, worldPos.z),
-                            buildingHalf, worldYaw, false);
-                    if (!cleared)
+                    // 越出地形范围 ⇒ 不实例化；occ/随机流照旧推进，其余布局不变
+                    if (!ctx.HasClipRect || ctx.IsInsideClip(new Vector2(worldPos.x, worldPos.z), buildingHalf, worldYaw))
                     {
-                        GameObject instance = Instantiate(entry.Key, worldPos,
-                            Quaternion.Euler(0f, worldYaw, 0f), ctx.Root);
-                        ctx.OnBuildingPlaced?.Invoke(instance, new Vector2(worldPos.x, worldPos.z),
-                            buildingHalf, false);
-                    }
+                        // 已被任务点占位命中 ⇒ 不实例化也不登记；occ/随机流照旧推进，布局与旧版清完后一致
+                        bool cleared = RegionBuildingRegistry.HasPendingClears
+                            && RegionBuildingRegistry.WouldClear(new Vector2(worldPos.x, worldPos.z),
+                                buildingHalf, worldYaw, false);
+                        if (!cleared)
+                        {
+                            GameObject instance = Instantiate(entry.Key, worldPos,
+                                Quaternion.Euler(0f, worldYaw, 0f), ctx.Root);
+                            ctx.OnBuildingPlaced?.Invoke(instance, new Vector2(worldPos.x, worldPos.z),
+                                buildingHalf, false);
+                        }
 
-                    ++ctx.BuildingCount;
-                    ctx.BuildingArea += fw * fd;
+                        ++ctx.BuildingCount;
+                        ctx.BuildingArea += fw * fd;
+                        if (ctx.BuildingCount >= maxBuildings) stop = true;
+                    }
                     if (Time.realtimeSinceStartup - frameStart >= FrameBudgetSeconds)
                     {
                         yield return null;
                         frameStart = Time.realtimeSinceStartup;
                     }
-                    if (ctx.BuildingCount >= maxBuildings) stop = true;
                 }
             }
 

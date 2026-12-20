@@ -15,11 +15,16 @@ public sealed class AirdropTabModule : DataTabModule<AirdropData_SO>
 
     public AirdropTabModule(DataEditorWindow host) : base(host) { }
 
-    /// <summary>刷新时清理遮罩纹理缓存</summary>
-    protected override void RefreshData()
+    /// <summary>刷新开始时清理遮罩纹理缓存</summary>
+    protected override void OnRefreshStarting()
     {
         ClearMaskCache();
-        base.RefreshData();
+        _conflictSet.Clear();
+    }
+
+    /// <summary>全部加载完成后重算冲突集合</summary>
+    protected override void OnRefreshCompleted()
+    {
         RecomputeConflicts();
     }
 

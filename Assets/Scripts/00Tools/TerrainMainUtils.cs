@@ -63,6 +63,9 @@ public static partial class TerrainUtils
             navRefreshOperation = null;
             // 换地形 = 上一局的地表占地圆作废（新地形生成时会重新注入）
             areaCircles.Clear();
+            // 未提交的批量地形修改（alphamap / 高度）属于上一张地形，一并丢弃
+            ResetAlphaBatch();
+            ResetHeightBatch();
             // 同款生命周期：上一局登记的"已占圆"（任务点/兴趣点/轨道走廊）与"已占矩形"（区域）也一并作废
             ClearReservedCircles();
             ClearReservedRects();
@@ -101,6 +104,19 @@ public static partial class TerrainUtils
 
     /// <summary>地形修改结束。</summary>
     public static void EndStamp() => stampingCount = Mathf.Max(0, stampingCount - 1);
+
+    /// <summary>alphamap 读-改-写互斥：协程各持旧快照「读 patch → 隔帧 → 整块写回」会互相覆盖</summary>
+    private static bool alphaWriteBusy;
+
+    /// <summary>申请 alphamap 写锁（协程挂起直到独占可用）；必须与 <see cref="ReleaseAlphaWrite"/> 成对。</summary>
+    public static IEnumerator AcquireAlphaWrite()
+    {
+        while (alphaWriteBusy) yield return null;
+        alphaWriteBusy = true;
+    }
+
+    /// <summary>释放 alphamap 写锁。</summary>
+    public static void ReleaseAlphaWrite() => alphaWriteBusy = false;
 
     /// <summary>
     /// 每帧最长阻塞时 ?
@@ -592,6 +608,19 @@ public static partial class TerrainUtils
     /// <param name="radius"></param>
     private static IEnumerator RecomputeAlphaMapByHeight(Vector2 uv, float modifityScale, Vector2 innerHalfSize, Vector2 outerHalfSize, ShapeType shape = ShapeType.Circle, bool isSet = true, float angleDeg = 0f)
     {
+        yield return AcquireAlphaWrite();
+        try
+        {
+            yield return RecomputeAlphaMapByHeightCore(uv, modifityScale, innerHalfSize, outerHalfSize, shape, isSet, angleDeg);
+        }
+        finally
+        {
+            ReleaseAlphaWrite();
+        }
+    }
+
+    private static IEnumerator RecomputeAlphaMapByHeightCore(Vector2 uv, float modifityScale, Vector2 innerHalfSize, Vector2 outerHalfSize, ShapeType shape, bool isSet, float angleDeg)
+    {
 
         //⚠ 必须用 WRToAR（纹理图像素）：下面的 GetAlphas 是按 alphamapResolution 取 patch 的。
         //原先写的 WRToHR 只是因为本项目当前 heightmapResolution-1(1024) 恰好 == alphamapResolution(1024) 才不出错；
@@ -764,6 +793,20 @@ public static partial class TerrainUtils
     public static IEnumerator ModifyAlphaMap(Vector3 pos, Vector2 innerHalfSize, Vector2 outerHalfSize,
         int layerIndex, float weight, ShapeType shape = ShapeType.Circle, float angleDeg = 0f)
     {
+        yield return AcquireAlphaWrite();
+        try
+        {
+            yield return ModifyAlphaMapCore(pos, innerHalfSize, outerHalfSize, layerIndex, weight, shape, angleDeg);
+        }
+        finally
+        {
+            ReleaseAlphaWrite();
+        }
+    }
+
+    private static IEnumerator ModifyAlphaMapCore(Vector3 pos, Vector2 innerHalfSize, Vector2 outerHalfSize,
+        int layerIndex, float weight, ShapeType shape, float angleDeg)
+    {
         if (!Main) yield break;
         if (shape != ShapeType.Circle && shape != ShapeType.Ellipse && shape != ShapeType.Rectangle)
         {
@@ -904,6 +947,19 @@ public static partial class TerrainUtils
     /// <param name="angleDeg">矩形绕 Y 的旋转角（度），与区域旋转一致；0 = 世界轴对齐</param>
     public static IEnumerator ReplaceAlphaMap(Vector3 pos, Vector2 halfSize, int layerIndex, float angleDeg = 0f)
     {
+        yield return AcquireAlphaWrite();
+        try
+        {
+            yield return ReplaceAlphaMapCore(pos, halfSize, layerIndex, angleDeg);
+        }
+        finally
+        {
+            ReleaseAlphaWrite();
+        }
+    }
+
+    private static IEnumerator ReplaceAlphaMapCore(Vector3 pos, Vector2 halfSize, int layerIndex, float angleDeg)
+    {
         if (!Main) yield break;
 
         int layerCount = data.alphamapLayers;
@@ -1016,7 +1072,9 @@ public static partial class TerrainUtils
                 Vector3 rotatedWS = sourceCenter + rotatedOffset;
 
                 // 标准化（距离边缘）的距离[0,1]，0=边缘外, 1=核心区
-                float edgeFactor = GetDistanceToTerrainEdge(source, ws, transitionDistance);
+                // ⚠ 必须用 rotatedWS：附加地形按 angle 旋转后，源矩形的边在 rotatedWS 坐标系里才是轴对齐的；
+                // 用 ws 会把过渡带算到未旋转的矩形边上，附加地形一带 Y 旋转就没有过渡（斜向硬边）
+                float edgeFactor = GetDistanceToTerrainEdge(source, rotatedWS, transitionDistance);
 
                 // 主地形当前高度（归一化）
                 var mainHeight = SampleSmallHeight(heights, y + heightsOffset.y, x + heightsOffset.x);
@@ -1051,20 +1109,29 @@ public static partial class TerrainUtils
                 Vector3 rotatedOffset = rotation * offset;
                 Vector3 rotatedWS = sourceCenter + rotatedOffset;
 
-                // 标准化（距离边缘）的距离[0,1]
-                float edgeFactor = GetDistanceToTerrainEdge(source, ws, transitionDistance);
+                // 标准化（距离边缘）的距离[0,1]（同高度侧：用 rotatedWS 对齐旋转后的源矩形边）
+                float edgeFactor = GetDistanceToTerrainEdge(source, rotatedWS, transitionDistance);
                 // 从旋转后的世界坐标获取源地形的UV
                 Vector2 uvSmall = source.WSToUV(rotatedWS);
                 uvSmall = new(Mathf.Clamp01(uvSmall.x), Mathf.Clamp01(uvSmall.y));
 
-                // 纹理权重插值
+                // 纹理权重插值：源地形没有的层按 0 过渡（源地形只有 5 层时清掉主地形残留的 L5/L6）
                 for (int i = 0; i < layer; ++i)
                 {
-                    if (i < smallLayout)
-                    {
-                        float smallAlphaValue = SampleSmallAlphaBilinear(smallAlphas, smallAlphaRes, uvSmall, i);
-                        alphas[y, x, i] = Mathf.SmoothStep(alphas[y, x, i], smallAlphaValue, edgeFactor);
-                    }
+                    float smallAlphaValue = i < smallLayout
+                        ? SampleSmallAlphaBilinear(smallAlphas, smallAlphaRes, uvSmall, i)
+                        : 0f;
+                    alphas[y, x, i] = Mathf.SmoothStep(alphas[y, x, i], smallAlphaValue, edgeFactor);
+                }
+
+                // 归一化到 1：源地形权重和可能 > 1，主地形多出的层保留原值也会抬高总和，
+                // 总和 > 1 会让 TerrainLit 混合偏亮/偏色（整块被沙色盖满）
+                float weightSum = 0f;
+                for (int i = 0; i < layer; ++i) weightSum += Mathf.Max(0f, alphas[y, x, i]);
+                if (weightSum > 1e-5f)
+                {
+                    float invWeightSum = 1f / weightSum;
+                    for (int i = 0; i < layer; ++i) alphas[y, x, i] = Mathf.Max(0f, alphas[y, x, i]) * invWeightSum;
                 }
             }
             // 每行结束后检查时间

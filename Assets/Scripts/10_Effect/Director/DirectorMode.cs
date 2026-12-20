@@ -58,6 +58,10 @@ public class DirectorMode : MonoBehaviour
         public Vector3 position;
         public Vector3 euler;
         public float fov;
+        /// <summary>存档时机位正在跟随的物体；null = 静态机位。</summary>
+        public Transform followTarget;
+        /// <summary>跟随时相机相对目标的世界偏移（相机朝向单独记在 <see cref="euler"/>，不随目标转）。</summary>
+        public Vector3 followOffset;
     }
 
     /// <summary>排队中的一次延迟释放。落点必须在排队时存下来：拖拽松手后 marker 会被清掉。</summary>
@@ -91,6 +95,12 @@ public class DirectorMode : MonoBehaviour
     /// <summary>排队中的延迟释放（各带一个世界空间倒计时）。</summary>
     private readonly List<PendingRelease> _pendingReleases = new();
 
+    private bool _following;
+    private Transform _followTarget;
+    private Vector3 _followOffset;
+    private Quaternion _followRotation = Quaternion.identity;
+    private bool _cameraOverride;
+
     public DirectorState State { get; private set; } = DirectorState.Fly;
 
     /// <summary>当前实际倍率（暂停 = 0）。</summary>
@@ -106,6 +116,28 @@ public class DirectorMode : MonoBehaviour
 
     /// <summary>物体操作轴（仅选点态显示）。</summary>
     public DirectorGizmo Gizmo => _gizmo;
+
+    /// <summary>相机是否正在跟随某个物体（目标被销毁后视为未跟随）。</summary>
+    public bool IsFollowing => _following && _followTarget != null;
+
+    public Transform FollowTarget => IsFollowing ? _followTarget : null;
+
+    /// <summary>跟随时每帧把相机钉到"目标位置 + 固定偏移"；过渡/临时接管期间让出控制权。</summary>
+    private void Update()
+    {
+        if (_controller == null || !_following) return;
+
+        if (_followTarget == null)
+        {
+            Debug.LogWarning("[导演] 跟随目标已销毁，解除跟随");
+            _following = false;
+            ApplyStateControl();
+            return;
+        }
+        if (_blendRoutine != null || _cameraOverride) return;
+
+        _controller.SnapTo(_followTarget.position + _followOffset, _followRotation, _controller.Fov);
+    }
 
     /// <summary>由 <c>FreeCameraWnd</c> 首次开窗时装配（prefab 里没有本组件，避免改 prefab 层级）。</summary>
     public void Init(FreeCameraController controller, Camera camera)
@@ -157,6 +189,8 @@ public class DirectorMode : MonoBehaviour
             _stepRoutine = null;
         }
         ClearPendingReleases();   // 关窗/退出导演：还没到点的战备释放全部作废
+        _following = false;
+        _followTarget = null;
 
         _paused = false;
         GameRoot.SetTimeScale(1f, false);
@@ -176,6 +210,8 @@ public class DirectorMode : MonoBehaviour
 
     public void EnterFly()
     {
+        _following = false;
+        _followTarget = null;
         State = DirectorState.Fly;
         ApplyStateControl();
         LockCursor(true);
@@ -250,6 +286,7 @@ public class DirectorMode : MonoBehaviour
 
         if (on)
         {
+            _cameraOverride = true;
             _controller.InputEnabled = true;
             _controller.AllowLook = true;
             UIState.PlayerControl = false;
@@ -260,6 +297,14 @@ public class DirectorMode : MonoBehaviour
             return;
         }
 
+        _cameraOverride = false;
+        // 微调期间相机被挪走/转过 ⇒ 以新位姿作为跟随偏移，松手后从这儿继续跟
+        if (_following && _followTarget != null)
+        {
+            var t = _controller.transform;
+            _followOffset = t.position - _followTarget.position;
+            _followRotation = t.rotation;
+        }
         ApplyStateControl();
         LockCursor(State != DirectorState.Pointer);
     }
@@ -313,8 +358,11 @@ public class DirectorMode : MonoBehaviour
             position = t.position,
             euler = t.eulerAngles,
             fov = _controller.Fov,
+            followTarget = IsFollowing ? _followTarget : null,
+            followOffset = _followOffset,
         };
-        Debug.Log($"[导演] 保存机位 {index + 1}：{t.position}  视野={_shots[index].fov:0.0}°");
+        Debug.Log($"[导演] 保存机位 {index + 1}：{t.position}  视野={_shots[index].fov:0.0}°" +
+                  (_shots[index].followTarget != null ? $"  跟随={_shots[index].followTarget.name}" : ""));
     }
 
     /// <summary>跳到槽位；没存过就一条日志返回（不猜、不取当前位姿兜底）。</summary>
@@ -347,7 +395,21 @@ public class DirectorMode : MonoBehaviour
         }
 
         CameraShot shot = _shots[index];
-        _controller.SnapTo(shot.position, Quaternion.Euler(shot.euler), shot.fov);
+        Quaternion toRot = Quaternion.Euler(shot.euler);
+        if (shot.followTarget != null)
+        {
+            _following = true;
+            _followTarget = shot.followTarget;
+            _followOffset = shot.followOffset;
+            _followRotation = toRot;
+            _controller.SnapTo(shot.followTarget.position + shot.followOffset, toRot, shot.fov);
+        }
+        else
+        {
+            _following = false;
+            _followTarget = null;
+            _controller.SnapTo(shot.position, toRot, shot.fov);
+        }
         EnterShotFrozen();
     }
 
@@ -358,6 +420,7 @@ public class DirectorMode : MonoBehaviour
         Quaternion fromRot = t.rotation;
         float fromFov = _controller.Fov;
         Quaternion toRot = Quaternion.Euler(shot.euler);
+        Transform follow = shot.followTarget;
 
         // 开始过渡时取一次：中途改速度/滑条不会让进度条跳变
         float duration = BlendDuration;
@@ -366,14 +429,90 @@ public class DirectorMode : MonoBehaviour
         {
             k += Time.unscaledDeltaTime / duration;
             float s = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k));
-            _controller.SnapTo(Vector3.Lerp(fromPos, shot.position, s),
+            // 跟随机位的终点跟着目标走，过渡中目标是动的也不会落在旧位置
+            Vector3 toPos = follow != null ? follow.position + shot.followOffset : shot.position;
+            _controller.SnapTo(Vector3.Lerp(fromPos, toPos, s),
                                Quaternion.Slerp(fromRot, toRot, s),
                                Mathf.Lerp(fromFov, shot.fov, s));
             yield return null;
         }
 
-        _controller.SnapTo(shot.position, toRot, shot.fov);
+        if (follow != null)
+        {
+            _following = true;
+            _followTarget = follow;
+            _followOffset = shot.followOffset;
+            _followRotation = toRot;
+            _controller.SnapTo(follow.position + shot.followOffset, toRot, shot.fov);
+        }
+        else
+        {
+            _following = false;
+            _followTarget = null;
+            _controller.SnapTo(shot.position, toRot, shot.fov);
+        }
         _blendRoutine = null;
+    }
+
+    #endregion
+
+    #region 跟随
+
+    /// <summary>
+    /// 面板"跟随选中"按钮：选中的就是当前跟随目标 ⇒ 停止跟随；选中了别的单位 ⇒ 改跟它；
+    /// 没选中时若正在跟随则停止，否则提示先选单位。
+    /// </summary>
+    public void ToggleFollowSelected()
+    {
+        Transform selected = Selected;
+        if (selected == null)
+        {
+            if (_following) StopFollow();
+            else Debug.LogWarning("[导演] 还没选中单位：Tab 解锁鼠标后左键点单位");
+            return;
+        }
+
+        if (_following && selected == _followTarget)
+        {
+            StopFollow();
+            return;
+        }
+
+        if (_controller == null) return;
+        if (_blendRoutine != null)
+        {
+            StopCoroutine(_blendRoutine);
+            _blendRoutine = null;
+        }
+
+        var t = _controller.transform;
+        StartFollow(selected, t.position - selected.position, t.rotation);
+    }
+
+    /// <summary>相机钉在"目标位置 + 偏移"上，朝向固定为 <paramref name="rotation"/>（目标转身不跟着转）。</summary>
+    private void StartFollow(Transform target, Vector3 offset, Quaternion rotation)
+    {
+        _following = true;
+        _followTarget = target;
+        _followOffset = offset;
+        _followRotation = rotation;
+
+        // 跟随时相机由 Update 每帧接管：飞行态直接转固定机位，选点态保持解锁鼠标
+        if (State == DirectorState.Fly) EnterShotFrozen();
+        else ApplyStateControl();
+
+        _controller.SnapTo(target.position + offset, rotation, _controller.Fov);
+        Debug.Log($"[导演] 相机开始跟随 {target.name}");
+    }
+
+    public void StopFollow()
+    {
+        if (!_following) return;
+        Transform target = _followTarget;
+        _following = false;
+        _followTarget = null;
+        ApplyStateControl();
+        Debug.Log($"[导演] 相机停止跟随 {(target != null ? target.name : "（目标已销毁）")}");
     }
 
     #endregion
